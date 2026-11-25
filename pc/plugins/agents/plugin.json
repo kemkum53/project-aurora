@@ -1,0 +1,143 @@
+{
+  "id": "agents",
+  "name": "Agents",
+  "version": "1.0.0",
+  "runs_on": [
+    "pc"
+  ],
+  "summary": "Any job the quick tools cannot do: AI agents (Claude Code or Codex) that use this PC like a person, research reports, and work on your projects.",
+  "description": "AI agents (Claude Code or Codex, whichever this PC has) that use this PC like a person for anything the quick tools cannot do, write research reports, or work on one of the user's projects until a goal is met.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "always",
+  "capabilities": [
+    "screen",
+    "input",
+    "shell",
+    "files",
+    "web",
+    "apps",
+    "system",
+    "notify",
+    "messages",
+    "power"
+  ],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "agent": {
+        "type": "string",
+        "title": "Agent",
+        "default": "",
+        "enum": [
+          "",
+          "claude",
+          "codex"
+        ],
+        "enum_titles": [
+          "Ask when there are several",
+          "Claude Code",
+          "Codex"
+        ]
+      },
+      "project_agent": {
+        "type": "string",
+        "title": "Agent for projects (empty: the same as Agent)",
+        "default": ""
+      },
+      "claude_exe": {
+        "type": "string",
+        "title": "Claude Code path",
+        "default": "~/.local/bin/claude.exe"
+      },
+      "codex_exe": {
+        "type": "string",
+        "title": "Codex path (empty: found on the PC)",
+        "default": ""
+      },
+      "model_do": {
+        "type": "string",
+        "title": "Claude model for tasks",
+        "default": "sonnet"
+      },
+      "model_research": {
+        "type": "string",
+        "title": "Claude model for research",
+        "default": "sonnet"
+      },
+      "model_project": {
+        "type": "string",
+        "title": "Claude model for projects",
+        "default": "opus"
+      },
+      "codex_model": {
+        "type": "string",
+        "title": "Codex model (empty: Codex's default)",
+        "default": ""
+      },
+      "limit_do_min": {
+        "type": "integer",
+        "title": "Task time limit (min)",
+        "minimum": 1,
+        "maximum": 240,
+        "default": 15
+      },
+      "limit_research_min": {
+        "type": "integer",
+        "title": "Research time limit (min)",
+        "minimum": 1,
+        "maximum": 240,
+        "default": 30
+      },
+      "limit_project_min": {
+        "type": "integer",
+        "title": "Project time limit (min)",
+        "minimum": 10,
+        "maximum": 1440,
+        "default": 240
+      },
+      "machine": {
+        "type": "string",
+        "title": "Description of this PC",
+        "default": "Windows PC"
+      },
+      "mcp_config": {
+        "type": "string",
+        "title": "MCP config for tasks",
+        "default": ""
+      },
+      "projects_dir": {
+        "type": "string",
+        "title": "Projects folder",
+        "default": "~/Projects"
+      },
+      "project_roots": {
+        "type": "string",
+        "title": "Other project folders (separated by ;)",
+        "default": ""
+      }
+    }
+  },
+  "icon": "bolt",
+  "features": [
+    {
+      "id": "tasks",
+      "title": "Agent tasks",
+      "tools": [
+        "task",
+        "note",
+        "stop",
+        "tasks"
+      ],
+      "examples": [
+        "Any job on the PC",
+        "Research report",
+        "Task status"
+      ]
+    }
+  ]
+}

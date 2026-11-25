@@ -1,0 +1,44 @@
+{
+  "id": "linux",
+  "name": "Linux",
+  "version": "1.0.0",
+  "runs_on": [
+    "pc"
+  ],
+  "systems": [
+    "linux"
+  ],
+  "summary": "Sites and searches, apps, sound and media, notifications, lock/sleep/shut down.",
+  "description": "Sites and searches in the browser, apps, media keys and the volume, notifications, lock / sleep / shut down on this Linux PC. Seeing the screen and the mouse and keyboard are not available on Linux yet.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "always",
+  "capabilities": [
+    "browser",
+    "apps",
+    "media",
+    "notify",
+    "power"
+  ],
+  "icon": "pc",
+  "features": [
+    {
+      "id": "apps",
+      "title": "PC commands",
+      "tools": [
+        "action"
+      ],
+      "examples": [
+        "Sites and searches",
+        "Start an app",
+        "Sound and media",
+        "Lock, sleep, shut down",
+        "Notification"
+      ]
+    }
+  ]
+}

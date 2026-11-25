@@ -1,0 +1,16 @@
+# Aurora PC packages (install.ps1 installs requirements.txt, compiled from this with:
+#   uv pip compile requirements.in -o requirements.txt --python-version 3.12 --python-platform x86_64-pc-windows-msvc
+cryptography>=42
+websockets>=14
+faster-whisper>=1.1
+pystray>=0.19
+pillow
+numpy
+sounddevice
+openwakeword
+onnxruntime==1.31.1   # the one the wake word runs on now (1.32 not tried)
+uiautomation
+comtypes
+winsdk
+obsws-python
+pywin32>=306           # helper.py: a process in the user's session from SYSTEM (CreateProcessAsUser)

@@ -1,0 +1,81 @@
+{
+  "id": "browser",
+  "name": "Browser",
+  "version": "1.0.0",
+  "runs_on": [
+    "pc"
+  ],
+  "summary": "Aurora's extension in your browser: reads pages, searches your tabs and uses sites in the background, without bringing the browser forward or moving the mouse.",
+  "description": "Zen, Firefox, Chrome, Edge or Brave with Aurora's extension: pages opened, read and used in the background in Aurora's own tab, the user's tabs searched and read, nothing brought to the front.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "always",
+  "capabilities": [
+    "browser"
+  ],
+  "tools": {
+    "web": [
+      "browser"
+    ]
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "icon": "globe",
+  "features": [
+    {
+      "id": "web",
+      "title": "Browser (in the background)",
+      "tools": [
+        "web"
+      ],
+      "examples": [
+        "Read a page",
+        "Search all tabs",
+        "Search in its own tab",
+        "Fill in a form",
+        "Click without bringing the browser to the front",
+        "Read hover cards"
+      ]
+    }
+  ],
+  "abilities": [
+    {
+      "title": "Reads pages in the background",
+      "summary": "A page's text, links, form fields or tooltips, without showing it"
+    },
+    {
+      "title": "Searches your open tabs",
+      "summary": "Every tab of every window and Zen workspace, by title or address"
+    },
+    {
+      "title": "Its own hidden tab",
+      "summary": "Sites and searches open in one tab of Aurora's, reused, out of your way"
+    },
+    {
+      "title": "Clicks and fills in forms",
+      "summary": "Buttons, fields, lists, Enter and scrolling, with no mouse or keyboard"
+    },
+    {
+      "title": "Reads hover cards",
+      "summary": "What appears when the pointer is over a name, many in one go"
+    },
+    {
+      "title": "Runs page scripts",
+      "summary": "For what clicks cannot reach, such as a video player's volume"
+    },
+    {
+      "title": "Takes a picture of a page",
+      "summary": "A screenshot of a tab when text is not enough"
+    },
+    {
+      "title": "Shows a tab when you ask",
+      "summary": "Brings the tab and its window to the front"
+    }
+  ]
+}

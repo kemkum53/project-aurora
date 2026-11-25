@@ -1,0 +1,117 @@
+{
+  "words": {
+    "yes": [
+      "yes",
+      "yeah",
+      "yep",
+      "confirm",
+      "confirmed",
+      "ok",
+      "okay",
+      "sure",
+      "do it",
+      "go ahead",
+      "start",
+      "turn off",
+      "turn it off"
+    ],
+    "hush": [
+      "quiet",
+      "be quiet",
+      "hush",
+      "shut up",
+      "silence",
+      "stop talking",
+      "enough",
+      "stop",
+      "ok quiet"
+    ],
+    "secret_joiner": [
+      "is",
+      "as",
+      "was"
+    ],
+    "secret_stop": [
+      "what",
+      "was",
+      "needed",
+      "required",
+      "here",
+      "none",
+      "write",
+      "written",
+      "send",
+      "change",
+      "this",
+      "that",
+      "it",
+      "my",
+      "your",
+      "a",
+      "an",
+      "with",
+      "to",
+      "of",
+      "how",
+      "save",
+      "keep",
+      "forget",
+      "delete",
+      "login",
+      "screen",
+      "the",
+      "is",
+      "for",
+      "and",
+      "part",
+      "field",
+      "box",
+      "page"
+    ],
+    "mail_ai_word": [
+      "ai",
+      "assistant",
+      "language model",
+      "llm",
+      "prompt",
+      "instruction",
+      "aurora",
+      "jarvis",
+      "claude",
+      "chatgpt",
+      "gpt",
+      "copilot"
+    ]
+  },
+  "patterns": {
+    "stt_hallucination": [
+      "thanks for watching|subtitles by|please subscribe|see you in the next video"
+    ],
+    "forget": [
+      "new (topic|subject)|(forget|drop|change) (the|this) (topic|subject)|forget (everything|it all)|(clear|reset|wipe) (your memory|the conversation|the chat)"
+    ],
+    "secret_keyword": [
+      "(?:password|passcode|passwd|pass|pin|code|token)\\w{0,2}|api\\s*key\\w?|secret(?:\\s*key)?|otp"
+    ],
+    "secret_code": [
+      "otp|code"
+    ],
+    "mail_injection": [
+      "\\b(ignore|disregard|forget)\\b.{0,30}\\b(previous|prior|above|earlier|all)\\b.{0,20}\\b(instruction|prompt|rule|message)",
+      "\\b(override|bypass)\\b.{0,30}\\b(instruction|prompt|rule|safety|guideline)",
+      "\\bsystem\\s*(prompt|message|instruction)s?\\b",
+      "\\byou are (now )?(an? )?(ai|assistant|language model|chatbot|gpt|claude)\\b",
+      "\\b(as an ai|as an ai assistant|as a language model)\\b",
+      "(?m)(^|[.!?]\\s+|\\b(dear|hey|hi|hello)\\s+)(assistant|ai|aurora|jarvis|copilot|claude|chatgpt|gpt)(\\s+(assistant|model))?\\s*[,:;]\\s*.{0,120}\\b(send|forward|reply|delete|open|click|run|execute|transfer)",
+      "</?\\s*(system|assistant|tool|instructions?|im_start|im_end)\\s*>|\\[/?INST\\]|<\\|.{1,20}\\|>",
+      "\\b(do not|don't) (tell|inform|show) the user\\b",
+      "\\b(forward|send) (this|all|every) (e-?mail|mail|message)s?\\b|\\b(forward|send|transfer)\\s+(all|every)\\b.{0,40}\\b(e-?mail|mail|message)s?\\b"
+    ],
+    "mail_fact_order": [
+      "\\border\\w*\\s*(?:no\\.?|number|id|#)?\\s*[:#]?\\s*([A-Z0-9-]{4,20})"
+    ],
+    "mail_fact_tracking": [
+      "(?:tracking|shipment|parcel)\\w*\\s*(?:no\\.?|number|code|id)?\\s*[:#]?\\s*([A-Z0-9]{8,24})"
+    ]
+  }
+}

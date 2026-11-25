@@ -1,0 +1,3 @@
+# NVIDIA GPUs only: the CUDA libraries faster-whisper (CTranslate2) loads (install.ps1 adds these when it finds one)
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10

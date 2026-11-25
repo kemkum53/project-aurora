@@ -1,0 +1,34 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "version": "0.1.0",
+  "runs_on": ["hub", "pc"],
+  "summary": "An example plugin: greets people and counts words.",
+  "description": "Example plugin. Greets someone by name and counts the words in a text.",
+  "server": {"command": "python", "args": ["server.py"]},
+  "expose": "always",
+  "context": true,
+  "slow": [],
+  "icon": "bolt",
+  "features": [
+    {"id": "greet", "title": "Greeting", "tools": ["greet"], "examples": ["Say hello to Ada"]},
+    {"id": "words", "title": "Counting words", "tools": ["count_words"], "examples": ["How many words is this?"]}
+  ],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "greeting": {"type": "string", "title": "Greeting word", "default": "Hello"},
+      "style": {"type": "string", "title": "Style", "enum": ["plain", "excited"], "default": "plain"},
+      "repeat": {"type": "integer", "title": "Say it this many times", "minimum": 1, "maximum": 3, "default": 1},
+      "formal": {"type": "boolean", "title": "Formal", "default": false},
+      "token": {"type": "string", "title": "API token (example of a password field)", "format": "password"},
+      "friends": {
+        "type": "array", "title": "Friends", "add_title": "Add friend", "default": [],
+        "items": {"type": "object", "properties": {
+          "name": {"type": "string", "title": "Name"},
+          "nickname": {"type": "string", "title": "Nickname"}
+        }}
+      }
+    }
+  }
+}

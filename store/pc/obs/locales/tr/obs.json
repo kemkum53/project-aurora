@@ -1,0 +1,10 @@
+{
+  "ui": {
+    "Start, stop recording": "Kaydı başlat, durdur",
+    "Save the last 30 seconds": "Son 30 saniyeyi kaydet",
+    "Screen recording with OBS and saving the last seconds.": "OBS ile ekran kaydı ve son saniyeleri kaydetme.",
+    "Screen recording": "Ekran kaydı",
+    "OBS path": "OBS yolu",
+    "Recording and the last seconds with OBS": "OBS ile kayıt ve son saniyeler"
+  }
+}

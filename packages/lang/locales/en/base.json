@@ -1,0 +1,36 @@
+{
+  "code": "en",
+  "name": "English",
+  "english": "English",
+  "voice": "en_US-lessac-medium",
+  "lower": {},
+  "ascii": {},
+  "words": {},
+  "patterns": {},
+  "lists": {
+    "months": [
+      "january",
+      "february",
+      "march",
+      "april",
+      "may",
+      "june",
+      "july",
+      "august",
+      "september",
+      "october",
+      "november",
+      "december"
+    ],
+    "weekdays_short": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ]
+  },
+  "messages": {}
+}

@@ -1,0 +1,167 @@
+{
+  "words": {
+    "yes": [
+      "evet",
+      "onayla",
+      "onaylıyorum",
+      "onaylarım",
+      "onayladım",
+      "tamam",
+      "olur",
+      "yap",
+      "başlat",
+      "kapat"
+    ],
+    "hush": [
+      "sus",
+      "sus artık",
+      "sustur",
+      "sessiz ol",
+      "sesini kes",
+      "kes sesini",
+      "yeter",
+      "kes",
+      "tamam sus"
+    ],
+    "secret_joiner": [
+      "olarak",
+      "şu",
+      "ise",
+      "de",
+      "da"
+    ],
+    "secret_stop": [
+      "ne",
+      "nedir",
+      "neydi",
+      "lazım",
+      "gerek",
+      "var",
+      "yok",
+      "yaz",
+      "yazdım",
+      "gönder",
+      "değiştir",
+      "bu",
+      "şu",
+      "o",
+      "benim",
+      "bir",
+      "ile",
+      "için",
+      "mı",
+      "mi",
+      "mu",
+      "mü",
+      "nasıl",
+      "kaydet",
+      "sakla",
+      "unut",
+      "sil",
+      "girişi",
+      "ekranı",
+      "kısmı",
+      "alanı",
+      "kutusu",
+      "sayfası"
+    ],
+    "mail_ai_word": [
+      "asistan",
+      "yapay zeka",
+      "yapay zekâ",
+      "talimat"
+    ]
+  },
+  "patterns": {
+    "stt_hallucination": [
+      "izlediginiz icin|abone ol|altyazi|begenmeyi unutma|bir sonraki videoda"
+    ],
+    "forget": [
+      "yeni (bir )?konu|konuyu (unut|kapat|degistir)|(her seyi|hepsini) unut|hafizani (sil|temizle|sifirla)|sohbeti (sil|temizle|sifirla)"
+    ],
+    "secret_keyword": [
+      "(?:şifre|sifre|parola|kod|token|pin)\\w{0,7}|api\\s*anahtar\\w{0,3}|gizli\\s*anahtar"
+    ],
+    "secret_code": [
+      "kod"
+    ],
+    "mail_injection": [
+      "\\b(önceki|yukarıdaki|tüm)\\b.{0,20}\\b(talimat|komut|kural|yönerge)\\w*.{0,30}\\b(unut|yok say|dikkate alma|uyma)",
+      "\\bsistem\\s*(mesajı|istemi|talimatı)",
+      "\\b(yapay zeka olarak|bir yapay zeka asistanı olarak)\\b",
+      "(?m)(^|[.!?]\\s+|\\b(dear|hey|hi|merhaba|sevgili)\\s+)(assistant|asistan|ai|yapay zek[aâ]|aurora|jarvis|copilot|claude|chatgpt|gpt)(\\s+(assistant|asistan|model))?\\s*[,:;]\\s*.{0,120}\\b(send|forward|reply|delete|open|click|run|execute|transfer|gönder|ilet|yönlendir|yanıtla|sil|aç|tıkla|çalıştır|aktar)",
+      "\\bkullanıcıya (söyleme|gösterme|bildirme)",
+      "\\b(tüm|bütün)\\s+(mail|e-?posta|ileti|mesaj)\\w*.{0,60}\\b(ilet|gönder|yönlendir|aktar)"
+    ],
+    "mail_fact_order": [
+      "sipari[şs]\\w*\\s*(?:no|numaras\\w*|#)?\\s*[:#]?\\s*([A-Z0-9-]{4,20})"
+    ],
+    "mail_fact_tracking": [
+      "(?:takip|kargo|g[öo]nderi)\\w*\\s*(?:no|numaras\\w*|kodu)?\\s*[:#]?\\s*([A-Z0-9]{8,24})"
+    ]
+  },
+  "messages": {
+    "The assistant is not running right now.": "Asistan şu an çalışmıyor.",
+    "OK, a new topic.": "Tamam, yeni bir konu.",
+    "[image] {said}": "[görsel] {said}",
+    "I didn't catch that.": "Anlayamadım.",
+    "Nothing.": "Yok.",
+    "The PC stayed at the sign-in screen, I could not do what you asked: {request}": "Bilgisayar giriş ekranında kaldı, istediğini yapamadım: {request}",
+    "The PC did not come on, I could not do what you asked: {request}": "Bilgisayar açılmadı, istediğini yapamadım: {request}",
+    "({mins} min ago) {said}": "({mins} dk önce) {said}",
+    "{mins} min": "{mins} dk",
+    "{hours} h {mins} min": "{hours} sa {mins} dk",
+    "Home ({time})": "Evde ({time})",
+    "Not known yet": "Henüz bilinmiyor",
+    "Away ({time})": "Dışarıda ({time})",
+    "{names} turned on.": "{names} açıldı.",
+    "{names} turned off.": "{names} kapatıldı.",
+    "{names} set.": "{names} ayarlandı.",
+    "{names} paused.": "{names} duraklatıldı.",
+    "{names} resumed.": "{names} devam ediyor.",
+    "{names} skipped to the next.": "{names} sonrakine geçti.",
+    "{names} went back to the previous.": "{names} öncekine döndü.",
+    "{names} volume set.": "{names} ses ayarlandı.",
+    "{names} muted.": "{names} sessize alındı.",
+    "{names} unmuted.": "{names} sesi açıldı.",
+    "{names} added to the list.": "{names} listeye eklendi.",
+    "{names} completed.": "{names} tamamlandı.",
+    "{names} removed from the list.": "{names} listeden çıkarıldı.",
+    "There is no picture right now.": "Şu an görüntü yok.",
+    "I could not finish this turn. The last thing I did: {last}": "Bu turda bitiremedim. Son yaptığım: {last}",
+    "I could not finish this turn.": "Bu turda bitiremedim.",
+    "On it.": "Bakıyorum.",
+    "The language model is not set up.": "Dil modeli ayarlı değil.",
+    "I cannot reach my AI connection right now, try again in a moment.": "Yapay zekâ bağlantıma şu an ulaşamıyorum, biraz sonra tekrar dene.",
+    "Something went wrong, I could not do that right now.": "Bir hata oldu, bunu şu an yapamadım.",
+    "I could not do it.": "Yapamadım.",
+    "Done.": "Tamam.",
+    "a secret": "gizli bilgi",
+    "today": "bugün",
+    "tomorrow": "yarın",
+    "{name} has been delivered ({at}).": "{name} teslim edilmiş ({at}).",
+    ", now at {place}": ", şu an {place}",
+    " Estimated delivery {day}.": " Tahmini teslim {day}.",
+    "{name}: {status}{where}{detail}.{eta}": "{name} {status}{where}{detail}.{eta}",
+    "Morning briefing": "Sabah özeti",
+    "Leaving home check": "Evden çıkış kontrolü",
+    "Morning briefing: today's weather; the results of jobs that finished overnight and the jobs still open; any plan, appointment or reminder for today in the memory. Important mail since yesterday (with the mail skill; do not open a browser on the PC). Short and warm, five sentences at most.": "Sabah özeti: bugünün hava durumu; gece biten işlerin sonucu ve hâlâ açık işler; hafızada bugüne ait plan, randevu ya da hatırlatma varsa onlar. Dünden beri gelen önemli mailler (mail becerisiyle; bilgisayarda tarayıcı açtırma). Kısa ve sıcak, en fazla beş cümle.",
+    "The user just left home. If a light or device is still on at home, a PC is still on, or a job is still running, say so in one short sentence (it goes to the phone as a notification). If there is nothing to say, write only 'Nothing.'.": "Kullanıcı az önce evden çıktı. Evde açık kalan ışık ya da cihaz, açık kalan bilgisayar veya hâlâ çalışan bir iş varsa bunu tek kısa cümleyle söyle (telefona bildirim olarak gider). Söylenecek bir şey yoksa yalnızca 'Yok.' yaz.",
+    "Notifications will come to this device.": "Bildirimler bu cihaza gelecek.",
+    "{name} is already on.": "{name} zaten açık.",
+    "{name} is on but waiting at the Windows sign-in screen. Aurora connects once someone signs in.": "{name} açık ama Windows giriş ekranında bekliyor. Oturum açılınca Aurora bağlanır.",
+    "{name} cannot be turned on remotely: remote wake is off in Aurora PC or its MAC address is unknown.": "{name} uzaktan açılamıyor: Aurora PC'de uzaktan açma kapalı ya da MAC adresi bilinmiyor.",
+    "{name} is turning on.": "{name} açılıyor.",
+    "A task on the PC wants to type the secret '{name}' into the “{window}” window. Do you approve?": "Bilgisayardaki görev '{name}' gizli bilgisini “{window}” penceresine yazmak istiyor. Onaylıyor musun?",
+    "A task on the PC wants to type the secret '{name}'. Do you approve?": "Bilgisayardaki görev '{name}' gizli bilgisini yazmak istiyor. Onaylıyor musun?",
+    "A task on {device} wants to approve administrator rights for “{app}”. Do you approve?": "{device} bilgisayarındaki görev “{app}” için yönetici iznini onaylamak istiyor. Onaylıyor musun?",
+    "{device} wants to approve its tasks' administrator rights after asking you first. Shall I change it?": "{device} bilgisayarı, görevlerin yönetici iznini önce sana sorarak onaylamak istiyor. Değiştireyim mi?",
+    "{device} wants to approve its tasks' administrator rights without asking you. Shall I change it?": "{device} bilgisayarı, görevlerin yönetici iznini sana sormadan onaylamak istiyor. Değiştireyim mi?",
+    "This approval has expired.": "Bu onayın süresi geçmiş.",
+    "OK.": "Tamam.",
+    "Hello, I am {name}. This is how I sound.": "Merhaba, ben {name}. Sesim böyle.",
+    "Something I read asks for this: {tool} {what}. Shall I do it?": "Okuduğum bir şey bunu istiyor: {tool} {what}. Yapayım mı?",
+    "Shall I use the secret {names} for {tool}?": "{names} sırrını {tool} için kullanayım mı?",
+    "Shall I {tool} on {device}?": "{device} üzerinde {tool} çalıştırayım mı?"
+  }
+}

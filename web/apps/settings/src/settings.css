@@ -1,0 +1,54 @@
+/* The hub's settings page: only what is its own; the look is web/ui/theme.css. */
+
+main { padding-bottom: 120px; }
+.cards { align-items: start; }
+
+/* first start */
+main.setup-main { display: grid; place-items: start center; padding-top: 8vh; }
+.wizard { width: min(720px, 94vw); }
+.wizard .steps { gap: 8px; margin-bottom: 26px; }
+.big { font-size: 30px; font-weight: 650; margin: 0 0 6px; letter-spacing: -.02em; }
+.big .g { background: var(--aurora); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wizard .lead { margin: 0 0 22px; }
+.wizard .tile { min-height: 0; }
+.test { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--dim); flex-wrap: wrap; }
+
+/* a plugin's settings: two columns; a list of objects, one row each */
+.pl-grid { grid-template-columns: 1fr 1fr; }
+.objlist { display: flex; flex-direction: column; gap: 10px; }
+.objlist .rows { display: flex; flex-direction: column; gap: 10px; }
+.objrow { display: grid; grid-template-columns: 1.3fr 1.3fr auto auto; gap: 10px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+@media (max-width: 700px) { .objrow { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .pl-grid { grid-template-columns: 1fr; } }
+
+/* card grids: never wider than the page on a phone */
+.own-plugins { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); align-items: stretch; }
+.home-systems { grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); align-items: stretch; }
+.home-systems .card.open { grid-column: 1 / -1; }
+.home-systems .card { min-height: 132px; }
+.adp-cards { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); margin-bottom: 14px; }
+.add-cards { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
+.page .split { grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); }
+.page .split > * { min-width: 0; }
+
+/* cards with a body */
+.card .list .row .s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .sec { margin: 16px 2px 8px; }
+.card .body { border-top: 0; padding-top: 0; }
+.modal .list .row .s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.modal .sheet > .top > .grow > div { min-width: 0; }
+
+/* a device setting's number in a row: its own width */
+.row > .num-wrap { flex: none; width: 140px; display: flex; }
+.num-wrap > .num { width: 100%; }
+
+/* phones: banners and the actions under a page's title wrap instead of pushing out */
+.banner { flex-wrap: wrap; }
+.banner .grow { min-width: min(220px, 100%); }
+.card .foot .confirm { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .head { flex-wrap: wrap; }
+  .big { font-size: 26px; }
+  main.setup-main { padding-top: 4vh; }
+}
+.actions { flex-wrap: wrap; }

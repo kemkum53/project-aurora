@@ -1,0 +1,81 @@
+# Aurora. Set up with ./install.sh --docker (writes aurora.conf, which .env points to); it then runs:
+#   docker compose up -d
+# Which services run comes from COMPOSE_PROFILES in aurora.conf (memory, search, voice, whisper).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  hub:
+    logging: *logging
+    build:
+      context: .                # the adp package lives in packages/adp
+      dockerfile: hub/Dockerfile
+    image: aurora-hub
+    network_mode: host          # finds devices on the home network and wakes PCs (Wake-on-LAN)
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./state:/state
+      - ./tls:/tls:ro           # HTTPS certificate (server.crt, server.key, ca.crt) and the vault key
+      - ./memory:/memory:ro     # the long-term memory notes (written through the memory service)
+      - /etc/localtime:/etc/localtime:ro
+
+  # Long-term memory: markdown notes with [[links]], served as MCP on the loopback.
+  memory:
+    profiles: ["memory"]
+    logging: *logging
+    image: ghcr.io/basicmachines-co/basic-memory:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8095:8000"
+    environment:
+      - BASIC_MEMORY_DEFAULT_PROJECT=main
+      - BASIC_MEMORY_SYNC_CHANGES=true
+      - BASIC_MEMORY_SYNC_DELAY=1000
+      - BASIC_MEMORY_LOG_LEVEL=INFO
+    volumes:
+      - ./memory:/app/data:rw
+      - ./memory-config:/home/appuser/.basic-memory:rw
+    command: ["basic-memory", "mcp", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
+
+  # Web search for the assistant (JSON results on the loopback).
+  search:
+    profiles: ["search"]
+    logging: *logging
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SEARCH_PORT:-8080}:8080"
+    volumes:
+      - ./searxng:/etc/searxng:rw
+
+  # Aurora's voice: text to speech for the spoken replies (Wyoming protocol). Without it Aurora answers in
+  # text only. The voice of Aurora's language is downloaded on its first use.
+  piper:
+    profiles: ["voice"]
+    logging: *logging
+    image: rhasspy/wyoming-piper:latest
+    restart: unless-stopped
+    command: ["--voice", "${PIPER_VOICE:-en_US-lessac-medium}"]
+    ports:
+      - 127.0.0.1:10200:10200
+    volumes:
+      - ./voice/piper:/data
+
+  # Optional, not needed: speech recognition runs in the hub itself (faster-whisper) or on a PC's graphics
+  # card. This Wyoming server is only a fallback for a hub built without that engine.
+  whisper:
+    profiles: ["whisper"]
+    logging: *logging
+    image: rhasspy/wyoming-whisper:latest
+    restart: unless-stopped
+    command: ["--model", "${WHISPER_MODEL:-base-int8}", "--language", "${LANGUAGE:-en}", "--beam-size", "1"]
+    ports:
+      - 127.0.0.1:10300:10300
+    volumes:
+      - ./voice/whisper:/data

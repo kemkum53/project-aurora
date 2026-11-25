@@ -1,0 +1,56 @@
+{
+  "id": "obs",
+  "name": "OBS Studio",
+  "version": "1.0.0",
+  "runs_on": [
+    "pc"
+  ],
+  "summary": "Screen recording with OBS and saving the last seconds.",
+  "description": "Screen recording and the replay buffer (the last seconds) in OBS Studio.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "always",
+  "capabilities": [
+    "recording"
+  ],
+  "custom_capabilities": {
+    "recording": {
+      "title": "Screen recording",
+      "summary": "Recording and the last seconds with OBS",
+      "risk": "medium"
+    }
+  },
+  "tools": {
+    "record": [
+      "recording"
+    ]
+  },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "obs_exe": {
+        "type": "string",
+        "title": "OBS path",
+        "default": "C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe"
+      }
+    }
+  },
+  "icon": "rec",
+  "features": [
+    {
+      "id": "record",
+      "title": "Screen recording",
+      "tools": [
+        "record"
+      ],
+      "examples": [
+        "Start, stop recording",
+        "Save the last 30 seconds"
+      ]
+    }
+  ]
+}

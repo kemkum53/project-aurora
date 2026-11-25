@@ -1,0 +1,101 @@
+{
+  "mcpServers": {
+    "memory": {
+      "builtin": "memory",
+      "expose": "always",
+      "service": "memory",
+      "title": "Memory",
+      "icon": "brain",
+      "features": [
+        {
+          "id": "notes",
+          "title": "Long-term memory",
+          "tools": [
+            "notes"
+          ],
+          "examples": [
+            "Take a note",
+            "Remember",
+            "What do you know"
+          ]
+        }
+      ]
+    },
+    "location": {
+      "builtin": "location",
+      "expose": "always",
+      "title": "Location",
+      "icon": "pin",
+      "features": [
+        {
+          "id": "locate",
+          "title": "Where am I",
+          "tools": [
+            "locate"
+          ],
+          "examples": [
+            "Where am I",
+            "When will I get home"
+          ]
+        }
+      ]
+    },
+    "schedule": {
+      "builtin": "schedule",
+      "expose": "always",
+      "title": "Reminders and routines",
+      "icon": "clock",
+      "features": [
+        {
+          "id": "jobs",
+          "title": "Scheduled jobs",
+          "tools": [
+            "routines"
+          ],
+          "examples": [
+            "Remind me in 10 minutes",
+            "Every morning at 9",
+            "When I get home"
+          ]
+        }
+      ]
+    },
+    "vault": {
+      "builtin": "vault",
+      "expose": "always",
+      "title": "Vault",
+      "icon": "shield",
+      "features": [
+        {
+          "id": "vault",
+          "title": "Secrets and private zones",
+          "tools": [
+            "secret"
+          ],
+          "examples": [
+            "Saved password names",
+            "Private people"
+          ]
+        }
+      ]
+    },
+    "devices": {
+      "builtin": "devices",
+      "expose": "always",
+      "title": "Devices",
+      "icon": "power",
+      "features": [
+        {
+          "id": "wake",
+          "title": "Remote wake",
+          "tools": [
+            "wake"
+          ],
+          "examples": [
+            "Turn on the PC"
+          ]
+        }
+      ]
+    }
+  }
+}

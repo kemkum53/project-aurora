@@ -1,0 +1,30 @@
+{
+  "name": "aurora-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Aurora's interfaces (Aurora PC's page, the hub's home screen and settings): React, one set of components",
+  "type": "module",
+  "scripts": {
+    "dev:pc": "vite --mode pc",
+    "dev:hud": "vite --mode hud",
+    "dev:settings": "vite --mode settings",
+    "build:pc": "tsc -p tsconfig.json --noEmit && vite build --mode pc",
+    "build:hub": "tsc -p tsconfig.json --noEmit && vite build --mode hud && vite build --mode settings",
+    "build": "npm run build:pc && npm run build:hub",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "i18next": "^25.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-i18next": "^15.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Aurora",
+  "version": "0.2.0",
+  "description": "Aurora PC's browser link: opens, reads and uses tabs in the background; never brings the browser to the front or moves the mouse.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "48": "icon-48.png",
+    "96": "icon-96.png"
+  }
+}

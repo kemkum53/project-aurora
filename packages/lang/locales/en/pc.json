@@ -1,0 +1,129 @@
+{
+  "words": {
+    "windows_hidden_icons": [
+      "Show Hidden Icons",
+      "Hidden icons"
+    ],
+    "windows_switch_to_tab": [
+      "switch to tab"
+    ],
+    "youtube_volume_slider": [
+      "Volume"
+    ],
+    "task_search_stop": [
+      "the",
+      "and",
+      "for",
+      "with",
+      "that",
+      "this",
+      "then",
+      "job",
+      "task",
+      "agent",
+      "did",
+      "does",
+      "now",
+      "one",
+      "what",
+      "which",
+      "said"
+    ]
+  },
+  "patterns": {
+    "voice_done": [
+      "ok",
+      "okay",
+      "thanks",
+      "thank you",
+      "no",
+      "nope",
+      "that'?s all",
+      "that'?s it",
+      "nothing else",
+      "done",
+      "never mind"
+    ],
+    "voice_closing": [
+      "ok",
+      "okay",
+      "alright",
+      "thanks",
+      "thank you",
+      "bye",
+      "goodbye",
+      "see you",
+      "that'?s all",
+      "that'?s it",
+      "nothing else",
+      "good night",
+      "have a good (?:day|evening|night)"
+    ],
+    "voice_request": [
+      "open",
+      "close",
+      "turn",
+      "switch",
+      "make",
+      "add",
+      "tell",
+      "show",
+      "look",
+      "start",
+      "stop",
+      "send",
+      "call",
+      "search",
+      "write",
+      "read",
+      "lower",
+      "raise",
+      "play",
+      "save",
+      "set",
+      "put"
+    ],
+    "voice_question": [
+      "what",
+      "how",
+      "why",
+      "who",
+      "where",
+      "when",
+      "can",
+      "could"
+    ],
+    "script_action": [
+      "click",
+      "press",
+      "type",
+      "paste",
+      "open",
+      "sign",
+      "select",
+      "confirm"
+    ],
+    "duration_expired": [
+      "expired"
+    ],
+    "duration_day": [
+      "day",
+      "d\\b"
+    ],
+    "duration_hour": [
+      "hour",
+      "hr",
+      "h\\b"
+    ],
+    "duration_minute": [
+      "min",
+      "m\\b"
+    ],
+    "announce_prefix": [
+      "spoken summary",
+      "summary",
+      "result"
+    ]
+  },
+  "messages": {}
+}

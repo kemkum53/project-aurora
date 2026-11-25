@@ -1,0 +1,60 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # The hub (it runs on Linux), the ADP package, the pages and the PC tests that need no Windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: "The pages (type check and build: the hub serves them)"
+        run: cd web && npm ci && npm run build
+      - run: pip install cryptography websockets pillow pytest numpy
+      - name: Hub
+        run: |
+          for t in adplink brain_cache confirm hub mail mcp phone_crypto plugin_host presence schedule screens \
+                   script_tools speechlog tts vault wakewords web_port webpush; do
+            echo "::group::$t"; python tools/test_$t.py || exit 1; echo "::endgroup::"
+          done
+      - name: Aurora PC (the parts that are not Windows only)
+        working-directory: pc
+        run: |
+          for t in ../tools/test_agents.py ../tools/test_tasks.py ../tools/test_pc_plugin_ids.py \
+                   tools/test_helper.py tools/test_mcpimport.py tools/test_mcpoauth.py tools/test_mcpremote.py; do
+            echo "::group::$t"; python $t || exit 1; echo "::endgroup::"
+          done
+      - name: ADP
+        working-directory: packages/adp
+        run: python -m pytest -q tests
+
+  windows:
+    # Aurora PC's Windows pieces (the desktop guard, saved-task scripts, tab matching)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography websockets pillow pytest numpy
+      - name: Aurora PC
+        working-directory: pc
+        shell: bash
+        run: |
+          for t in ../tools/test_taskscripts.py ../tools/test_desk_guard.py tools/test_tabmatch.py \
+                   ../tools/elevated/test_elevated.py ../tools/elevated/test_signin.py; do
+            echo "::group::$t"; python $t || exit 1; echo "::endgroup::"
+          done

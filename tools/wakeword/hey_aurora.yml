@@ -1,0 +1,27 @@
+# openWakeWord trainer config for "Hey Aurora" (stages 2-3). Paths are inside the training container, where
+# tools/wakeword/data is /data. The clips come from stage 1 (gen.py hey_aurora.json).
+model_name: hey_aurora
+target_phrase: ["hey aurora"]
+custom_negative_phrases: []
+n_samples: 20000
+n_samples_val: 2000
+tts_batch_size: 50
+augmentation_batch_size: 16
+piper_sample_generator_path: /opt/nogen
+output_dir: /data/clips
+rir_paths: [/data/rirs]
+background_paths: [/data/background]
+background_paths_duplication_rate: [1]
+false_positive_validation_data_path: /data/validation_set_features.npy
+augmentation_rounds: 1      # more than 1 does not work in this trainer version: the extra rounds are cut off
+feature_data_files:
+  ACAV100M_sample: /data/openwakeword_features_ACAV100M_2000_hrs_16bit.npy
+batch_n_per_class:
+  ACAV100M_sample: 1024
+  adversarial_negative: 50
+  positive: 50
+model_type: dnn
+layer_size: 64
+steps: 100000
+max_negative_weight: 3000
+target_false_positives_per_hour: 0.2

@@ -1,0 +1,78 @@
+{
+  "id": "mail",
+  "name": "Mail",
+  "version": "1.0.0",
+  "runs_on": [
+    "hub"
+  ],
+  "summary": "Reads and analyses your inboxes without a PC or a browser (IMAP, read only).",
+  "description": "The user's mailboxes over IMAP from the hub: recent mail and Gmail search, each mail analysed by a model without tools (the assistant never sees a mail's text). Read only.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "skill",
+  "context": true,
+  "slow": [
+    "find",
+    "read"
+  ],
+  "icon": "mail",
+  "features": [
+    {
+      "id": "read",
+      "title": "Reading mail",
+      "tools": [
+        "find",
+        "read"
+      ],
+      "examples": [
+        "Important mail since yesterday",
+        "The mail from Acme",
+        "Parcel tracking number"
+      ]
+    }
+  ],
+  "settings": {
+    "type": "object",
+    "properties": {
+      "accounts": {
+        "type": "array",
+        "title": "Accounts",
+        "add_title": "Add account",
+        "items": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "type": "string",
+              "title": "Address"
+            },
+            "password": {
+              "type": "string",
+              "format": "password",
+              "title": "App password"
+            },
+            "default": {
+              "type": "boolean",
+              "title": "In every search",
+              "default": true
+            }
+          }
+        },
+        "default": []
+      },
+      "imap_host": {
+        "type": "string",
+        "title": "IMAP server",
+        "default": "imap.gmail.com"
+      },
+      "analysis_model": {
+        "type": "string",
+        "title": "Analysis model (empty: the assistant's model)",
+        "default": ""
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2,
+  "name": "Aurora",
+  "version": "0.2.0",
+  "description": "Aurora PC's browser link: opens, reads and uses tabs in the background; never brings the browser to the front or moves the mouse.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "zen@aurora.local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "tabs",
+    "tabHide",
+    "<all_urls>",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "scripts": [
+      "config.js",
+      "page.js",
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "icons": {
+    "48": "icon-48.png",
+    "96": "icon-96.png"
+  }
+}

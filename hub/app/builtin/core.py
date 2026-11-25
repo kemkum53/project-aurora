@@ -1,0 +1,207 @@
+"""Aurora's core, as MCP servers in the hub process: long-term notes, schedules, where the user is,
+and the secret vault.
+
+Each server's context (aurora://context) is in every prompt: who the user is and which notes
+exist, where the user is now. So "am I home" is answered at once, without a tool call; the tools
+change or look further.
+"""
+
+import time
+
+import hub
+import lang
+import memory
+import vault
+from builtin.mcpserve import Server
+
+
+def make_memory():
+    srv = Server("memory")
+
+    @srv.tool("Long-term memory (Obsidian-style markdown notes with [[links]]). Search or read before answering "
+              "about the user's life, people, projects, plans or how something is done. Write at once when the "
+              "user tells you something worth keeping (a fact, preference, decision, date, 'don't forget', 'remember'): "
+              "append to the right note, or write a new one in People, Projects or HowTo with [[links]] to related "
+              f"notes. Facts about the user themselves (who they are, family, work, preferences, habits, routines, "
+              f"their accounts and devices) go to the note '{memory.user_name()}' (append; write it, folder empty, "
+              f"when it does not exist yet); a longer topic about them (how they write to someone, their health, "
+              f"their car) gets its own note in the folder '{memory.user_name()}'. Not for small talk. "
+              "search: find notes; read: one note; write: a new note (title, folder, content); append: add lines "
+              "to an existing note; rewrite: replace an existing note's whole content (same title and folder as "
+              "it has, folder is the part of its path before the title). Use rewrite to restructure a note, above "
+              "all a saved task after you analysed or optimized it: work the fixes into its steps, drop what is "
+              "obsolete or repeated, and end it with a short '## Changes' list (date: what changed and why). "
+              "Keep every fact the steps rely on (each site's full URL, app and window names, paths); if a step "
+              "opens a site and the note has no URL, take it from the task's steps and add it. "
+              "Do not append analysis sections to such a note.",
+              {"op": {"type": "string", "enum": ["search", "read", "write", "append", "rewrite"]},
+               "query": {"type": "string"},
+               "note": {"type": "string", "description": "read/append: note title or path"},
+               "title": {"type": "string", "description": "write: title of the new note"},
+               "folder": {"type": "string", "description": f"write/rewrite: {memory.user_name()} (about the user), People, Projects, HowTo, Tasks, "
+                                                           "Journal or empty"},
+               "content": {"type": "string", "description": "write/append: markdown; facts as '- [category] text "
+                                                            "#tag', links as [[Note title]]"}},
+              required=["op"])
+    def notes(op=None, query=None, note=None, title=None, folder=None, content=None):
+        # op may arrive missing or empty (the model sometimes calls with {} to list): fall back to a search
+        # instead of a bare TypeError. A note/title with no op means read it.
+        op = (op or ("read" if (note or title) and not content else "search")).strip().lower()
+        if op not in ("search", "read", "write", "append", "rewrite"):
+            return {"error": f"op must be search, read, write, append or rewrite (not '{op}')"}
+        try:
+            return {"text": memory.tool(op, query, note, title, folder, content)[:3000]}
+        except memory.MemoryError_ as e:
+            return {"error": str(e)}
+
+    srv.context = lambda: (f"{memory.user_note()}\n"
+                           f"Notes in long-term memory: {memory.index_text()}")
+    return srv
+
+
+def make_schedule():
+    srv = Server("schedule")
+
+    @srv.tool("Reminders, routines and timed jobs ('remind me in 10 minutes', 'every morning at 9 ...', 'turn off "
+              "the light at 8 pm', the morning briefing): run a request later or regularly, or list / remove them. The "
+              "request is in the user's words and comes back to you at that time from the source 'schedule'; your "
+              "reply is then spoken where the user is.",
+              {"op": {"type": "string", "enum": ["add", "list", "remove"]},
+               "title": {"type": "string", "description": "short name"},
+               "request": {"type": "string", "description": "add: what to do then, in the user's words "
+                                                            "('remind Sam to hang up the laundry', 'tell me the weather')"},
+               "in_min": {"type": "number", "description": "once, this many minutes from now"},
+               "at": {"type": "string", "description": "once, local 'YYYY-MM-DD HH:MM'"},
+               "daily": {"type": "string", "description": "every day at local 'HH:MM'"},
+               "days": {"type": "array", "items": {"type": "integer"}, "description": "with daily: weekdays, 0 = Monday"},
+               "every_min": {"type": "integer", "description": "repeat every N minutes (at least 5)"},
+               "from": {"type": "string", "description": "with every_min: 'HH:MM'"},
+               "to": {"type": "string", "description": "with every_min: 'HH:MM'"},
+               "morning": {"type": "string", "description": "once a day when the user is first around after 'HH:MM'"},
+               "on": {"type": "string", "enum": ["leave", "arrive"], "description": "when the user leaves or comes home"},
+               "id": {"type": "string", "description": "remove: id from list"}},
+              required=["op"], name="routines")
+    def routines(op, **a):
+        s = hub.HUB.scheduler if hub.HUB else None
+        if s is None:
+            return {"error": "scheduler not running"}
+        if op == "list":
+            return {"schedules": [{"id": i["id"], "title": i["title"], "request": i["do"][:200], "when": i["when"],
+                                   "next": time.strftime("%Y-%m-%d %H:%M", time.localtime(i["next"])) if i["next"] else
+                                   ("when the user is around" if "morning" in i["when"] else i["when"].get("on"))}
+                                  for i in s.list()]}
+        if op == "remove":
+            return {"ok": s.remove(str(a.get("id") or ""))}
+        when = {}
+        if a.get("in_min"):
+            when = {"at": time.time() + float(a["in_min"]) * 60}
+        elif a.get("at"):
+            when = {"at": time.mktime(time.strptime(str(a["at"])[:16], "%Y-%m-%d %H:%M"))}
+        elif a.get("daily"):
+            when = {"daily": str(a["daily"])[:5], **({"days": [int(d) for d in a["days"]]} if a.get("days") else {})}
+        elif a.get("every_min"):
+            when = {"every_min": int(a["every_min"]), "from": a.get("from") or "00:00", "to": a.get("to") or "23:59"}
+        elif a.get("morning"):
+            when = {"morning": str(a["morning"])[:5]}
+        elif a.get("on") in ("leave", "arrive"):
+            when = {"on": a["on"]}
+        try:
+            item = s.add(a.get("title"), a.get("request") or a.get("title") or "", when)
+        except (ValueError, TypeError) as e:
+            return {"error": f"bad schedule: {e}"}
+        nxt = s.next_run(item, time.time())
+        return {"ok": True, "id": item["id"], "next": time.strftime("%Y-%m-%d %H:%M", time.localtime(nxt)) if nxt else
+                "when the user is around"}
+
+    return srv
+
+
+def make_location():
+    srv = Server("location")
+
+    def presence():
+        return hub.HUB.presence if hub.HUB else None
+
+    @srv.tool("Where the user's phone is now. At home: from the Wi-Fi, instant. Away: asks the phone for one GPS fix "
+              "(up to 30 s) and returns distance and driving time home. Only when needed (where am I, when will I "
+              "get home, a job that should be ready when they arrive); 'am I home' is answered from the prompt.")
+    def locate():
+        p = presence()
+        return p.locate() if p else {"error": "no presence"}
+
+    def context():
+        p = presence()
+        if p is None:
+            return ""
+        return ("Where the user is now: " + p.note() + ". A job meant for their arrival is a schedule with "
+                "on=arrive. Results that come later go to the phone as a notification when the user is away or "
+                "asked from the phone.")
+    srv.context = context
+    return srv
+
+
+def make_vault():
+    srv = Server("vault")
+
+    @srv.tool("The local vault and private zones. list: secret names (never values); rename: give a masked secret a "
+              "clear name (wifi_password), do it at once when the user tells you a secret; delete; zones / zone_add / "
+              "zone_remove: people, chats, senders or windows Aurora never reads ('Mom', 'Acme Bank').",
+              {"op": {"type": "string", "enum": ["list", "rename", "delete", "zones", "zone_add", "zone_remove"]},
+               "name": {"type": "string", "description": "secret label without «secret:», or a zone name"},
+               "new_name": {"type": "string"}},
+              required=["op"])
+    def secret(op, name=None, new_name=None):
+        v = vault.vault()
+        name = str(name or "").replace("«secret:", "").strip("» ")
+        if op == "list":
+            return {"secrets": [s["name"] for s in v.names()]}
+        if op == "rename":
+            new = v.rename(name, str(new_name or ""))
+            return {"ok": bool(new), "label": vault.LABEL.format(new) if new else None}
+        if op == "delete":
+            return {"ok": v.delete(name)}
+        if op == "zone_add":
+            return {"zones": v.zone_add(name)}
+        if op == "zone_remove":
+            return {"zones": v.zone_remove(name)}
+        return {"zones": v.zones()}
+
+    return srv
+
+
+def make_devices():
+    srv = Server("devices")
+
+    @srv.tool("Turn on a PC that is off, over the network (Wake-on-LAN): 'turn on the PC' when it is off. "
+              "device: its id or name from the prompt's device list; default the main PC. It takes a minute to "
+              "come up; its tools work after that (using one of them also wakes it).",
+              {"device": {"type": "string"}})
+    def wake(device=None):
+        arms = hub.HUB.arms if hub.HUB else None
+        if arms is None:
+            return {"error": "no devices"}
+        pcs = arms.ids("pc")
+        want = (device or "").strip().lower()
+        sid = next((s for s in pcs if want in (s.lower(), (arms.info[s].get("name") or "").lower())), None) \
+            if want else arms.primary("pc")
+        if sid is None:
+            return {"error": f"no PC named {device}", "pcs": [arms.info[s].get("name") or s for s in pcs]}
+        name = arms.info[sid].get("name") or sid
+        if arms.online(sid):
+            return {"say": lang.t("{name} is already on.", name=name)}
+        if arms.windows_up(sid):
+            return {"say": lang.t("{name} is on but waiting at the Windows sign-in screen. Aurora connects once someone "
+                                  "signs in.", name=name)}
+        if not arms.can_wake(sid):
+            return {"say": lang.t("{name} cannot be turned on remotely: remote wake is off in Aurora PC or its MAC "
+                                  "address is unknown.", name=name)}
+        arms.wake_later(sid)
+        return {"say": lang.t("{name} is turning on.", name=name)}
+    return srv
+
+
+def register_all(register):
+    for name, make in (("memory", make_memory), ("schedule", make_schedule),
+                       ("location", make_location), ("vault", make_vault), ("devices", make_devices)):
+        register(name, make())
+

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D0716">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aurora">
+<!-- the key goes into the manifest's address at start (api.ts keyInAddress), so "Add to Home Screen" takes it along -->
+<link rel="manifest" href="/aurora.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>AURORA</title>
+<!-- the hub's copy of marked (markdown of the memory notes); its output is always cut down by cleanHtml (markdown.ts) -->
+<script src="/static/marked.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

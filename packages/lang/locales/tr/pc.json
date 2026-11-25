@@ -1,0 +1,151 @@
+{
+  "words": {
+    "windows_hidden_icons": [
+      "Gizli simgeleri göster",
+      "Gizli simgeler"
+    ],
+    "windows_switch_to_tab": [
+      "sekmeye geç"
+    ],
+    "youtube_volume_slider": [
+      "Ses"
+    ],
+    "task_search_stop": [
+      "bir",
+      "ile",
+      "icin",
+      "olan",
+      "gibi",
+      "daha",
+      "sonra",
+      "once",
+      "seyi",
+      "sey",
+      "isi",
+      "gorev",
+      "gorevi",
+      "ajan",
+      "yap",
+      "yaptigi",
+      "dedigim",
+      "bunu",
+      "onu",
+      "simdi"
+    ]
+  },
+  "patterns": {
+    "voice_done": [
+      "tamam",
+      "tesekkur\\w*",
+      "sag ?ol\\w*",
+      "eyvallah",
+      "yok",
+      "bu kadar",
+      "gerek yok",
+      "bitti"
+    ],
+    "voice_closing": [
+      "tamam\\w*",
+      "peki",
+      "tesekkur\\w*",
+      "sag ?ol\\w*",
+      "eyvallah",
+      "bekliyorum",
+      "gorusuruz",
+      "simdilik bu kadar",
+      "bu kadar",
+      "gerek yok",
+      "kolay gelsin",
+      "iyi (?:aksamlar|geceler|calismalar)"
+    ],
+    "voice_request": [
+      "ac",
+      "kapat",
+      "kapa",
+      "yap",
+      "ekle",
+      "soyle",
+      "goster",
+      "bak",
+      "baslat",
+      "durdur",
+      "gonder",
+      "ara",
+      "yaz",
+      "oku",
+      "kis",
+      "artir",
+      "cal",
+      "kaydet"
+    ],
+    "voice_question": [
+      "mi",
+      "mu",
+      "ne",
+      "nasil",
+      "neden",
+      "kim",
+      "nerede"
+    ],
+    "script_action": [
+      "tıkla",
+      "bas",
+      "yaz",
+      "yapıştır",
+      "aç",
+      "seç"
+    ],
+    "duration_expired": [
+      "doldu",
+      "bitti"
+    ],
+    "duration_day": [
+      "gun"
+    ],
+    "duration_hour": [
+      "saat",
+      "sa\\b"
+    ],
+    "duration_minute": [
+      "dakika",
+      "dk"
+    ],
+    "announce_prefix": [
+      "sesli özet",
+      "özet",
+      "sonuç"
+    ]
+  },
+  "messages": {
+    "I am not allowed to unlock the lock screen, so I cannot type the PIN there. If you turn on Aurora PC > Connection > Elevated rights > 'Let Aurora unlock the lock screen', I can; for now unlock it by hand.": "Kilit ekranını açma iznim kapalı, PIN'i oraya yazamam. Aurora PC'de Bağlantı > Yükseltilmiş yetki > 'Kilitli ekranı Aurora açabilsin' açılırsa açabilirim; şimdilik elle açman gerekiyor.",
+    "Shall I shut down the PC?": "Bilgisayarı kapatayım mı?",
+    "My {title} login has expired, so I could not do this. Say renew the login and I will open the sign-in page on the PC.": "{title} oturumum düşmüş, bu işi yapamadım. Oturumu yenile dersen giriş sayfasını bilgisayarda açarım.",
+    "Finished.": "Bitti.",
+    "I could not finish in {minutes} minutes, so I stopped.": "{minutes} dakikada bitiremedim, bıraktım.",
+    "Something went wrong while doing this.": "Bunu yaparken bir hata çıktı.",
+    "{title} is done.": "{title} bitti.",
+    "It took {secs} seconds.": "{secs} saniye sürdü.",
+    "{item} skipped: {why}.": "{item} atlandı: {why}.",
+    "{title} stopped at step {step}: {label}.": "{title}, {step}. adımda durdu: {label}.",
+    "{title} was stopped.": "{title} durduruldu.",
+    "{title} did not finish.": "{title} yarıda kaldı.",
+    "The {title} sign-in did not finish in five minutes, so I closed the window.": "{title} girişi beş dakikada tamamlanmadı, pencereyi kapattım.",
+    "The {title} login is renewed, and I picked up the waiting work where I left off.": "{title} oturumu yenilendi, bekleyen işe kaldığım yerden başladım.",
+    "The {title} login is renewed, so I can go on with the work.": "{title} oturumu yenilendi, işlere devam edebilirim.",
+    "gave no reason": "sebep söylemedi",
+    "Hovering": "Fareyle bakıyor",
+    "Bringing to front": "Öne getiriyor",
+    "Tab": "Sekme",
+    "Clicking": "Tıklıyor",
+    "Typing": "Yazıyor",
+    "Secret value": "Gizli değer",
+    "Key": "Tuş",
+    "Waiting": "Bekliyor",
+    "Check": "Kontrol",
+    "Tray": "Tepsi",
+    "Short pause": "Kısa bekleme",
+    "AI step": "AI adımı",
+    "Loop": "Döngü",
+    "Result": "Sonuç"
+  }
+}

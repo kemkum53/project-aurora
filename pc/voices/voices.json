@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "default": {
+    "xtts": "xtts:ana_florence",
+    "chatterbox": {
+      "tr": "deniz"
+    }
+  },
+  "preview_text": "Merhaba, ben Aurora. Bugün sana nasıl yardımcı olabilirim?",
+  "voices": [
+    {
+      "id": "ayla",
+      "name": "Ayla",
+      "gender": "female",
+      "lang": "tr",
+      "kind": "reference",
+      "engines": [
+        "xtts",
+        "chatterbox"
+      ],
+      "ref": "tr/ayla.wav",
+      "source": "FLEURS (Google, CC BY 4.0), file 1274946660494124757.wav",
+      "previews": {
+        "xtts": "xtts-ayla.ogg",
+        "chatterbox": "chatterbox-ayla.ogg"
+      }
+    },
+    {
+      "id": "deniz",
+      "name": "Deniz",
+      "gender": "female",
+      "lang": "tr",
+      "kind": "reference",
+      "engines": [
+        "xtts",
+        "chatterbox"
+      ],
+      "ref": "tr/deniz.wav",
+      "source": "FLEURS (Google, CC BY 4.0), file 11372543758198487739.wav",
+      "previews": {
+        "xtts": "xtts-deniz.ogg",
+        "chatterbox": "chatterbox-deniz.ogg"
+      }
+    },
+    {
+      "id": "elif",
+      "name": "Elif",
+      "gender": "female",
+      "lang": "tr",
+      "kind": "reference",
+      "engines": [
+        "xtts",
+        "chatterbox"
+      ],
+      "ref": "tr/elif.wav",
+      "source": "FLEURS (Google, CC BY 4.0), file 16331634413627176384.wav",
+      "previews": {
+        "xtts": "xtts-elif.ogg",
+        "chatterbox": "chatterbox-elif.ogg"
+      }
+    },
+    {
+      "id": "baran",
+      "name": "Baran",
+      "gender": "male",
+      "lang": "tr",
+      "kind": "reference",
+      "engines": [
+        "xtts",
+        "chatterbox"
+      ],
+      "ref": "tr/baran.wav",
+      "source": "FLEURS (Google, CC BY 4.0), file 12275892972542064140.wav",
+      "previews": {
+        "xtts": "xtts-baran.ogg",
+        "chatterbox": "chatterbox-baran.ogg"
+      }
+    },
+    {
+      "id": "cem",
+      "name": "Cem",
+      "gender": "male",
+      "lang": "tr",
+      "kind": "reference",
+      "engines": [
+        "xtts",
+        "chatterbox"
+      ],
+      "ref": "tr/cem.wav",
+      "source": "FLEURS (Google, CC BY 4.0), file 9462801203880367021.wav",
+      "previews": {
+        "xtts": "xtts-cem.ogg",
+        "chatterbox": "chatterbox-cem.ogg"
+      }
+    },
+    {
+      "id": "mert",
+      "name": "Mert",
+      "gender": "male",
+      "lang": "tr",
+      "kind": "reference",
+      "engines": [
+        "xtts",
+        "chatterbox"
+      ],
+      "ref": "tr/mert.wav",
+      "source": "FLEURS (Google, CC BY 4.0), file 17869408681478961537.wav",
+      "previews": {
+        "xtts": "xtts-mert.ogg",
+        "chatterbox": "chatterbox-mert.ogg"
+      }
+    },
+    {
+      "id": "xtts:tammie_ema",
+      "name": "Tammie Ema",
+      "gender": "female",
+      "lang": "",
+      "kind": "studio",
+      "engines": [
+        "xtts"
+      ],
+      "speaker": "Tammie Ema",
+      "previews": {
+        "xtts": "xtts-xtts_tammie_ema.ogg"
+      }
+    },
+    {
+      "id": "xtts:alison_dietlinde",
+      "name": "Alison Dietlinde",
+      "gender": "female",
+      "lang": "",
+      "kind": "studio",
+      "engines": [
+        "xtts"
+      ],
+      "speaker": "Alison Dietlinde",
+      "previews": {
+        "xtts": "xtts-xtts_alison_dietlinde.ogg"
+      }
+    },
+    {
+      "id": "xtts:ana_florence",
+      "name": "Ana Florence",
+      "gender": "female",
+      "lang": "",
+      "kind": "studio",
+      "engines": [
+        "xtts"
+      ],
+      "speaker": "Ana Florence",
+      "previews": {
+        "xtts": "xtts-xtts_ana_florence.ogg"
+      }
+    },
+    {
+      "id": "xtts:andrew_chipper",
+      "name": "Andrew Chipper",
+      "gender": "male",
+      "lang": "",
+      "kind": "studio",
+      "engines": [
+        "xtts"
+      ],
+      "speaker": "Andrew Chipper",
+      "previews": {
+        "xtts": "xtts-xtts_andrew_chipper.ogg"
+      }
+    },
+    {
+      "id": "xtts:viktor_eka",
+      "name": "Viktor Eka",
+      "gender": "male",
+      "lang": "",
+      "kind": "studio",
+      "engines": [
+        "xtts"
+      ],
+      "speaker": "Viktor Eka",
+      "previews": {
+        "xtts": "xtts-xtts_viktor_eka.ogg"
+      }
+    },
+    {
+      "id": "xtts:damien_black",
+      "name": "Damien Black",
+      "gender": "male",
+      "lang": "",
+      "kind": "studio",
+      "engines": [
+        "xtts"
+      ],
+      "speaker": "Damien Black",
+      "previews": {
+        "xtts": "xtts-xtts_damien_black.ogg"
+      }
+    }
+  ]
+}

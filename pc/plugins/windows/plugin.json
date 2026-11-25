@@ -1,0 +1,112 @@
+{
+  "id": "windows",
+  "name": "Windows",
+  "version": "1.0.0",
+  "runs_on": [
+    "pc"
+  ],
+  "systems": [
+    "windows"
+  ],
+  "summary": "Sites and searches, tabs, apps, sound and media, notifications, lock/sleep/shut down, seeing the screen, mouse and keyboard.",
+  "description": "Sites and searches in the browser, apps, open tabs, media keys and player volumes, notifications, lock / sleep / shut down, the screen and the mouse and keyboard.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "always",
+  "slow": [
+    "screen",
+    "control"
+  ],
+  "capabilities": [
+    "browser",
+    "apps",
+    "media",
+    "notify",
+    "power",
+    "screen",
+    "input"
+  ],
+  "tools": {
+    "screen": [
+      "screen"
+    ],
+    "control": [
+      "input"
+    ],
+    "look_desk": [
+      "screen"
+    ],
+    "desk": [
+      "input"
+    ]
+  },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "default_browser": {
+        "type": "string",
+        "title": "Default browser",
+        "enum": [
+          "zen",
+          "chrome",
+          "edge",
+          "system"
+        ],
+        "default": "system"
+      },
+      "screens": {
+        "type": "string",
+        "title": "Screen layout",
+        "description": "Left empty, the screens Windows reports are used",
+        "default": ""
+      }
+    }
+  },
+  "icon": "pc",
+  "features": [
+    {
+      "id": "apps",
+      "title": "PC commands",
+      "tools": [
+        "action"
+      ],
+      "examples": [
+        "Sites and searches",
+        "Switch to a tab",
+        "Start an app",
+        "Sound and media",
+        "Lock, sleep, shut down",
+        "Notification"
+      ]
+    },
+    {
+      "id": "screen",
+      "title": "Read the screen",
+      "tools": [
+        "screen",
+        "look_desk"
+      ],
+      "examples": [
+        "Left, middle, right monitor",
+        "Error messages"
+      ]
+    },
+    {
+      "id": "control",
+      "title": "Mouse and keyboard",
+      "tools": [
+        "control",
+        "desk"
+      ],
+      "examples": [
+        "Click",
+        "Type",
+        "Key combination"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "_about": "Turkish cases of the PC tests (pc/tools/test_*.py, tools/test_*.py): inputs and expected outputs.",
+  "voice_ends": [
+    [
+      "Tamam",
+      true
+    ],
+    [
+      "tamam.",
+      true
+    ],
+    [
+      "Teşekkürler",
+      true
+    ],
+    [
+      "Sağ ol",
+      true
+    ],
+    [
+      "Eyvallah",
+      true
+    ],
+    [
+      "Bu kadar",
+      true
+    ],
+    [
+      "Gerek yok",
+      true
+    ],
+    [
+      "Tamamdır bekliyorum",
+      true
+    ],
+    [
+      "Teşekkür ederim",
+      true
+    ],
+    [
+      "İyi akşamlar",
+      true
+    ],
+    [
+      "Şimdilik bu kadar, görüşürüz",
+      true
+    ],
+    [
+      "tamam, ışığı aç",
+      false
+    ],
+    [
+      "Tamam peki ne zaman?",
+      false
+    ],
+    [
+      "müziğin sesini kıs",
+      false
+    ],
+    [
+      "saat kaç",
+      false
+    ],
+    [
+      "salondaki ışıkları kapat",
+      false
+    ]
+  ],
+  "durations": [
+    [
+      "23 sa 0 dk",
+      1380
+    ],
+    [
+      "45 dk",
+      45
+    ],
+    [
+      "2 gün 3 sa",
+      3060
+    ],
+    [
+      "süresi doldu",
+      0
+    ],
+    [
+      "Token bitti",
+      0
+    ],
+    [
+      "3 saat",
+      180
+    ],
+    [
+      "5 dakika",
+      5
+    ],
+    [
+      "Level 30",
+      null
+    ]
+  ],
+  "duration_cards": {
+    "A": "Credits 1.200 Envanter 100/280 Level 30 Token 23 sa 0 dk",
+    "B": "Credits 900 Envanter 20/280 Level 4 Token 40 dk",
+    "C": "Credits 5 Envanter 1/280 Level 1 Token süresi doldu"
+  },
+  "duration_cards_skipped": [
+    "A"
+  ],
+  "script_action_goals": [
+    [
+      "Kaydet düğmesine tıkla",
+      true
+    ],
+    [
+      "Hesabı seç ve onayla",
+      true
+    ],
+    [
+      "Şifreyi alana yapıştır",
+      true
+    ],
+    [
+      "Tokenin kalan süresini oku",
+      false
+    ]
+  ],
+  "script_stop_label": {
+    "op": "click",
+    "label": "Tıklıyor"
+  },
+  "tabs": [
+    "NOVARA Daily Mix - Music Hub #1",
+    "Lunge Egzersizi Nasıl Yapılır? | How to Do a Lunge? - YouTube",
+    "Russian Twist (Lv 1) - YouTube",
+    "Günlük ve haftalık sıralama | Lig Takip",
+    "Ev – Home Assistant",
+    "Aurora · Ayarlar",
+    "WhatsApp",
+    "Amazon Web Services Sign In",
+    "Muzlu kek tarifi - Google'da Ara"
+  ],
+  "tab_cases": [
+    [
+      "Novera",
+      "NOVARA Daily Mix - Music Hub #1"
+    ],
+    [
+      "novara mix",
+      "NOVARA Daily Mix - Music Hub #1"
+    ],
+    [
+      "music hub",
+      "NOVARA Daily Mix - Music Hub #1"
+    ],
+    [
+      "whatsapp",
+      "WhatsApp"
+    ],
+    [
+      "watsap",
+      "WhatsApp"
+    ],
+    [
+      "lig takip",
+      "Günlük ve haftalık sıralama | Lig Takip"
+    ],
+    [
+      "home asistan",
+      "Ev – Home Assistant"
+    ],
+    [
+      "aurora ayarlar",
+      "Aurora · Ayarlar"
+    ],
+    [
+      "rus twist",
+      "Russian Twist (Lv 1) - YouTube"
+    ],
+    [
+      "lunge egzersizi nasıl",
+      "Lunge Egzersizi Nasıl Yapılır? | How to Do a Lunge? - YouTube"
+    ],
+    [
+      "netflix",
+      null
+    ],
+    [
+      "spotify",
+      null
+    ],
+    [
+      "ses",
+      null
+    ]
+  ],
+  "switch_to_tab_entries": [
+    [
+      "Günlük ve haftalık sıralama — Sekmeye geç",
+      true
+    ],
+    [
+      "Günlük ve haftalık sıralama",
+      false
+    ]
+  ],
+  "slugs": [
+    [
+      "Ünlü Şey",
+      "unlusey"
+    ],
+    [
+      "IŞIK Kontrol",
+      "isikkontrol"
+    ],
+    [
+      "Çiçek Görev",
+      "cicekgorev"
+    ]
+  ],
+  "announce": [
+    [
+      "**Sesli özet:** Maili gönderdim.",
+      "Maili gönderdim."
+    ],
+    [
+      "Özet: Kargo yolda.",
+      "Kargo yolda."
+    ],
+    [
+      "Sonuç: Bitti.",
+      "Bitti."
+    ]
+  ],
+  "task_search": {
+    "goals": [
+      "Price Board token senkronu",
+      "Weekend Deals fiyatlarını güncelle",
+      "Bir görevi şimdi için ekle"
+    ],
+    "cases": [
+      [
+        "Weekend Deals'ı güncelleyen iş",
+        1
+      ],
+      [
+        "price board",
+        0
+      ],
+      [
+        "şimdi bir görevi için",
+        null
+      ]
+    ]
+  },
+  "script_spoken": {
+    "title": "Price Board token",
+    "secs": 12,
+    "done": "Price Board token bitti.",
+    "took": "12 saniye sürdü.",
+    "stopped_at": "Price Board token, 3. adımda durdu: Tıklıyor."
+  }
+}

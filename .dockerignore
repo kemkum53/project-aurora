@@ -1,0 +1,18 @@
+# The hub image is built from the repository root (docker-compose.yml) only for hub/, the packages it uses and web/
+# (its pages, built in the image; without node_modules and earlier builds).
+# Everything else stays out of the build, above all state/, tls/ and memory/ on the hub machine.
+*
+!hub/app/
+!packages/adp/adp/
+!packages/stt/aurora_stt.py
+!packages/plugin/aurora_plugin.py
+!packages/lang/aurora_lang.py
+!packages/lang/locales/
+!packages/wakewords/*.onnx
+!packages/wakewords/*.tflite
+!packages/wakewords/*.json
+!web/
+web/node_modules
+web/dist
+**/__pycache__
+**/*.bak*

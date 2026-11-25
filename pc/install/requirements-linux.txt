@@ -1,0 +1,22 @@
+# Aurora PC on Linux (Ubuntu/GNOME first): pc/install/install.sh installs these into Aurora PC's own venv, the same
+# versions as Windows' requirements.txt where both have the package.
+# Not here (Windows only): uiautomation, comtypes, winsdk, pywin32 - the screen tools and the admin helper, which are
+# in progress on Linux. System packages install.sh adds: libportaudio2 (the microphone), gir1.2-ayatanaappindicator3-0.1
+# and python3-gi (the tray icon), libnotify-bin (notifications), playerctl and wireplumber/pulseaudio-utils (media
+# keys and volume), xdg-utils.
+cryptography==50.0.2
+websockets==17.4
+faster-whisper==1.2.1
+pystray==0.19.5
+pillow==13.0.0
+numpy==2.5.5
+sounddevice==0.5.6
+# openwakeword 0.6.0 itself goes in with --no-deps (install.sh): on Linux it asks for tflite-runtime, which has
+# no build for Python 3.12, and pip falls back to 0.4 (no MODELS). Aurora runs its models with onnxruntime. Its
+# other needs:
+tqdm
+scipy
+scikit-learn
+requests
+onnxruntime==1.31.1
+obsws-python==1.8.1

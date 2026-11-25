@@ -1,0 +1,11 @@
+# The hub installed without Docker (install.sh "service", the Windows setup): Python 3.11 or newer, in its own
+# virtual environment. The Docker image installs the same from Debian packages (hub/Dockerfile).
+# ffmpeg converts audio from devices: the system's on Linux (install.sh adds it), imageio-ffmpeg on Windows.
+cryptography>=42
+websockets>=14
+pillow>=10
+faster-whisper>=1.1          # speech recognition in the hub itself
+# the services an install without Docker runs as child processes (hub/app/services.py)
+basic-memory>=1.0            # long-term memory (MCP on 127.0.0.1:8095)
+wyoming-piper>=2.0           # Aurora's voice (Wyoming on 127.0.0.1:10200)
+imageio-ffmpeg>=0.5; sys_platform == "win32"   # ffmpeg for Windows (Linux: the system's)

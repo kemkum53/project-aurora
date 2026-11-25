@@ -1,0 +1,49 @@
+{
+  "id": "web",
+  "name": "Web search",
+  "version": "1.0.0",
+  "runs_on": [
+    "hub"
+  ],
+  "summary": "Searching the internet, reading pages and the weather at home.",
+  "description": "Part of the web search service: SearXNG at the service's address (Settings > Services), results in Aurora's language; reading a page; the weather at home (Open-Meteo). On and off with the service.",
+  "server": {
+    "command": "python",
+    "args": [
+      "server.py"
+    ]
+  },
+  "expose": "skill",
+  "slow": [
+    "search",
+    "read_page"
+  ],
+  "service": "search",
+  "icon": "globe",
+  "features": [
+    {
+      "id": "search",
+      "title": "Web search",
+      "tools": [
+        "search",
+        "read_page"
+      ],
+      "examples": [
+        "News, prices, results",
+        "Reading a page"
+      ]
+    },
+    {
+      "id": "weather",
+      "title": "Weather",
+      "tools": [
+        "weather"
+      ],
+      "examples": [
+        "Today and tomorrow",
+        "Chance of rain"
+      ]
+    }
+  ],
+  "core": true
+}

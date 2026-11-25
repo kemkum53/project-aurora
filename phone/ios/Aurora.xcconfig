@@ -1,0 +1,8 @@
+// Aurora's iOS identity, for every target: the bundle id (the widget's and the App Group's follow it).
+// AuroraLocal.xcconfig (not in git) sets them per Mac, e.g. a free Apple account's own bundle id and its team:
+//   AURORA_BUNDLE_ID = dev.<you>.aurora
+//   DEVELOPMENT_TEAM = <team id>
+// the app version (FLUTTER_BUILD_NAME / NUMBER), for the widget too
+#include? "Flutter/Generated.xcconfig"
+AURORA_BUNDLE_ID = dev.aurora.auroraPhone
+#include? "AuroraLocal.xcconfig"

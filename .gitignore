@@ -1,0 +1,41 @@
+.env
+*.env
+__pycache__/
+*.pyc
+state/
+*.key
+*.crt
+hub_token
+aurora.conf
+aurora.conf.bak-*
+/memory/
+/memory-config/
+/searxng/
+/voice/
+/tls/
+
+
+# the PC installer build (pc/install/build.ps1)
+pc/dist/
+
+# Local only: personal development journals and the pre-Aurora history
+/PLAN.md
+/docs/history/
+
+# Tool and build leftovers
+.playwright-mcp/
+.pytest_cache/
+*.log
+pc/dist/
+phone/build/
+
+# Not ours to redistribute, or private recordings
+pc/Autologon64.exe
+*.wav
+# ...but the voice pack's reference recordings ship with Aurora (FLEURS, CC BY 4.0)
+!pc/voices/**/*.wav
+logo/raw/
+logo/_backup/
+
+# The owner's own devices live in a separate private repository
+/arms/

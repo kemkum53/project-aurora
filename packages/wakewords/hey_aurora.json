@@ -1,0 +1,6 @@
+{
+  "label": "Hey Aurora",
+  "threshold": 0.5,
+  "engine": "openwakeword",
+  "license": "CC BY-NC-SA 4.0"
+}

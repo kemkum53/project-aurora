@@ -1,0 +1,141 @@
+# Project Aurora
+
+A home assistant you talk to, built from one brain and any number of devices.
+
+- **Hub** (`hub/`) is the brain. It runs in Docker on a small home server; a Raspberry Pi is enough. It
+  understands what you say, remembers, plans, keeps secrets away from the language model, and uses the
+  tools of whatever devices and plugins are connected. It has no device of its own.
+- **Aurora PC** (`pc/`) lets it use a Windows computer: sites, apps, the screen, and agents that work like
+  a person.
+- **The phone app** (`phone/`, Flutter) brings the HUD, notifications, push-to-talk and phone events.
+- **Any other device** can join through the Aurora Device Protocol (`packages/adp`, [docs/adp-v1.md](docs/adp-v1.md)).
+  It pairs once with a six-digit code, then talks to the hub over mutual TLS and lends it its tools. A camera,
+  a voice satellite or a coffee machine bridge is a small program around `adp.Device`; see
+  `packages/adp/examples/demo_device.py`.
+- **Plugins.** Everything a device or the hub can do is a plugin: a folder with `plugin.json` and an MCP
+  server. Any existing MCP server can be added as a plugin. See [docs/PLUGINS.md](docs/PLUGINS.md).
+
+Status: in daily use by its author and still changing quickly. Expect rough edges. Aurora speaks and shows its
+pages in English and Turkish; a language is one folder of JSON files (`packages/lang/locales`).
+
+| Part | Status |
+|---|---|
+| Hub on a Raspberry Pi in Docker | in daily use |
+| Hub on Windows (`AuroraSetup.exe`, a service or Docker Desktop) | tested on a clean Windows |
+| Hub on Linux as a service (`install.sh --service`) | tested in a Debian container, not yet on a real Pi |
+| Aurora PC on Windows | in daily use |
+| Aurora PC on Linux (Ubuntu/GNOME) | experimental: tested in a container, no screen tools yet |
+| Aurora PC on macOS | not yet |
+| Phone app | experimental: Android emulator only; iOS untested |
+| Your own devices (`packages/adp`) | the protocol is stable; `packages/adp/examples` has a demo device |
+
+Aurora is for one home. Keep its ports on the home network: do not forward them on the router, and reach home
+from outside through a VPN (WireGuard, Tailscale). See [SECURITY.md](SECURITY.md) for what it protects against.
+
+## Install
+
+Everyone installs the **hub** first, on the computer that will be Aurora's home: a Raspberry Pi, a server, or
+your only PC. It can run in Docker or as a service without Docker.
+
+| The hub's computer | How | Docker | Service (no Docker) |
+|---|---|---|---|
+| Linux (Raspberry Pi, a server, a desktop) | `./install.sh` from a copy of this repository | `--docker` | `--service` (systemd) |
+| Windows | `AuroraSetup.exe` from the [Releases](../../releases) page | Docker Desktop | a Windows service |
+| macOS | `./install.sh --docker` | yes | work in progress |
+
+```sh
+git clone <this repository> aurora && cd aurora
+./install.sh                # asks: Docker or service, the address, language, memory, voice, HTTPS
+./install.sh --update       # later: new code; settings, memory and devices stay
+./install.sh --uninstall    # asks whether to keep the data
+```
+
+- **Docker:** the hub and its services (memory, the Piper voice, SearXNG search) are containers. Settings are
+  in `aurora.conf`, data in `state/`, `memory/` and `tls/` next to it.
+- **Service:** the hub runs as `aurora-hub` (systemd) from `/opt/aurora`, its data is in `/var/lib/aurora`. Memory
+  and voice run as its own child processes; web search uses DuckDuckGo (SearXNG needs Docker).
+
+Step by step, with the Windows network settings and what Docker Desktop cannot do:
+[tutorials/install](tutorials/install).
+
+At the end it prints the address and the one-time setup code (also in the hub's log). Open
+`https://<server>:8443` (or `http://<server>:8090` when you chose no HTTPS) and enter it. With HTTPS the hub has
+this one port, for HTTPS and plain HTTP. The setup wizard then asks for:
+- the assistant's name
+- a language model (any OpenAI-compatible endpoint)
+- optionally, Home Assistant
+
+Then add devices. A new device asks the hub to pair. Compare the six-digit code on the device's own page
+with the one in **Settings > Devices**, and approve it there.
+
+### A PC
+
+Aurora PC lets the hub use a computer: Windows, and Linux desktops (Ubuntu/GNOME first, without the screen tools
+yet; macOS is in progress). On Linux run `pc/install/install.sh` as the desktop's user (see
+[tutorials/install](tutorials/install)). On Windows run `AuroraSetup.exe` from the Releases page. It is not code
+signed yet, so Windows SmartScreen asks first: **More info > Run anyway**. It offers:
+- **The hub and this PC:** one computer for everything. The PC pairs with the hub by itself, no code to compare.
+- **Only this PC:** for every other computer. Open Aurora PC from the Start menu, find the hub in **Connection**
+  and pair.
+
+Plugins and capabilities can be switched on and off on Aurora PC's page: seeing the screen, PowerShell, power, and
+so on.
+
+Without the wizard: `AuroraSetup.exe /VERYSILENT /ROLE=both|hub|pc /MODE=service|docker /AURORALANG=en|tr`
+(also `/NOMEMORY`, `/NOVOICE`, `/NOHTTPS`). To build it yourself: `install/windows/build.ps1` (Node.js, uv and
+Inno Setup 6).
+
+## Layout
+
+```
+hub/app/            brain.py (the assistant), hub.py (devices, conversation), adpbridge.py (ADP),
+                    mcphost.py (MCP client, plugin host), web.py (API, HUD, settings, setup),
+                    builtin/ (memory, schedules, location, vault, Home Assistant),
+                    plugins/ (built in: web search), static/ (icons, the service worker)
+pc/                 Aurora PC (Windows, Linux): agent.py (the app), system.py (what differs), adplink.py, browserlink.py,
+                    plugins/ (built in: windows or linux, agents, browser: the extension for Zen, Firefox, Chrome,
+                    Edge and Brave), install/ (installer), voices/ (the voice pack)
+store/              plugins that do not come with Aurora, to add later: pc/ (obs, steam), hub/ (mail)
+install/windows/    AuroraSetup.exe: the hub (service or Docker Desktop), this PC, or both; install.sh is Linux's
+web/                the React pages: Aurora PC's page, the hub's home screen and settings
+phone/              the Flutter phone app
+packages/adp/       the Aurora Device Protocol (Python package aurora-adp)
+packages/plugin/    aurora_plugin.py, the kit for plugins in Python (hub and PC)
+packages/lang/      language packs
+packages/stt/       shared speech-to-text helper
+packages/wakewords/ Aurora's own "Hey Aurora" wake word, in every device's format
+docs/               ARCHITECTURE.md (start here), PLUGINS.md, adp-v1.md (the protocol), VOICE-ENGINES.md
+tutorials/          step by step: your own wake word, voice, device and plugin
+tools/              tests and probes; wakeword/ and voice/ train the models
+```
+
+## Make it your own
+
+[`tutorials/`](tutorials) has step-by-step guides. You can train a wake word ("Hey Nova") or a voice and add
+it on Settings > Voice without code. You can also build a device (a satellite, a camera, a sensor) that pairs
+with Aurora and gets the wake word's model from the hub.
+
+## Tests
+
+Most tests are plain scripts that print `ok`/`FAIL` lines and end with `all passed`:
+
+```sh
+python tools/test_hub.py                       # likewise test_vault, test_mail, test_mcp, ...
+(cd pc && python ../tools/test_taskscripts.py) # the PC tests that import pc/ modules run from pc/
+(cd packages/adp && python -m pytest tests)
+(cd web && npm ci && npm run typecheck)
+```
+
+GitHub Actions runs the same on every push (`.github/workflows/tests.yml`).
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately, as described in
+[SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). `hub/app/static/marked.min.js` (MIT) keeps its own licence.
+
+Sysinternals Autologon is not included. Aurora PC downloads it from Microsoft when the user turns on
+automatic sign-in, and checks its signature.

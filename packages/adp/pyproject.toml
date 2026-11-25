@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aurora-adp"
+version = "0.1.0.dev0"
+description = "Aurora Device Protocol: pair a device with an Aurora hub and talk to it over mutual TLS"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41", "websockets>=12"]
+classifiers = ["Operating System :: Microsoft :: Windows", "Operating System :: MacOS", "Operating System :: POSIX :: Linux"]
+
+[tool.setuptools]
+packages = ["adp"]

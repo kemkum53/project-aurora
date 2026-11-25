@@ -1,0 +1,49 @@
+{
+  "code": "tr",
+  "name": "Türkçe",
+  "english": "Turkish",
+  "voice": "tr_TR-dfki-medium",
+  "lower": {
+    "I": "ı",
+    "İ": "i"
+  },
+  "ascii": {
+    "ç": "c",
+    "ğ": "g",
+    "ı": "i",
+    "ö": "o",
+    "ş": "s",
+    "ü": "u",
+    "â": "a",
+    "î": "i",
+    "û": "u"
+  },
+  "words": {},
+  "patterns": {},
+  "lists": {
+    "months": [
+      "ocak",
+      "şubat",
+      "mart",
+      "nisan",
+      "mayıs",
+      "haziran",
+      "temmuz",
+      "ağustos",
+      "eylül",
+      "ekim",
+      "kasım",
+      "aralık"
+    ],
+    "weekdays_short": [
+      "Pzt",
+      "Sal",
+      "Çar",
+      "Per",
+      "Cum",
+      "Cmt",
+      "Paz"
+    ]
+  },
+  "messages": {}
+}
