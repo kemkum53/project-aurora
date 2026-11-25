@@ -74,6 +74,10 @@
 .b-image.cam { aspect-ratio: 16 / 9;
   background: radial-gradient(40% 35% at 70% 30%, rgba(255, 210, 150, .5), transparent 70%),
               linear-gradient(180deg, #2a2233, #1b1622 55%, #2e2430 56%, #241d27); }
+.b-image.cam img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: contain; background: #0b0710; }
+.b-image.cam.on { background: #0b0710; }
+.b-image .live, .b-image .camname { z-index: 1; }
+.b-image .camname { text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
 .b-image .live { position: absolute; left: 10px; top: 10px; padding: 4px 10px 4px 22px; border-radius: 999px; background: rgba(13, 7, 22, .6); font-size: 11.5px; font-weight: 600; }
 .b-image .live::before { content: ""; position: absolute; left: 9px; top: 50%; margin-top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: #f87171; animation: p-blink 1.2s infinite; }
 .b-image .camname { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: rgba(238, 228, 255, .7); }

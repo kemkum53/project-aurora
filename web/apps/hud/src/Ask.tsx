@@ -34,6 +34,12 @@ export async function say(text: string, image?: string | null): Promise<void> {
   } catch { /* the words on the screen show what came back */ }
 }
 
+/** The microphone button (and Space): starts recording, or stops it and sends. */
+export function talk(mic: MicState, setMic: (m: MicState) => void): void {
+  if (!CAN_RECORD || mic === "busy") return;
+  if (recording()) stopRec(false); else startRec(setMic).catch(() => setMic(""));
+}
+
 export function Ask({ speaking, mic, setMic, typing, setTyping }: {
   speaking: boolean; mic: MicState; setMic: (m: MicState) => void; typing: boolean; setTyping: (on: boolean) => void;
 }) {
@@ -87,13 +93,13 @@ export function Ask({ speaking, mic, setMic, typing, setTyping }: {
           <input type="file" ref={file} accept="image/*" hidden onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ""; }} />
         </form>
       ) : (
-        <button type="button" className="abtn kb" aria-label={t("Write")} title={t("Write")} onClick={() => setTyping(true)}><Icon name="keyboard" /></button>
+        <button type="button" className="abtn kb" aria-label={t("Write")} title={t("Write (T)")} onClick={() => setTyping(true)}><Icon name="keyboard" /></button>
       )}
       {typing ? <button type="button" className="abtn kb" aria-label={t("Close")} onClick={() => { setTyping(false); setText(""); setImage(null); }}>
         <Icon name="close" /></button> : null}
       {CAN_RECORD ? (
-        <button type="button" className={`abtn talk ${mic}`} aria-label={t("Talk")} title={t("Talk")}
-          onClick={() => { if (mic === "busy") return; if (recording()) stopRec(false); else startRec(setMic).catch(() => setMic("")); }}>
+        <button type="button" className={`abtn talk ${mic}`} aria-label={t("Talk")} title={t("Talk (Space)")}
+          onClick={() => talk(mic, setMic)}>
           <Icon name="mic" /></button>
       ) : null}
     </div>

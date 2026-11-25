@@ -53,12 +53,26 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
     headers: { "Authorization": "Bearer " + auth.token, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 401) {
-    localStorage.removeItem("aurora_token"); localStorage.removeItem("aurora_screen");
-    auth.token = ""; gate(true);
-    throw new Error("auth");
-  }
+  refused(r);
   return r.json();
+}
+
+/** A refused key: forgotten, and the gate comes up. */
+function refused(r: Response): void {
+  if (r.status !== 401) return;
+  localStorage.removeItem("aurora_token"); localStorage.removeItem("aurora_screen");
+  auth.token = ""; gate(true);
+  throw new Error("auth");
+}
+
+/** A camera's latest frame (a JPEG); throws when the hub has none (404: no such camera, 503: no frame yet). */
+export async function cameraFrame(camera: string, signal?: AbortSignal): Promise<Blob> {
+  const r = await fetch("/api/hub/video?camera=" + encodeURIComponent(camera), {
+    cache: "no-store", signal, headers: { "Authorization": "Bearer " + auth.token },
+  });
+  refused(r);
+  if (!r.ok) throw new Error("frame " + r.status);
+  return r.blob();
 }
 
 /** "Windows · Edge": the name a new screen asks to be added with (screens.py). */

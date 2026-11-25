@@ -5,13 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { locale } from "@ui/i18n";
 
 import { api, MY_SAT, type Live as LiveT, type Panel } from "./api";
-import { Ask } from "./Ask";
+import { Ask, talk } from "./Ask";
 import { hush, playing, playWav, unlockAudio, type MicState } from "./audio";
 import { describe, fullReply, taskNote } from "./labels";
-import { layout, since, touchPanel } from "./panels/board";
+import { hidePanel, layout, pinPanel, since, touchPanel } from "./panels/board";
 import { Icon } from "./panels/icons";
 import { PanelView } from "./panels/Panel";
-import { listening, live, polled, satName, withMic } from "./store";
+import { paceSky, Sky } from "./sky";
+import { TABS } from "./Sheet";
+import { ShortcutHelp, toggleFullscreen, useShortcuts } from "./shortcuts";
+import { listening, live, polled, satName, setListening, withMic } from "./store";
 import { L, useTx } from "./tx";
 
 type State = "idle" | "listening" | "thinking" | "speaking" | "ask" | "offline";
@@ -31,7 +34,9 @@ function useNow(ms: number): Date {
   return now;
 }
 
-export function Home({ brand, openSheet, sheetOpen }: { brand: string; openSheet: (tab?: string) => void; sheetOpen: boolean }) {
+export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen }: {
+  brand: string; openSheet: (tab?: string) => void; closeSheet: () => void; setTab: (tab: string) => void; sheetOpen: boolean;
+}) {
   const { t } = useTx();
   const S = live.S, f = live.focus;
   const width = useWidth();
@@ -39,6 +44,7 @@ export function Home({ brand, openSheet, sheetOpen }: { brand: string; openSheet
   const [mic, setMic] = useState<MicState>("");
   const [typing, setTyping] = useState(() => new URLSearchParams(location.search).has("type"));
   const [answered, setAnswered] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
 
   const offline = polled && Date.now() - live.lastOk > 3000;
   const confirm = S?.confirm && S.confirm !== answered ? S.confirm : null;
@@ -61,17 +67,46 @@ export function Home({ brand, openSheet, sheetOpen }: { brand: string; openSheet
   // a job that just finished slides in at the top
   const toast = useFinished();
 
-  // Esc stops speaking everywhere (the sheet and the text field take their own Esc first)
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || sheetOpen) return;
-      const el = document.activeElement;
-      if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT")) return;
+  // the sky's pace follows the state
+  useEffect(() => paceSky(state), [state]);
+
+  // the panels on screen now, newest first (P pins the first, X closes a popup or the reply's panel)
+  const shown = [L8.full, L8.pop, L8.behind, talking ? L8.reply : null, ...(showSide ? side : [])]
+    .filter((p): p is Panel => !!p).sort((a, b) => b.seq - a.seq);
+
+  useShortcuts({
+    talk: () => talk(mic, setMic),
+    esc: () => {
+      if (help) return setHelp(false);
+      const el = document.activeElement as HTMLElement | null;
+      if (el && el.matches("input, textarea, select")) { el.blur(); return; }
+      if (document.querySelector(".modal")) return false;   // a window in the sheet takes its own Esc
+      if (sheetOpen) return closeSheet();
       void hush();
-    };
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [sheetOpen]);
+      if (L8.full) hidePanel(L8.full.key);
+      else if (typing) setTyping(false);
+    },
+    type: () => {
+      if (sheetOpen) closeSheet();
+      setTyping(true);
+      requestAnimationFrame(() => (document.querySelector(".ask textarea") as HTMLTextAreaElement | null)?.focus({ preventScroll: true }));
+    },
+    mute: () => { if (!withMic().length) return false; void setListening(withMic(), deaf); },
+    sheet: () => (sheetOpen ? closeSheet() : openSheet()),
+    tab: (k) => {
+      const tab = TABS[+k - 1];
+      if (!sheetOpen || !tab) return false;
+      setTab(tab[0]);
+    },
+    pin: () => { if (!shown[0]) return false; void pinPanel(shown[0].key, !shown[0].pinned); },
+    close: () => {
+      const p = [L8.pop, talking ? L8.reply : null].filter((x): x is Panel => !!x).sort((a, b) => b.seq - a.seq)[0];
+      if (!p) return false;
+      hidePanel(p.key);
+    },
+    full: () => toggleFullscreen(),
+    help: () => setHelp((h) => !h),
+  });
 
   const answer = async (yes: boolean) => {
     if (!confirm) return;
@@ -92,7 +127,7 @@ export function Home({ brand, openSheet, sheetOpen }: { brand: string; openSheet
 
   return (
     <div className={`home s-${state}${talking ? " talking" : ""}${deaf && state === "idle" ? " deaf" : ""}${L8.full ? " has-full" : ""}${L8.pop ? " has-pop" : ""}`}>
-      <div className="sky" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /></div>
+      <Sky />
 
       <header className="corner">
         <span className="who">{deaf && state === "idle" ? t("Listening off") : t(WHO[state])}</span>
@@ -138,6 +173,7 @@ export function Home({ brand, openSheet, sheetOpen }: { brand: string; openSheet
       {queued && queueFirst ? <div className="queue"><b>{queued}</b>{t("in queue")}{queueFirst.title ? `: ${queueFirst.title}` : ""}</div> : null}
 
       {L8.full ? <div className="fullwrap"><PanelView key={L8.full.key} p={L8.full} className="full" /></div> : null}
+      {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
     </div>
   );
 }

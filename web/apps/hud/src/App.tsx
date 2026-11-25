@@ -47,22 +47,10 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  // Esc closes the sheet
-  useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      const el = document.activeElement;
-      if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT")) return;
-      e.preventDefault(); setOpen(false);
-    };
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [open]);
-
   return (
     <div className="hud">
-      <Home brand={brand} sheetOpen={open} openSheet={(t) => { if (t) setTab(t); setOpen(true); }} />
+      <Home brand={brand} sheetOpen={open} openSheet={(t) => { if (t) setTab(t); setOpen(true); }} closeSheet={() => setOpen(false)}
+        setTab={setTab} />
       <Sheet open={open} tab={tab} setTab={setTab} onClose={() => setOpen(false)} />
       <Gate />
       <ScreenRequests />

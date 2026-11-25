@@ -1,9 +1,9 @@
 // One panel and its 19 kinds of blocks, drawn the same way whoever sent it (the look is in panels.css).
 // Aurora's own panels have the aurora border and "Aurora" as the sender; any other shows its sender's name.
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 
-import type { Block, Panel, Tone } from "../api";
+import { cameraFrame, type Block, type Panel, type Tone } from "../api";
 import { useTx } from "../tx";
 import { flipToggle, hidePanel, pinPanel, press, since, timerOp, toggleOn } from "./board";
 import { Icon } from "./icons";
@@ -36,7 +36,7 @@ export function PanelView({ p, className = "", life, onTap }: {
     rows.push(el);
   });
   return (
-    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)} ${className}`} onClick={onTap}>
+    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)}${p.blocks.some(([k]) => k === "video") ? " has-video" : ""} ${className}`} onClick={onTap}>
       <header className="ph">
         {p.own ? <span className="by">Aurora</span> : <span className="src">{p.sender}</span>}
         {p.icon ? <Icon name={p.icon} /> : null}
@@ -153,10 +153,60 @@ function Chart({ v }: { v: Extract<Block, ["chart", unknown]>[1] }) {
   );
 }
 
+/** The camera's latest frame about every 300 ms (one request at a time), while the block is on screen and the
+ *  page is visible; 2 s after an error. The placeholder shows until the first frame and after an error. */
 function Video({ camera }: { camera: string }) {
   const { t } = useTx();
-  // the live picture comes later; for now the camera's placeholder
-  return <div className="b-image cam"><span className="live">{t("Live")}</span><span className="camname">{camera}</span></div>;
+  const box = useRef<HTMLDivElement>(null);
+  const [src, setSrc] = useState("");
+  const [bad, setBad] = useState(false);
+  useEffect(() => {
+    let alive = true, seen = true, busy = false, timer = 0, url = "";
+    let ctl: AbortController | null = null;
+    const can = () => alive && seen && document.visibilityState === "visible";
+    const later = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(tick, ms); };
+    async function tick() {
+      timer = 0;
+      if (!can() || busy) return;
+      busy = true;
+      let wait = 300;
+      ctl = new AbortController();
+      try {
+        const blob = await cameraFrame(camera, ctl.signal);
+        if (!alive) return;
+        const old = url;
+        url = URL.createObjectURL(blob);
+        setSrc(url); setBad(false);
+        // the old picture is decoded already; its URL can go
+        if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+      } catch {
+        if (!alive) return;
+        setBad(true); wait = 2000;
+      } finally { busy = false; ctl = null; }
+      if (can()) later(wait);
+    }
+    const wake = () => { if (can() && !busy && !timer) void tick(); };
+    const vis = () => { if (document.visibilityState === "visible") wake(); };
+    document.addEventListener("visibilitychange", vis);
+    // off screen (scrolled away on a phone): no frames
+    const io = typeof IntersectionObserver === "function" && box.current
+      ? new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }) : null;
+    if (io && box.current) io.observe(box.current);
+    void tick();
+    return () => {
+      alive = false; clearTimeout(timer); ctl?.abort();
+      document.removeEventListener("visibilitychange", vis); io?.disconnect();
+      if (url) URL.revokeObjectURL(url);
+      setSrc("");
+    };
+  }, [camera]);
+  const shown = src && !bad;
+  return (
+    <div ref={box} className={`b-image cam${shown ? " on" : ""}`}>
+      {shown ? <img src={src} alt={camera} draggable={false} /> : null}
+      <span className="live">{t("Live")}</span><span className="camname">{camera}</span>
+    </div>
+  );
 }
 
 function Timer({ v, ctx }: { v: Extract<Block, ["timer", unknown]>[1]; ctx: Ctx }) {

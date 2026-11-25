@@ -469,6 +469,22 @@
     "+1 min": "+1 dk",
     "Pause": "Duraklat",
     "Resume": "Sürdür",
-    "Write": "Yaz"
+    "Write": "Yaz",
+    "Talk (Space)": "Konuş (Boşluk)",
+    "Write (T)": "Yaz (T)",
+    "Space": "Boşluk",
+    "Talk: start or stop the microphone": "Konuş: mikrofonu aç ya da kapat",
+    "Hush, close the menu, a big panel or the text field": "Sustur; menüyü, büyük paneli ya da yazı alanını kapat",
+    "Write to Aurora": "Aurora'ya yaz",
+    "Listening on or off on all devices": "Tüm cihazlarda dinlemeyi aç ya da kapat",
+    "Open or close the menu": "Menüyü aç ya da kapat",
+    "A tab of the menu, while it is open": "Menü açıkken menünün bir sekmesi",
+    "Pin or unpin the newest panel": "En yeni paneli sabitle ya da sabitlemeyi kaldır",
+    "Close the newest popup or reply panel": "En yeni açılır paneli ya da yanıt panelini kapat",
+    "Full screen on or off": "Tam ekranı aç ya da kapat",
+    "These shortcuts": "Bu kısayollar",
+    "Keyboard shortcuts": "Klavye kısayolları",
+    "Not while typing in a field, except Esc.": "Bir alana yazarken yalnızca Esc çalışır.",
+    "Menu key": "Menü tuşu"
   }
 }
