@@ -32,6 +32,10 @@ export function Chat({ active }: { active: boolean }) {
     if (atEnd.current || first.current) el.scrollTop = el.scrollHeight;
     if (conv.length) first.current = false;
   }, [sig]);
+  // the sheet keeps this mounted while closed (no height then): opening it shows the newest messages
+  useLayoutEffect(() => {
+    if (active && box.current) { box.current.scrollTop = box.current.scrollHeight; atEnd.current = true; }
+  }, [active]);
   const toggle = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const forget = async () => {
     setCleared("busy");
