@@ -151,6 +151,16 @@ class Plugin:
         Returns {ok, key, errors}; the same id again updates it."""
         return self.host("aurora/show", panel, 15) or {}
 
+    def widget(self, widget_id, title, blocks, sizes=None, icon=None):
+        """A widget for the home screen's grid (docs/SCREEN.md): the user adds it from the gallery and picks its size.
+        sizes: {"s": [0], "m": [0, 1], "l": [0, 1, 2]}, the blocks shown at each size (by place). Call again to update."""
+        panel = {"id": widget_id, "title": title, "widget": True, "blocks": list(blocks)}
+        if sizes:
+            panel["sizes"] = sizes
+        if icon:
+            panel["icon"] = icon
+        return self.show(panel)
+
     def hide(self, panel_id):
         return self.host("aurora/hide", {"id": panel_id}, 15) or {}
 

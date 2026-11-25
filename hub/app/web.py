@@ -500,6 +500,19 @@ def serve(port):
                     self._json(h.pc_tool("agents_script_show", pc, name=str(self.query.get("name") or "")))
             elif method == "GET" and path == "/api/hub/features":
                 self._json({"cards": h.features()})
+            elif path == "/api/hub/home":
+                # this screen's home layout (home.py): its grid, theme and widgets
+                import home
+                import screens
+                me = screens.STORE.check(token) if screens.STORE else None
+                if home.LAYOUTS is None:
+                    self._json({"error": "not ready"}, 503)
+                elif method == "GET":
+                    self._json({"layout": home.LAYOUTS.get(me), "screen": me, "grids": home.GRIDS, "sizes": home.SIZES,
+                                "themes": home.THEMES, "widgets": home.WIDGETS})
+                else:
+                    b = self._body()
+                    self._json(home.LAYOUTS.put(me, b.get("layout"), bool(b.get("everywhere"))))
             elif method == "GET" and path == "/api/hub/video":
                 # A camera's latest frame for the video block (docs/SCREEN.md): the page asks a few times a second
                 import adpbridge

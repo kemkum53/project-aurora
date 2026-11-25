@@ -143,5 +143,41 @@ check("the screen tool takes the screen's own key as the id", r["key"], "aurora:
 check("and says when something did not work", "did not" in screen("show", panel={"id": "x", "size": "big", "zoom": 2,
                                                                                     "blocks": [{"text": "x"}]})["note"], True)
 
+# ---- widgets: a panel marked widget, with the blocks it shows per size; the home layouts (home.py)
+p, errs = panels.check({"id": "hava", "widget": True, "title": "Hava", "sizes": {"s": [0], "m": [0, 1], "huge": [0]},
+                        "blocks": [{"stat": ["Şimdi", "12°"]}, {"tiles": [["sun", "Yarın", "14°"]]}]})
+check("a widget is kept", (p["widget"], p["keep"]), (True, True))
+check("its sizes", p["sizes"], {"s": [0], "m": [0, 1]})
+check("an unknown size is told", any("sizes.huge" in e for e in errs), True)
+check("a widget without sizes shows all at m and l", panels.check({"id": "w", "widget": True, "blocks": [{"text": "x"}]})[0]["sizes"],
+      {"m": [0], "l": [0]})
+b2 = panels.Board()
+b2.show({"id": "hava", "widget": True, "blocks": [{"text": "x"}]}, "plugin:weather", "Hava")
+check("a widget panel's kind", b2.snapshot()[0]["kind"], "widget")
+
+import json as _json  # noqa: E402
+import tempfile  # noqa: E402
+
+import home  # noqa: E402
+lay, errs = home.check({"grid": "8x5", "theme": "stars", "items": [
+    {"id": "c", "widget": "clock", "size": "l", "x": 0, "y": 1},
+    {"id": "t", "widget": "today", "size": "m", "x": 4, "y": 0},
+    {"id": "o", "widget": "jobs", "size": "s", "x": 2, "y": 2},          # overlaps the clock
+    {"id": "f", "widget": "devices", "size": "xl", "x": 4, "y": 2},      # 6 wide from 4 does not fit 8
+    {"id": "p", "widget": "panel", "panel": "plugin:weather:hava", "size": "m", "x": 4, "y": 3},
+    {"id": "z", "widget": "nope", "size": "s", "x": 6, "y": 0}]})
+check("layout: what fits and does not overlap", [i["id"] for i in lay["items"]], ["c", "t", "p"])
+check("layout: the sender is told why", len(errs), 3)
+check("layout: an unknown theme falls back", home.check({"theme": "neon", "items": []})[0]["theme"], "lava")
+path = tempfile.mkdtemp() + "/home.json"
+L = home.Layouts(path)
+check("no layout yet", L.get("s1"), None)
+L.put(None, {"grid": "12x6", "theme": "mist", "items": []})
+check("a screen without its own gets the default", L.get("s1")["theme"], "mist")
+L.put("s1", {"grid": "4x6", "theme": "aurora", "items": [{"widget": "clock", "size": "m", "x": 0, "y": 0}]})
+check("a screen keeps its own", (L.get("s1")["grid"], L.get("s2")["grid"]), ("4x6", "12x6"))
+L.put("s2", {"grid": "8x5", "theme": "dusk", "items": []}, everywhere=True)
+check("everywhere: one layout for all", (L.get("s1")["theme"], list(_json.load(open(path, encoding="utf-8")))), ("dusk", ["default"]))
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)

@@ -87,6 +87,32 @@ read it out, and it opens no panel for what one sentence says.
   `left_s` for a popup and `left` / `running` / `done` for a timer) and `confirm` (a question waiting for yes).
 - `POST /api/hub/panel` `{op: press | hide | pin | touch | timer, key, button, on, action, seconds}`.
 
+## Widgets on the home screen
+
+The home screen is a grid the user divides (4x6 for a phone, 8x5, 12x6 for a TV) and fills with widgets, like a
+phone's home screen: drag to move, four sizes to choose from, a gallery to add more, a background theme (lava,
+aurora, stars, mist, dusk, plain). Each screen keeps its own layout (`hub/app/home.py`, `/api/hub/home`).
+
+| Size | Cells |
+|---|---|
+| `s` | 2 x 2 |
+| `m` | 4 x 2 |
+| `l` | 4 x 4 |
+| `xl` | 6 x 4 |
+
+Aurora's own widgets: clock, today (schedules and what waits), jobs, devices, camera, chat. A plugin or a device adds
+its own by sending a panel with `"widget": true` and, for each size it offers, the blocks it shows there:
+
+```json
+{"id": "weather", "title": "Weather", "icon": "cloud", "widget": true,
+ "sizes": {"s": [0], "m": [0, 1], "l": [0, 1, 2]},
+ "blocks": [{"stat": ["Now", "12°", "clear"]}, {"tiles": [["sun", "Tomorrow", "14°"], ["rain", "Fri", "11°"]]},
+            {"chart": [11, 12, 14, 13, 11]}]}
+```
+
+A widget panel is not shown by itself: it waits in the gallery until the user places it. Send it again with the same
+id to update it (at most once a second). In the plugin kit: `p.widget("weather", "Weather", blocks, sizes)`.
+
 ## Who sends
 
 | Sender | How | Named on the panel |

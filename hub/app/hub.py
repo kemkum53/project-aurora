@@ -122,6 +122,9 @@ class Hub:
             announce=lambda title: self.announce(lang.t("{title}: time is up.", title=title) if title else
                                                  lang.t("The timer is done.")))
         self.board.route = self._panel_action
+        import home
+        import paths
+        home.LAYOUTS = home.Layouts(os.path.join(str(paths.STATE), "home_layouts.json"))
         threading.Thread(target=self._tick_panels, name="panels", daemon=True).start()
         if history_file:
             try:

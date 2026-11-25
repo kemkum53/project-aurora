@@ -25,7 +25,8 @@ ICONS = ("music", "package", "bolt", "home", "light", "thermo", "door", "camera"
 WHERE = ("reply", "side", "full")
 REPLY_S = 60            # the reply's panel, after the talk
 ID = re.compile(r"^[\w.-]{1,40}$")
-FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks"}
+FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks", "widget", "sizes"}
+WIDGET_SIZES = ("s", "m", "l", "xl")       # home.py: 2x2, 4x2, 4x4, 6x4 cells
 ALIASES = {"camera": "video"}       # what a model writes for the camera's live picture
 
 
@@ -298,6 +299,23 @@ def check(p):
     if out["keep"] and out["pop"]:
         out["pop"] = None
         errors.append("keep and pop: keep wins")
+    # A widget: a kept panel the user places on the home screen's grid; "sizes" lists, per widget size, the
+    # blocks it shows there (by their place in "blocks"); a size not listed is not offered.
+    out["widget"] = bool(p.get("widget"))
+    out["sizes"] = None
+    if out["widget"]:
+        out["keep"], out["pop"] = True, None
+        sizes = p.get("sizes") if isinstance(p.get("sizes"), dict) else {}
+        n = len(out["blocks"])
+        clean = {}
+        for k, v in sizes.items():
+            if k not in WIDGET_SIZES or not isinstance(v, list):
+                errors.append(f"sizes.{k}: one of {', '.join(WIDGET_SIZES)}, a list of block places")
+                continue
+            idx = [i for i in v if isinstance(i, int) and 0 <= i < n]
+            if idx:
+                clean[k] = idx
+        out["sizes"] = clean or {"m": list(range(n)), "l": list(range(n))}
     return out, errors
 
 
@@ -328,7 +346,7 @@ class Board:
             self.seq += 1
             p.update(key=k, source=source, own=source == "aurora", sender=_s(name, 40), at=old["at"] if old else now,
                      seq=self.seq, pinned=bool(old and old.get("pinned")), talk_end=None)
-            p["kind"] = "keep" if p["keep"] else "pop" if p["pop"] else "reply"
+            p["kind"] = "widget" if p["widget"] else "keep" if p["keep"] else "pop" if p["pop"] else "reply"
             p["where"] = p["where"] or ("side" if p["kind"] == "keep" else "reply")
             p["until"] = now + p["pop"] if p["kind"] == "pop" else None
             for kind, b in p["blocks"]:
