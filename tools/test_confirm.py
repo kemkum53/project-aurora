@@ -184,5 +184,37 @@ check("a script: refused", bool(adpbridge.secret_refusal({"op": "script", "code"
 check("policy never: refused", bool(adpbridge.secret_refusal({"text": "«secret:pin»"}, {"pin"})), True)
 check("a plugin's own key: refused", bool(adpbridge.secret_refusal({"text": "«secret:obs_key»"}, {"obs_key"})), True)
 
+# a plugin's own key: to that plugin's own server yes, typed anywhere no (2026-11-26: fleet got no key)
+import types  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "packages" / "adp"))
+import adp  # noqa: E402
+
+
+class V2(V):
+    def get(self, n):
+        return {"fleet_authorization": "Bearer abc", "wifi": "pw"}.get(n)
+
+
+vault.vault = lambda: V2()
+V.names = lambda self: [{"name": "wifi", "kind": "password", "pc": "allow"},
+                        {"name": "fleet_authorization", "kind": "mcp", "pc": "allow"}]
+V.policy = lambda self, n: "allow"
+br = types.SimpleNamespace(untrusted_calls={})
+
+
+def secret(args):
+    try:
+        return adpbridge.Bridge._secret(br, "pc", args)["value"]
+    except adp.AdpError as e:
+        return e.code
+
+
+check("a plugin's key to its own server", secret({"name": "fleet_authorization", "purpose": "mcp fleet", "task": "fleet"}),
+      "Bearer abc")
+check("a plugin's key typed into a window", secret({"name": "fleet_authorization", "purpose": "type", "window": "x"}), "denied")
+check("another plugin cannot have it", secret({"name": "fleet_authorization", "purpose": "mcp obs", "task": "obs"}), "denied")
+check("a user's secret still types", secret({"name": "wifi", "purpose": "type"}), "pw")
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)

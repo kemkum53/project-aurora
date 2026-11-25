@@ -702,8 +702,14 @@ class Bridge:
                  window or "?", policy)
         if policy == "never":
             raise adp.AdpError("denied", f"{name} may not be used from the PC")
-        if any(r.get("kind") in ("plugin", "mcp") and r["name"] == name for r in v.names()):
-            raise adp.AdpError("denied", f"{name} is a plugin's own key")
+        own_key = any(r.get("kind") in ("plugin", "mcp") and r["name"] == name for r in v.names())
+        task = str(args.get("task") or "").lower()
+        if own_key:
+            # A plugin's own key goes to that plugin's own server ("mcp <plugin>", e.g. its API key header), never
+            # into a window: the PC starting the fleet plugin was refused its key (2026-11-26).
+            if not (task and args.get("purpose") == f"mcp {args.get('task')}" and name.startswith(f"{task}_")):
+                raise adp.AdpError("denied", f"{name} is a plugin's own key")
+            return {"value": value}
         if self.untrusted_calls.get(device_id):
             policy = "ask"          # the call came after the model read a page, a mail or a screen
         if policy == "ask" and not self._user_says_yes(device_id=device_id, question=
