@@ -116,12 +116,26 @@ class Hub:
         self.phone_held = []
         self._ctx = threading.local()  # per request: no_wake for scheduled runs, the request being answered
         self.kept = {}                # PC id -> a request that found the PC off; it runs when the PC is up
+        import panels
+        # what Aurora, plugins and devices show on the home screen (panels.py); a timer's end is said
+        self.board = panels.BOARD = panels.Board(
+            announce=lambda title: self.announce(lang.t("{title}: time is up.", title=title) if title else
+                                                 lang.t("The timer is done.")))
+        threading.Thread(target=self._tick_panels, name="panels", daemon=True).start()
         if history_file:
             try:
                 with open(history_file, encoding="utf-8") as f:
                     self.history = json.load(f)[-20:]
             except (OSError, ValueError):
                 pass
+
+    def _tick_panels(self):
+        while True:
+            time.sleep(1)
+            try:
+                self.board.tick()
+            except Exception as e:      # noqa: BLE001 - the board keeps going
+                log.warning("panels: %s", e)
 
     # satellites -----------------------------------------------------------------
 
@@ -251,6 +265,7 @@ class Hub:
         said = lang.t("[image] {said}", said=text or "").strip() if image else text
         self._remember(sid, said, reply, used)
         self._journal(sid, said, reply, calls, actions, time.monotonic() - t0)
+        self.board.talk_over()          # the reply's panel stays a minute after the talk
         if followup and not actions and _is_reply(reply, NO_CATCH):
             # Room talk after a reply, not meant for the assistant: answering "I didn't catch that" kept the window
             # open, so a chat with friends went on for minutes (2026-11-13). Stay quiet; the
@@ -1120,6 +1135,9 @@ class Hub:
         snap["history"] = [{k: t[k] for k in ("at", "sat", "user", "assistant")} for t in self.recent()]
         snap["conversation"] = self.conversation()
         snap["pending"] = bool(self.pending and time.monotonic() < self.pending["until"])
+        p = self.pending
+        snap["confirm"] = p.get("say") if p and time.monotonic() < p["until"] and p.get("say") else None
+        snap["panels"] = self.board.snapshot()
         import screens
         snap["screen_requests"] = screens.STORE.requests() if screens.STORE else []    # browsers asking in
         import config

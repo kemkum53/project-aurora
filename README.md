@@ -104,7 +104,7 @@ packages/plugin/    aurora_plugin.py, the kit for plugins in Python (hub and PC)
 packages/lang/      language packs
 packages/stt/       shared speech-to-text helper
 packages/wakewords/ Aurora's own "Hey Aurora" wake word, in every device's format
-docs/               ARCHITECTURE.md (start here), PLUGINS.md, adp-v1.md (the protocol), VOICE-ENGINES.md
+docs/               ARCHITECTURE.md (start here), PLUGINS.md, SCREEN.md (panels), adp-v1.md (the protocol), VOICE-ENGINES.md
 tutorials/          step by step: your own wake word, voice, device and plugin
 tools/              tests and probes; wakeword/ and voice/ train the models
 ```

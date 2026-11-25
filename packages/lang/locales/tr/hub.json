@@ -162,6 +162,8 @@
     "Hello, I am {name}. This is how I sound.": "Merhaba, ben {name}. Sesim böyle.",
     "Something I read asks for this: {tool} {what}. Shall I do it?": "Okuduğum bir şey bunu istiyor: {tool} {what}. Yapayım mı?",
     "Shall I use the secret {names} for {tool}?": "{names} sırrını {tool} için kullanayım mı?",
-    "Shall I {tool} on {device}?": "{device} üzerinde {tool} çalıştırayım mı?"
+    "Shall I {tool} on {device}?": "{device} üzerinde {tool} çalıştırayım mı?",
+    "{title}: time is up.": "{title}: süre doldu.",
+    "The timer is done.": "Zamanlayıcı bitti."
   }
 }

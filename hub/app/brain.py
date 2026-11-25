@@ -33,7 +33,7 @@ RISKY = {"agents_task": None, "agents_script_save": None,
          "linux_action": {"action": {"unlock", "sleep", "shutdown"}},
          "browser_web": {"op": {"script"}},
          "secret": {"op": {"delete", "zone_remove"}}}          # the vault (builtin server "vault")
-TRUSTED = {"memory", "schedule", "location", "vault", "devices", "home"}   # the hub's own servers: the user's data
+TRUSTED = {"memory", "schedule", "location", "vault", "devices", "home", "screen"}   # the hub's own servers: the user's data
 # Quick actions answer with a short status, not with text from outside: trying one before an agent task must not
 # make the task ask (a tab list carries page titles, which pages choose).
 STATUS_ONLY = {"windows_action", "linux_action"}

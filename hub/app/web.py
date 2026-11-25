@@ -777,6 +777,26 @@ def serve(port):
                     elif reply:
                         h.live.phase(sat, "idle")
                     self._json(out)
+                elif path == "/api/hub/panel":
+                    # the home screen's panels (panels.py): a button or toggle, close, pin, a tapped popup, a timer
+                    op, key = str(body.get("op") or ""), str(body.get("key") or "")
+                    if op == "press":
+                        r = h.board.press(key, str(body.get("button") or ""))
+                        if r.get("say"):
+                            # Aurora's own panel: the button is the user's words
+                            reply, _ = h.ask(r["say"], sat or "ui", False)
+                            r = {"ok": True, "reply": reply}
+                    elif op == "hide":
+                        r = {"ok": h.board.hide(key)}
+                    elif op == "pin":
+                        r = {"ok": h.board.pin(key, body.get("on") is not False)}
+                    elif op == "touch":
+                        r = {"ok": h.board.touch(key)}
+                    elif op == "timer":
+                        r = h.board.timer(key, str(body.get("action") or ""), int(body.get("seconds") or 0))
+                    else:
+                        r = {"error": "unknown op"}
+                    self._json(r)
                 elif path == "/api/hub/hush":
                     h.hush(sat)
                     self._json({"ok": True})

@@ -1,0 +1,90 @@
+# The home screen: panels
+
+Anything on Aurora's home screen besides its words is a **panel**. Aurora itself, a hub plugin, an Aurora PC plugin
+and an ADP device all send the same thing. A panel says **what** to show; how it looks (colours, fonts, place, size,
+animation) is Aurora's. The rules are checked once, in the hub (`hub/app/panels.py`), and the pages draw what the hub
+gives them (`web/apps/hud`).
+
+## A panel
+
+```json
+{"id": "pasta", "title": "Pasta", "icon": "timer", "keep": true,
+ "blocks": [{"timer": 540}, {"buttons": ["+1 min", "Pause", "Done"]}]}
+```
+
+| Field | Needed | Meaning |
+|---|---|---|
+| `id` | yes | the sender's own name for it (1-40 of `A-Z a-z 0-9 . _ -`); the same id again updates the panel |
+| `title` | no | at most 40 characters |
+| `icon` | no | one of the icon names below |
+| `tone` | no | `ok`, `warn`, `bad` or `info`: a meaning, not a colour |
+| `keep` | no | `true`: stays until it is removed (a timer, a recipe, a list, what is playing) |
+| `pop` | no | seconds (5-120): a popup that goes by itself (the doorbell, "your parcel came") |
+| `where` | no | `reply`, `side` or `full`; normally chosen from `keep` / `pop` |
+| `blocks` | yes | 1 to 6 blocks, top to bottom |
+
+Without `keep` or `pop` a panel belongs to the reply: it sits beside the words and goes a minute after the talk.
+
+## Blocks
+
+Each block is an object with one key, the block's kind. The short form is accepted everywhere.
+
+| Block | Short form | Long form |
+|---|---|---|
+| `text` | `"The room is empty"` | `{"value", "size": "big" / "normal" / "small"}` |
+| `stat` | `["November", "162 kWh", "12% less"]` | `{"label", "value", "note", "icon", "tone"}` |
+| `gauge` | `["Humidity", 48, 100, "%"]` | `{"label", "value", "max", "unit", "tone"}` |
+| `progress` | `0.75` | `{"value", "label", "tone"}` |
+| `track` | `["Packed", "On the way", "Out for delivery", "Delivered"]` | `{"steps", "at"}` (2-6 steps) |
+| `list` | `["Milk", "Bread"]` | `{"items", "numbered", "done": [i], "current": i}` |
+| `agenda` | `[["08:00", "Meeting", "reminder 07:45"]]` | `{"items": [{"time", "text", "note"}]}` |
+| `table` | `[["USD", "34.52", "34.61"]]` | `{"head", "rows"}` (8 rows, 4 columns) |
+| `tiles` | `[["sun", "Morning", "11°"]]` | `{"items": [{"icon", "label", "value", "tone"}]}` (at most 8) |
+| `toggles` | `[["Ceiling light", true, "light"]]` | `{"items": [{"id", "label", "on", "icon"}]}` (at most 6) |
+| `status` | `["warn", "Rain after 18:00"]` | `{"tone", "text", "icon"}` |
+| `message` | `["Ayşe", "Can we move tomorrow's meeting?", "14:20"]` | `{"from", "text", "time"}` |
+| `media` | `"Firestarter"` | `{"title", "artist", "playing", "progress"}` |
+| `chart` | `[3, 2, 4, 6]` | `{"kind": "bar" / "line", "values", "compare", "labels", "unit"}` (60 values) |
+| `timer` | `540` | `{"seconds", "label"}`: the hub counts and says when it is done |
+| `image` | `"data:image/jpeg;base64,..."` | `{"src", "alt"}` (JPEG, PNG or WebP, at most 2 MB) |
+| `video` | `"doorbell"` | `{"camera"}`: a camera's live picture |
+| `qr` | `"WIFI:T:WPA;S:Guests;P:...;;"` | `{"value", "label"}` |
+| `buttons` | `["Talk", "Open", "Ignore"]` | `{"items": [{"id", "label"}]}` (at most 3; the first stands out) |
+
+Big blocks (`image`, `video`, `chart`, `timer`, `media`, `qr`, `table`): one of each and at most two in a panel.
+
+Icons: music, package, bolt, home, light, thermo, door, camera, calendar, mail, chat, pc, phone, check, alert, info,
+sun, cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug. An unknown name
+is `info`.
+
+## Rules
+
+1. **Content only.** No colours, fonts, places, sizes or HTML. Unknown fields are ignored.
+2. **Short.** Title 40, text 280, a list item 120 characters; 12 list items, 60 chart values, 3 buttons (24
+   characters each), an image of 2 MB.
+3. **In the user's language.** A device knows it from ADP (`aurora.language`).
+4. **One reply panel.** A new reply panel takes the old one's place. At most 3 kept panels at the side (the rest are
+   in the sheet); one popup at a time, the next ones wait; `warn` and `bad` popups go first and do not wait for
+   Aurora to finish speaking.
+5. **Update, do not resend.** Send the same `id` again when something changes, at most once a second. A timer counts
+   by itself.
+6. **Buttons are words.** On Aurora's own panel a button is the user saying its label. On another sender's panel a
+   button or a toggle goes back to that sender as an action.
+7. **What is shown is not read back.** A panel's content never goes to the language model.
+8. **The sender is named.** Aurora's panels say "Aurora"; others carry the device's or the plugin's name. Nobody can
+   look like Aurora.
+9. **Mistakes are told.** A block that breaks a rule is left out and the sender gets the reasons
+   (`{"ok": true, "key": "...", "errors": ["blocks[2]: at most two big blocks per panel ..."]}`); the rest is shown.
+10. **The user decides.** Every panel can be closed (✕ or by voice) and pinned ("Pin" keeps it at the side).
+
+Aurora itself uses the `screen` tool (`hub/app/builtin/core.py`): when the user asks to see something, or when a
+timer, steps, a list or numbers are clearer to see than to hear. It says briefly that it is on the screen and does not
+read it out, and it opens no panel for what one sentence says.
+
+## The pages and the hub
+
+- `GET /api/hub/live` has `panels` (long form, newest last, each with `key`, `kind`, `where`, `own`, `sender`,
+  `left_s` for a popup and `left` / `running` / `done` for a timer) and `confirm` (a question waiting for yes).
+- `POST /api/hub/panel` `{op: press | hide | pin | touch | timer, key, button, on, action, seconds}`.
+
+Coming next: `show` / `hide` / `action` in ADP and `aurora/show` for plugins, then cameras' live pictures.

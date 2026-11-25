@@ -1,0 +1,101 @@
+"""The home screen's panels (hub/app/panels.py): the rules, short forms, lifetimes, timers, buttons.
+Run: python tools/test_panels.py"""
+import pathlib
+import sys
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "hub" / "app"))
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+import panels  # noqa: E402
+
+failed = 0
+
+
+def check(name, got, want):
+    global failed
+    ok = got == want
+    failed += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} {name}: {got!r}" + ("" if ok else f" (want {want!r})"))
+
+
+# ---- the rules
+p, errs = panels.check({"id": "makarna", "title": "Makarna", "blocks": [{"timer": 540}, {"buttons": ["+1 dk", "Duraklat"]}]})
+check("short forms: timer", p["blocks"][0], ["timer", {"seconds": 540, "label": None}])
+check("short forms: buttons", p["blocks"][1][1]["items"][1], {"id": "Duraklat", "label": "Duraklat"})
+check("no errors", errs, [])
+check("neither keep nor pop: the reply's panel", (p["keep"], p["pop"]), (False, None))
+p, _ = panels.check({"id": "x", "blocks": [{"stat": ["Kasım", "162 kWh"]}, {"list": ["Süt", "Ekmek"]}, {"progress": 0.5},
+                                              {"gauge": ["Nem", 48, 100, "%"]}, {"status": ["warn", "Yağmur"]}]})
+check("stat", p["blocks"][0][1]["value"], "162 kWh")
+check("list", p["blocks"][1][1]["items"], ["Süt", "Ekmek"])
+check("gauge", (p["blocks"][3][1]["value"], p["blocks"][3][1]["max"]), (48.0, 100.0))
+check("status tone", p["blocks"][4][1]["tone"], "warn")
+p, errs = panels.check({"id": "bad", "blocks": [{"text": "ok"}, {"video": "kapi"}, {"chart": [1, 2]}, {"table": [["a"]]},
+                                                 {"progress": 7}, {"nope": 1}]})
+check("what breaks a rule is left out, the rest shown", [b[0] for b in p["blocks"]], ["text", "video", "chart"])
+check("and the sender is told", len(errs), 3)
+check("a third big block", any("at most two big blocks" in e for e in errs), True)
+check("progress out of range", any("progress: between 0 and 1" in e for e in errs), True)
+check("an unknown block", any("unknown block 'nope'" in e for e in errs), True)
+check("no id", panels.check({"blocks": [{"text": "x"}]})[0], None)
+check("no blocks", panels.check({"id": "x", "blocks": []})[1], ["blocks: at least one block"])
+check("long text is cut", len(panels.check({"id": "x", "blocks": [{"text": "a" * 900}]})[0]["blocks"][0][1]["value"]), 280)
+check("an image must be a data URL", panels.check({"id": "x", "blocks": [{"image": "http://evil/x.png"}]})[0], None)
+check("an unknown icon is info", panels.check({"id": "x", "icon": "skull", "blocks": [{"text": "x"}]})[0]["icon"], "info")
+check("no colours: a colour tone is dropped", panels.check({"id": "x", "tone": "#ff0000", "blocks": [{"text": "x"}]})[0]["tone"], None)
+check("too many buttons", panels.check({"id": "x", "blocks": [{"buttons": ["a", "b", "c", "d"]}]})[0], None)
+check("pop is 5-120 s", panels.check({"id": "x", "pop": 999, "blocks": [{"text": "x"}]})[0]["pop"], 120)
+check("keep beats pop", panels.check({"id": "x", "keep": True, "pop": 10, "blocks": [{"text": "x"}]})[0]["pop"], None)
+
+# ---- the board
+said, acted = [], []
+b = panels.Board(announce=said.append)
+b.actions["mail"] = lambda pid, button, label: acted.append((pid, button, label))
+r = b.show({"id": "t", "title": "Makarna", "keep": True, "blocks": [{"timer": 2}, {"buttons": ["Duraklat"]}]})
+check("shown", (r["ok"], r["key"]), (True, "aurora:t"))
+s = b.snapshot()[0]
+check("a keep panel goes to the side", (s["kind"], s["where"], s["own"]), ("keep", "side", True))
+check("the timer counts", s["blocks"][0][1]["left"] in (1, 2), True)
+b.timer("aurora:t", "pause")
+time.sleep(1.2)
+check("paused: it does not count", b.snapshot()[0]["blocks"][0][1]["left"] in (1, 2), True)
+b.timer("aurora:t", "add", 1)
+check("added", b.snapshot()[0]["blocks"][0][1]["seconds"], 3)
+b.timer("aurora:t", "resume")
+time.sleep(3.3)
+b.tick()
+check("the end is said once", said, ["Makarna"])
+b.tick()
+check("only once", len(said), 1)
+check("a finished timer stays on the screen", b.snapshot()[0]["blocks"][0][1]["done"], True)
+check("Aurora's button is the user's words", b.press("aurora:t", "Duraklat"), {"say": "Duraklat (Makarna)"})
+
+b.show({"id": "kapi", "pop": 5, "tone": "warn", "blocks": [{"video": "kapi"}, {"buttons": ["Aç"]}]}, "camera", "Kamera")
+check("a pop panel has its time", b.snapshot()[-1]["left_s"] <= 5, True)
+check("another sender's button goes to it", (b.press("camera:kapi", "Aç"), acted), ({"ok": True}, []))
+b.show({"id": "m", "pop": 5, "blocks": [{"toggles": [["Işık", True, "light"]]}]}, "mail", "E-posta")
+b.press("mail:m", "Işık")
+check("a toggle flips and its sender hears", (acted[-1], b.snapshot()[-1]["blocks"][0][1]["items"][0]["on"]), (("m", "Işık", "Işık"), False))
+b.touch("camera:kapi")
+check("a tapped popup stops counting", next(p for p in b.snapshot() if p["key"] == "camera:kapi")["left_s"], None)
+b.panels["mail:m"]["until"] = time.time() - 1
+b.tick()
+check("a popup goes when its time is up", any(p["key"] == "mail:m" for p in b.snapshot()), False)
+
+b.show({"id": "r1", "blocks": [{"text": "one"}]})
+b.show({"id": "r2", "blocks": [{"text": "two"}]})
+check("one reply panel at a time", [p["key"] for p in b.snapshot() if p["kind"] == "reply"], ["aurora:r2"])
+b.talk_over()
+b.panels["aurora:r2"]["talk_end"] = time.time() - panels.REPLY_S - 1
+b.tick()
+check("the reply panel goes a minute after the talk", any(p["key"] == "aurora:r2" for p in b.snapshot()), False)
+b.pin("camera:kapi")
+check("pinned: kept at the side", next((p["kind"], p["where"], p["pinned"]) for p in b.snapshot() if p["key"] == "camera:kapi"),
+      ("keep", "side", True))
+b.show({"id": "t", "title": "Makarna", "keep": True, "blocks": [{"timer": 3}]})
+check("an update with the same seconds keeps the timer as it is", next(p for p in b.snapshot() if p["key"] == "aurora:t")["blocks"][0][1]["done"], True)
+check("the model's note", "aurora:t (keep): Makarna from Aurora, timer 0:00 done" in b.note(), True)
+check("hidden", (b.hide("aurora:t"), any(p["key"] == "aurora:t" for p in b.snapshot())), (True, False))
+
+print("all passed" if not failed else f"{failed} failed")
+sys.exit(1 if failed else 0)

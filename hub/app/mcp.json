@@ -96,6 +96,25 @@
           ]
         }
       ]
+    },
+    "screen": {
+      "builtin": "screen",
+      "expose": "always",
+      "title": "Screen",
+      "icon": "monitor",
+      "features": [
+        {
+          "id": "screen",
+          "title": "Show on the screen",
+          "tools": [
+            "screen"
+          ],
+          "examples": [
+            "A timer on the screen",
+            "Put the recipe on the screen"
+          ]
+        }
+      ]
     }
   }
 }

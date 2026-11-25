@@ -200,8 +200,57 @@ def make_devices():
     return srv
 
 
+def make_screen():
+    srv = Server("screen")
+
+    @srv.tool("Show something on the home screen next to your words, or keep it there: a timer, a recipe's steps, a "
+              "list, a comparison, a chart, a picture. Use it when the user asks to see something ('put it on the "
+              "screen', 'show me') or when a timer, steps, a list or numbers are clearer to see than to hear; say "
+              "briefly that it is on the screen and do not read it out. Not for what one sentence says.\n"
+              "A panel: {id, title, icon, tone, keep | pop, blocks}. id: a short name (the same id updates it). keep: "
+              "true stays until removed (timers, recipes, lists); pop: seconds (5-120) for a short notice; neither: "
+              "beside this reply, gone a minute after the talk. Up to 6 blocks, each one key: "
+              "text \"words\" | {value, size: big|normal|small}; stat [label, value, note]; gauge [label, value, max, unit]; "
+              "progress 0..1; track {steps: [...], at}; list [\"a\", \"b\"] | {items, numbered, done: [i], current: i}; "
+              "agenda [[time, text, note]]; table {head, rows}; tiles [[icon, label, value]]; toggles [[label, on, icon]]; "
+              "status [ok|warn|bad|info, text]; message [from, text, time]; media {title, artist, progress}; "
+              "chart [numbers] | {kind: bar|line, values, compare, unit}; timer seconds; qr \"text\"; "
+              "buttons [\"label\"] (at most 3; pressing one is the user saying it). Icons by name: music, package, "
+              "bolt, home, light, thermo, door, camera, calendar, mail, chat, pc, phone, check, alert, info, sun, "
+              "cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug. "
+              "No colours or layout: tone is ok, warn, bad or info. Short texts.\n"
+              "op hide: remove panel id. op timer: action pause | resume | add (seconds) | stop for panel id.",
+              {"op": {"type": "string", "enum": ["show", "hide", "timer"]},
+               "panel": {"type": "object", "description": "show: the panel"},
+               "id": {"type": "string", "description": "hide / timer: the panel's id"},
+               "action": {"type": "string", "enum": ["pause", "resume", "add", "stop"]},
+               "seconds": {"type": "integer", "description": "timer add: seconds to add (negative takes away)"}},
+              required=["op"])
+    def screen(op, panel=None, id=None, action=None, seconds=0):
+        import panels
+        board = panels.BOARD
+        if board is None:
+            return {"error": "the screen is not running"}
+        if op == "show":
+            r = board.show(panel or {}, "aurora", "Aurora")
+            return {**r, "note": "It is on the screen; say so briefly."} if r.get("ok") else r
+        key = board.key("aurora", str(id or ""))
+        if op == "hide":
+            return {"ok": board.hide(key)}
+        if op == "timer":
+            return board.timer(key, str(action or ""), int(seconds or 0))
+        return {"error": "unknown op"}
+
+    def context():
+        import panels
+        note = panels.BOARD.note() if panels.BOARD else ""
+        return f"On the home screen now: {note}." if note else ""
+    srv.context = context
+    return srv
+
+
 def register_all(register):
-    for name, make in (("memory", make_memory), ("schedule", make_schedule),
-                       ("location", make_location), ("vault", make_vault), ("devices", make_devices)):
+    for name, make in (("memory", make_memory), ("schedule", make_schedule), ("location", make_location),
+                       ("vault", make_vault), ("devices", make_devices), ("screen", make_screen)):
         register(name, make())
 
