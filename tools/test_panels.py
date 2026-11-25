@@ -128,5 +128,20 @@ check("and hides it", adpbridge.Bridge._panel(bridge, "pc", "hide", {"plugin": "
 board.forget("cam")
 check("an unpaired device's panels go", board.snapshot(), [])
 
+# ---- what the model really sent (2026-11-26): "bigger" with size, the camera as a block, the screen's own key
+p, errs = panels.check({"id": "k", "keep": True, "size": "large", "blocks": [{"camera": "Kamera 1", "size": "big"}]})
+check("size: large is the big place", p["where"], "full")
+check("the camera block is the video block", p["blocks"][0], ["video", {"camera": "Kamera 1"}])
+check("an extra key in a block is told", any("one key per block" in e for e in errs), True)
+check("an unknown panel field is told", any("not a panel field" in e for e in panels.check(
+    {"id": "k", "color": "red", "blocks": [{"text": "x"}]})[1]), True)
+import builtin.core as core  # noqa: E402
+panels.BOARD = panels.Board()
+screen = core.make_screen().tools["screen"][0]
+r = screen("show", panel={"id": "aurora:kamera", "keep": True, "blocks": [{"video": "Kamera 1"}]})
+check("the screen tool takes the screen's own key as the id", r["key"], "aurora:kamera")
+check("and says when something did not work", "did not" in screen("show", panel={"id": "x", "size": "big", "zoom": 2,
+                                                                                    "blocks": [{"text": "x"}]})["note"], True)
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)

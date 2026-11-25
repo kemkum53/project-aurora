@@ -500,6 +500,15 @@ def serve(port):
                     self._json(h.pc_tool("agents_script_show", pc, name=str(self.query.get("name") or "")))
             elif method == "GET" and path == "/api/hub/features":
                 self._json({"cards": h.features()})
+            elif method == "GET" and path == "/api/hub/video":
+                # A camera's latest frame for the video block (docs/SCREEN.md): the page asks a few times a second
+                import adpbridge
+                b = adpbridge.BRIDGE
+                r = b.frame(str(self.query.get("camera") or "")) if b else {"error": "ADP is off", "code": 503}
+                if r.get("jpeg"):
+                    self._send(200, r["jpeg"], "image/jpeg", {"Cache-Control": "no-store"})
+                else:
+                    self._json({"error": r.get("error")}, r.get("code", 503))
             elif method == "GET" and path == "/api/hub/live":
                 self._json(h.live_state())
             elif method == "GET" and path == "/api/hub/journal":

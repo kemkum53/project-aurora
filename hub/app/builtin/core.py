@@ -209,12 +209,15 @@ def make_screen():
               "briefly that it is on the screen and do not read it out. Not for what one sentence says.\n"
               "A panel: {id, title, icon, tone, keep | pop, blocks}. id: a short name (the same id updates it). keep: "
               "true stays until removed (timers, recipes, lists); pop: seconds (5-120) for a short notice; neither: "
-              "beside this reply, gone a minute after the talk. Up to 6 blocks, each one key: "
+              "beside this reply, gone a minute after the talk. where: full = big in the middle ('bigger', 'full "
+              "screen'), side = small at the side, reply = beside the words: send the same id again to move or "
+              "resize it. If the result lists errors, say what did not work. Up to 6 blocks, each one key: "
               "text \"words\" | {value, size: big|normal|small}; stat [label, value, note]; gauge [label, value, max, unit]; "
               "progress 0..1; track {steps: [...], at}; list [\"a\", \"b\"] | {items, numbered, done: [i], current: i}; "
               "agenda [[time, text, note]]; table {head, rows}; tiles [[icon, label, value]]; toggles [[label, on, icon]]; "
               "status [ok|warn|bad|info, text]; message [from, text, time]; media {title, artist, progress}; "
               "chart [numbers] | {kind: bar|line, values, compare, unit}; timer seconds; qr \"text\"; "
+              "video \"<camera's name>\" (its live picture); "
               "buttons [\"label\"] (at most 3; pressing one is the user saying it). Icons by name: music, package, "
               "bolt, home, light, thermo, door, camera, calendar, mail, chat, pc, phone, check, alert, info, sun, "
               "cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug. "
@@ -231,10 +234,18 @@ def make_screen():
         board = panels.BOARD
         if board is None:
             return {"error": "the screen is not running"}
+        # the screen's note names panels "aurora:<id>": the model writes that back as the id
+        own = lambda x: str(x or "").removeprefix("aurora:")      # noqa: E731
         if op == "show":
-            r = board.show(panel or {}, "aurora", "Aurora")
-            return {**r, "note": "It is on the screen; say so briefly."} if r.get("ok") else r
-        key = board.key("aurora", str(id or ""))
+            panel = dict(panel or {})
+            if "id" in panel:
+                panel["id"] = own(panel["id"])
+            r = board.show(panel, "aurora", "Aurora")
+            if not r.get("ok"):
+                return r
+            return {**r, "note": "It is on the screen; say so briefly." if not r.get("errors") else
+                    "Shown, but some of it did not work (errors): say what did not."}
+        key = board.key("aurora", own(id))
         if op == "hide":
             return {"ok": board.hide(key)}
         if op == "timer":

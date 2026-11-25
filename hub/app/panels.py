@@ -25,6 +25,8 @@ ICONS = ("music", "package", "bolt", "home", "light", "thermo", "door", "camera"
 WHERE = ("reply", "side", "full")
 REPLY_S = 60            # the reply's panel, after the talk
 ID = re.compile(r"^[\w.-]{1,40}$")
+FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks"}
+ALIASES = {"camera": "video"}       # what a model writes for the camera's live picture
 
 
 class Bad(ValueError):
@@ -255,9 +257,19 @@ def check(p):
         return None, ["blocks: at least one block"]
     if len(raw) > LIMITS["blocks"]:
         errors.append(f"blocks: at most {LIMITS['blocks']}")
+    # A field that does nothing must not look like it worked ("bigger" sent size: large and nothing changed,
+    # 2026-11-26): unknown fields are told back.
+    errors += [f"{k}: not a panel field (fields: {', '.join(sorted(FIELDS))})" for k in p if k not in FIELDS]
     blocks, seen, big = [], set(), 0
     for i, b in enumerate(raw[:LIMITS["blocks"]]):
+        if isinstance(b, dict) and len(b) > 1 and any(k in BLOCKS or k in ALIASES for k in b):
+            extra = [k for k in b if k not in BLOCKS and k not in ALIASES]
+            errors.append(f"blocks[{i}]: one key per block; {', '.join(extra)} ignored (a panel's size is its where)")
+            b = {k: v for k, v in b.items() if k in BLOCKS or k in ALIASES}
+            b = dict([next(iter(b.items()))])
         kind = next(iter(b), None) if isinstance(b, dict) and len(b) == 1 else None
+        if kind in ALIASES:
+            b, kind = {ALIASES[kind]: b[kind]}, ALIASES[kind]
         if kind not in BLOCKS:
             errors.append(f"blocks[{i}]: unknown block {kind!r} (one of {', '.join(BLOCKS)})")
             continue
@@ -281,7 +293,8 @@ def check(p):
            "tone": _tone(p.get("tone")), "blocks": blocks,
            "keep": bool(p.get("keep")),
            "pop": int(max(5, min(120, pop))) if isinstance(pop, (int, float)) and not isinstance(pop, bool) and pop else None,
-           "where": p.get("where") if p.get("where") in WHERE else None}
+           "where": p.get("where") if p.get("where") in WHERE else
+           "full" if p.get("size") in ("big", "large", "full") else "side" if p.get("size") == "small" else None}
     if out["keep"] and out["pop"]:
         out["pop"] = None
         errors.append("keep and pop: keep wins")

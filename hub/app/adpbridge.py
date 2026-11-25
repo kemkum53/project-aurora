@@ -664,6 +664,44 @@ class Bridge:
                              int(ms) if isinstance(ms, (int, float)) else None)
         return {"kept": bool(cid)}
 
+    FRAME_URI = "aurora://frame"
+    FRAME_S = 0.25              # pages share one read per camera in this time
+
+    def camera_for(self, name):
+        """The device a video block names: its id, its name or its label, among devices that offer a frame."""
+        want = str(name or "").strip().lower()
+        cams = [(did, rec) for did, rec in self.hub.devices.items()
+                if not rec.get("revoked") and any(r.get("uri") == self.FRAME_URI
+                                                  for r in (rec.get("manifest") or {}).get("resources", []))]
+        for did, rec in cams:
+            names = {did.lower(), str((rec.get("manifest") or {}).get("name") or "").lower(),
+                     str(self.state.label(did) or "").lower()}
+            if want in names or not want or want in ("camera", "kamera"):
+                return did
+        return cams[0][0] if len(cams) == 1 else None
+
+    def frame(self, name):
+        """{jpeg} or {error, code}: a camera's latest frame (its aurora://frame resource, base64 JPEG)."""
+        import base64
+        did = self.camera_for(name)
+        if did is None:
+            return {"error": f"no camera {name!r}", "code": 404}
+        cache = self.__dict__.setdefault("_frames", {})
+        at, jpeg = cache.get(did, (0, None))
+        if jpeg and time.monotonic() - at < self.FRAME_S:
+            return {"jpeg": jpeg}
+        if not self.hub.online(did):
+            return {"error": f"{did} is not connected", "code": 503}
+        try:
+            text = self.run(self.hub.read(did, self.FRAME_URI, timeout=5), 8)
+            jpeg = base64.b64decode(text) if text else None
+        except Exception as e:      # noqa: BLE001 - a camera that does not answer now
+            return {"error": str(e)[:200], "code": 503}
+        if not jpeg:
+            return {"error": "no frame", "code": 503}
+        cache[did] = (time.monotonic(), jpeg)
+        return {"jpeg": jpeg}
+
     def _panel(self, device_id, op, args):
         """A device's panel on the home screen (docs/SCREEN.md). Aurora PC sends its plugins' panels as
         {plugin, plugin_name, panel}: the panel id is then "<plugin>.<id>" and the sender "PC · plugin"."""
