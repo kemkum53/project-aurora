@@ -97,4 +97,33 @@ export type Live = {
   devices: Device[]; history: Turn[]; conversation?: Turn[]; screen_requests?: ScreenReq[]; wake_word?: string;
   capabilities: Record<string, string>; schedules: Schedule[]; agents: Agent[]; waits: Wait[];
   camera?: Record<string, any> | null;
+  panels?: Panel[]; confirm?: string | null; pending?: boolean;
+};
+
+// A panel on the screen (hub/app/panels.py snapshot): the blocks come in their long form.
+export type Tone = "ok" | "warn" | "bad" | "info";
+export type Block =
+  | ["text", { value: string; size: "big" | "normal" | "small" }]
+  | ["stat", { label: string; value: string; note: string | null; icon: string | null; tone: Tone | null }]
+  | ["list", { items: string[]; numbered: boolean; done: number[]; current: number | null }]
+  | ["progress", { value: number; label: string | null; tone: Tone | null }]
+  | ["chart", { kind: "bar" | "line"; values: number[]; compare: number[]; labels: string[]; unit: string }]
+  | ["image", { src: string; alt: string }]
+  | ["video", { camera: string }]
+  | ["timer", { seconds: number; label: string | null; left: number; running: boolean; done: boolean }]
+  | ["buttons", { items: { id: string; label: string }[] }]
+  | ["gauge", { label: string; value: number; max: number; unit: string; tone: Tone | null }]
+  | ["table", { head: string[] | null; rows: string[][] }]
+  | ["media", { title: string; artist: string; playing: boolean; progress: number | null }]
+  | ["tiles", { items: { icon: string; label: string; value: string; tone: Tone | null }[] }]
+  | ["toggles", { items: { id: string; label: string; on: boolean; icon: string | null }[] }]
+  | ["message", { from: string; text: string; time: string }]
+  | ["agenda", { items: { time: string; text: string; note: string | null }[] }]
+  | ["track", { steps: string[]; at: number }]
+  | ["status", { text: string; tone: Tone; icon: string | null }]
+  | ["qr", { value: string; label: string | null }];
+export type Panel = {
+  key: string; id: string; source: string; own: boolean; sender: string; title: string | null; icon: string | null;
+  tone: Tone | null; kind: "keep" | "pop" | "reply"; where: "side" | "reply" | "full"; pinned: boolean;
+  left_s: number | null; pop: number | null; seq: number; at: number; blocks: Block[];
 };

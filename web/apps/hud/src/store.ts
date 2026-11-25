@@ -1,5 +1,5 @@
-// The live state: /api/hub/live every 250 ms (as the old page), kept here so the reactor's drawing loop and the
-// components read the same thing. Components subscribe with useLive().
+// The live state: /api/hub/live every 250 ms (as the old page), kept here so the home screen, its panels and the
+// sheet read the same thing. Components subscribe with useLive().
 import { useSyncExternalStore } from "react";
 
 import { api, auth, type Live, type Phase } from "./api";

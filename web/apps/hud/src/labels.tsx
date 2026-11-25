@@ -4,7 +4,7 @@ import { locale } from "@ui/i18n";
 
 import type { Activity } from "./api";
 
-export const PHASE: Record<string, string> = { idle: "STANDBY", listening: "LISTENING", thinking: "THINKING", speaking: "SPEAKING" };
+export const PHASE: Record<string, string> = { idle: "Standby", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 const MON: Record<string, string> = { left: "left", middle: "middle", right: "right", all: "all", active: "active window" };
 const PCACT: Record<string, string> = { tabs: "Tabs read", switch_tab: "Switched tab", open_url: "Site opened", search: "Search opened",
   youtube: "YouTube search", launch: "App opened", lock: "Screen locked", sleep: "Sleep", shutdown: "Shutdown",
@@ -89,9 +89,9 @@ export const shortGoal = (g?: string) => {
   const w = String(g || "").replace(/\s+/g, " ").trim().split(" ");
   return w.slice(0, 7).join(" ") + (w.length > 7 ? "…" : "");
 };
-export const KIND: Record<string, string> = { do: "DO", project: "PROJECT", research: "RESEARCH", script: "SCRIPT" };
-export const AST: Record<string, string> = { running: "RUNNING", done: "DONE", stopped: "STOPPED", timeout: "TIMED OUT", error: "ERROR" };
-export const WAITK: Record<string, string> = { question: "QUESTION", secret: "SECRET", approval: "APPROVAL" };
+export const KIND: Record<string, string> = { do: "Do", project: "Project", research: "Research", script: "Script" };
+export const AST: Record<string, string> = { running: "Running", done: "Done", stopped: "Stopped", timeout: "Timed out", error: "Error" };
+export const WAITK: Record<string, string> = { question: "Question", secret: "Secret", approval: "Approval" };
 
 /** The device and tool icons (24x24 line drawings), by the kind or icon name the hub gives. */
 const P = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">';

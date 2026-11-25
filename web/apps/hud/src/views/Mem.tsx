@@ -7,12 +7,12 @@ import { locale } from "@ui/i18n";
 import { api, auth } from "../api";
 import { flashSaved, Frame, useLiveWhen } from "../common";
 import { renderMd } from "../markdown";
-import { upper, useTx } from "../tx";
+import { useTx } from "../tx";
 
 type Note = { path: string; title: string; folder: string; modified: number; user?: boolean };
 type Open = { path: string; title: string; body: string; html: string };
 
-const FOLD: Record<string, string> = { "": "GENERAL", People: "PEOPLE", Projects: "PROJECTS", HowTo: "HOW-TO", Journal: "JOURNAL", Tasks: "TASKS" };
+const FOLD: Record<string, string> = { "": "General", People: "People", Projects: "Projects", HowTo: "How-to", Journal: "Journal", Tasks: "Tasks" };
 const USER_GROUP = "\u0000user";     // the documents about the user, listed first (Aurora knows exactly these)
 const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -106,7 +106,7 @@ export default function Mem({ active }: { active: boolean }) {
   const rank = (f: string) => (f === USER_GROUP ? 0 : f === "" ? 1 : 2);
   const order = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   if (groups[USER_GROUP]) groups[USER_GROUP].sort((a, b) => Number(b.path === user.profile) - Number(a.path === user.profile));
-  const label = (f: string) => (f === USER_GROUP ? `${t("USER")} · ${upper(user.user)}` : FOLD[f] ? t(FOLD[f]) : upper(f));
+  const label = (f: string) => (f === USER_GROUP ? `${t("User")} · ${user.user}` : FOLD[f] ? t(FOLD[f]) : f);
 
   const save = async () => {
     if (!open) return;
@@ -134,7 +134,7 @@ export default function Mem({ active }: { active: boolean }) {
 
   return (
     <div className={`view v-mem${active ? " on" : ""}`}>
-      <Frame title={<>{t("NOTES")} <small>{notes.length || ""}</small></>}>
+      <Frame title={<>{t("Notes")} <small>{notes.length || ""}</small></>}>
         <input type="text" className="memq" placeholder={t("Search memory")} autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="scroll">
           {list.length ? order.map((f) => (
@@ -145,16 +145,16 @@ export default function Mem({ active }: { active: boolean }) {
                   <small>{hits && hits[n.path] ? hits[n.path] : new Date(n.modified * 1000).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
               ))}
             </div>
-          )) : <div className="empty">{t("NO NOTES")}</div>}
+          )) : <div className="empty">{t("No notes")}</div>}
         </div>
       </Frame>
-      <Frame title={<><span className="memtitle">{open ? upper(open.title) : t("MEMORY")}</span>
+      <Frame title={<><span className="memtitle">{open ? open.title : t("Memory")}</span>
         <span className="memtools">
-          <button className="mini" title={t("New document about the user")} onClick={() => setNewDoc("")}>{t("NEW DOCUMENT")}</button>
-          {!edit && open ? <button className="mini" onClick={() => editMode(true)}>{t("EDIT")}</button> : null}
-          {edit ? <button className="mini" disabled={saving} onClick={() => void save()}>{t("SAVE")}</button> : null}
+          <button className="mini" title={t("New document about the user")} onClick={() => setNewDoc("")}>{t("New document")}</button>
+          {!edit && open ? <button className="mini" onClick={() => editMode(true)}>{t("Edit")}</button> : null}
+          {edit ? <button className="mini" disabled={saving} onClick={() => void save()}>{t("Save")}</button> : null}
           {edit ? <button className="mini" onClick={() => { if (leaveEdit() && open) void openNote(open.path, true); }}>
-            {armed ? t("LEAVE WITHOUT SAVING?") : t("CANCEL")}</button> : null}
+            {armed ? t("Leave without saving?") : t("Cancel")}</button> : null}
         </span></>}>
         {edit ? <textarea ref={area} className="memtext" spellCheck={false} value={text}
           onChange={(e) => { setText(e.target.value); dirty.current = true; }} />
@@ -165,12 +165,12 @@ export default function Mem({ active }: { active: boolean }) {
             const n = notes.find((x) => x.title.toLowerCase() === w || x.path.toLowerCase().replace(/\.md$/, "").endsWith(w));
             if (n) void openNote(n.path);
           }} />
-          : <div className="scroll md"><div className="empty">{t("PICK A NOTE")}</div></div>}
+          : <div className="scroll md"><div className="empty">{t("Pick a note")}</div></div>}
       </Frame>
       {newDoc !== null ? (
-        <Modal width={460} onClose={() => setNewDoc(null)} head={<div className="t">{t("NEW DOCUMENT")}</div>}
-          foot={<><button className="btn ghost" onClick={() => setNewDoc(null)}>{t("CANCEL")}</button>
-            <button className="btn" disabled={!newDoc.trim()} onClick={() => void create()}>{t("ADD")}</button></>}>
+        <Modal width={460} onClose={() => setNewDoc(null)} head={<div className="t">{t("New document")}</div>}
+          foot={<><button className="btn ghost" onClick={() => setNewDoc(null)}>{t("Cancel")}</button>
+            <button className="btn" disabled={!newDoc.trim()} onClick={() => void create()}>{t("Add")}</button></>}>
           <label className="f" style={{ paddingTop: 14 }}>{t("Name of the new document about the user (for example: Writing Style, Accounts):")}
             <input type="text" autoFocus value={newDoc} onChange={(e) => setNewDoc(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") void create(); }} /></label>

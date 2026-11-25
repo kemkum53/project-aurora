@@ -63,19 +63,19 @@ export function Gate() {
   useEffect(() => () => stop(), []);
   if (!show) return null;
   return (
-    <div className="gate"><div className="frame"><h2>{t("ACCESS")}</h2>
+    <div className="gate"><div className="frame"><h2>{t("Access")}</h2>
       {!pair ? (
         <div>
           <input type="password" autoComplete="off" placeholder={t("Hub key")} value={key} autoFocus
             onChange={(e) => setKey(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && key.trim()) { setToken(key.trim()); setKey(""); } }} />
-          <button type="button" className="gbtn" onClick={() => void start()}>{t("I HAVE NO KEY · ADD THIS SCREEN")}</button>
+          <button type="button" className="gbtn" onClick={() => void start()}>{t("I have no key · add this screen")}</button>
         </div>
       ) : (
         <div>
           <p>{t("On a screen where Aurora is open (the home screen or Settings > Devices), find this code and approve it:")}</p>
           <b className="paircode">{code}</b><p>{msg}</p>
-          <button type="button" className="gbtn ghost" onClick={back}>{t("BACK")}</button>
+          <button type="button" className="gbtn ghost" onClick={back}>{t("Back")}</button>
         </div>
       )}
     </div></div>
@@ -100,12 +100,12 @@ export function ScreenRequests() {
   return (
     <div className="screenreq">
       {reqs.map((r) => (
-        <div className="frame" key={r.pair_id}><h2>{t("NEW SCREEN")}</h2>
+        <div className="frame" key={r.pair_id}><h2>{t("New screen")}</h2>
           <p><b style={{ color: "#fff" }}>{r.name}</b> {t("wants to be added")} · {r.source}<br />{t("Approve if the code on that screen is the same:")}{" "}
             <b className="code">{r.code.slice(0, 3)} {r.code.slice(3)}</b></p>
           <div className="row2">
-            <button className="gbtn ghost" disabled={busy === r.pair_id} onClick={() => void answer(r.pair_id, false)}>{t("REJECT")}</button>
-            <button className="gbtn" disabled={busy === r.pair_id} onClick={() => void answer(r.pair_id, true)}>{t("CODES MATCH, APPROVE")}</button>
+            <button className="gbtn ghost" disabled={busy === r.pair_id} onClick={() => void answer(r.pair_id, false)}>{t("Reject")}</button>
+            <button className="gbtn" disabled={busy === r.pair_id} onClick={() => void answer(r.pair_id, true)}>{t("Codes match, approve")}</button>
           </div>
         </div>
       ))}

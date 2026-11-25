@@ -9,7 +9,7 @@ import { api, type Agent, type Schedule, type When } from "../api";
 import { Frame, Sure, useLiveWhen } from "../common";
 import { AST, hms, KIND } from "../labels";
 import { live } from "../store";
-import { L, upper, useTx } from "../tx";
+import { L, useTx } from "../tx";
 import { useMins } from "./Live";
 
 export default function Jobs({ active }: { active: boolean }) {
@@ -30,9 +30,9 @@ function JobGrid() {
   const ags = live.S?.agents || [];
   const nrun = ags.filter((a) => a.state === "running").length;
   return (
-    <Frame title={<>{t("JOBS")} <small>{ags.length ? `${t("{n} RUNNING", { n: nrun })} · ${t("{n} RECENT", { n: ags.length })}` : ""}</small></>}>
+    <Frame title={<>{t("Jobs")} <small>{ags.length ? `${t("{n} running", { n: nrun })} · ${t("{n} recent", { n: ags.length })}` : ""}</small></>}>
       <div className="scroll jobgrid">
-        {ags.length ? ags.map((a) => <Job key={a.task} a={a} />) : <div className="empty">{t("NO JOBS YET")}</div>}
+        {ags.length ? ags.map((a) => <Job key={a.task} a={a} />) : <div className="empty">{t("No jobs yet")}</div>}
       </div>
     </Frame>
   );
@@ -50,7 +50,7 @@ function Job({ a }: { a: Agent }) {
     <div className={`job${run ? " run" : ""}`}>
       <div className="aghead">
         <div className={`k${run ? " run" : ""}`}><span>{a.kind ? t(KIND[a.kind] || a.kind) : ""} · {t(AST[a.state] || a.state)} · {mins(a.started)}</span>
-          {run ? <Sure label="STOP" className="mini muted jtools" onYes={() => api("agent_stop", { task: a.task })} /> : null}</div>
+          {run ? <Sure label="Stop" className="mini muted jtools" onYes={() => api("agent_stop", { task: a.task })} /> : null}</div>
         <div className="g">{a.goal}</div>
         {a.summary && !run ? <div className="sum">{a.summary}</div> : null}
       </div>
@@ -58,7 +58,7 @@ function Job({ a }: { a: Agent }) {
         {evs.length ? evs.map((e, i) => (
           <div key={i} className={`ev ag${e.label === "Note" ? " note" : ""}`}><time>{hms(e.at)}</time>
             <div><div>{L(e.label)}</div>{e.detail ? <div className="det">{e.detail}</div> : null}</div></div>
-        )) : <div className="empty">{t("STARTING")}</div>}
+        )) : <div className="empty">{t("Starting")}</div>}
       </div>
     </div>
   );
@@ -110,8 +110,8 @@ function SchForm({ init, onCancel, onSave }: { init: Partial<Schedule>; onCancel
           <label><input type="time" value={f.to} onChange={(e) => set({ to: e.target.value })} /></label>
         </div>
       ) : null}
-      <div className="acts"><button className="mini" onClick={onCancel}>{t("CANCEL")}</button>
-        <button className="mini" onClick={() => void onSave(f)}>{t("SAVE")}</button></div>
+      <div className="acts"><button className="mini" onClick={onCancel}>{t("Cancel")}</button>
+        <button className="mini" onClick={() => void onSave(f)}>{t("Save")}</button></div>
     </div>
   );
 }
@@ -126,11 +126,11 @@ function Schedules() {
   const [templates, setTemplates] = useState<Partial<Schedule>[] | null>(null);
   const [picking, setPicking] = useState(false);
   const whenText = (w: When) => {
-    if (w.on) return w.on === "leave" ? t("ON LEAVING HOME") : t("ON ARRIVING HOME");
-    if (w.morning) return t("EVERY MORNING, FIRST SIGHT AFTER {t}", { t: w.morning });
-    if (w.daily) return `${w.days && w.days.length < 7 ? w.days.map((d) => t(DAYS[d])).join(" ") : t("EVERY DAY")} ${w.daily}`;
-    if (w.every_min) return `${t("EVERY {n} MIN", { n: w.every_min })} · ${w.from}-${w.to}`;
-    if (w.at) return t("ONCE");
+    if (w.on) return w.on === "leave" ? t("On leaving home") : t("On arriving home");
+    if (w.morning) return t("Every morning, first sight after {t}", { t: w.morning });
+    if (w.daily) return `${w.days && w.days.length < 7 ? w.days.map((d) => t(DAYS[d])).join(" ") : t("Every day")} ${w.daily}`;
+    if (w.every_min) return `${t("Every {n} min", { n: w.every_min })} · ${w.from}-${w.to}`;
+    if (w.at) return t("Once");
     return "";
   };
   const startNew = async () => {
@@ -149,29 +149,29 @@ function Schedules() {
     setEdit(null);
   };
   return (
-    <Frame style={{ flex: 1 }} title={<>{t("SCHEDULED")} <small>{items.length || ""}</small>
-      <span className="memtools"><button className="mini" onClick={() => void startNew()}>{t("NEW")}</button></span></>}>
+    <Frame style={{ flex: 1 }} title={<>{t("Scheduled")} <small>{items.length || ""}</small>
+      <span className="memtools"><button className="mini" onClick={() => void startNew()}>{t("New")}</button></span></>}>
       <div className="scroll">
         {edit === "new" ? <div className="sch"><SchForm init={fresh} onCancel={() => setEdit(null)} onSave={(f) => save(f)} /></div> : null}
         {items.length ? items.map((i) => (
           <div key={i.id} className={`sch${i.enabled === false ? " off" : ""}`}>
             <div className="head2">
               <div><div className="t">{i.title}</div>
-                <div className="w">{whenText(i.when)}{i.enabled === false ? ` · ${t("OFF")}`
-                  : i.next ? " · " + upper(new Date(i.next * 1000).toLocaleString(locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""}</div></div>
+                <div className="w">{whenText(i.when)}{i.enabled === false ? ` · ${t("Off")}`
+                  : i.next ? " · " + new Date(i.next * 1000).toLocaleString(locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }) : ""}</div></div>
               <span className="memtools">
                 <button className="mini" onClick={() => { api("schedule_update", { id: i.id, fields: { enabled: i.enabled === false } }).catch(() => {}); }}>
-                  {i.enabled === false ? t("ENABLE") : t("DISABLE")}</button>
-                <button className="mini" onClick={() => setEdit(i.id)}>{t("EDIT")}</button>
-                <Sure label="DELETE" onYes={() => api("schedule_remove", { id: i.id })} />
+                  {i.enabled === false ? t("Enable") : t("Disable")}</button>
+                <button className="mini" onClick={() => setEdit(i.id)}>{t("Edit")}</button>
+                <Sure label="Delete" onYes={() => api("schedule_remove", { id: i.id })} />
               </span>
             </div>
             {edit === i.id ? <SchForm init={i} onCancel={() => setEdit(null)} onSave={(f) => save(f, i)} /> : <div className="r">{i.do}</div>}
           </div>
-        )) : edit === "new" ? null : <div className="empty">{t("NO SCHEDULED JOBS")}</div>}
+        )) : edit === "new" ? null : <div className="empty">{t("No scheduled jobs")}</div>}
       </div>
       {picking ? (
-        <Modal width={520} onClose={() => setPicking(false)} head={<div className="t">{t("NEW")}</div>}>
+        <Modal width={520} onClose={() => setPicking(false)} head={<div className="t">{t("New")}</div>}>
           <p className="s" style={{ margin: "14px 0 10px" }}>{t("Start from a ready job or leave empty:")}</p>
           <div className="list">
             <button className="row pick" onClick={() => { setFresh({}); setEdit("new"); setPicking(false); }}>{t("Empty")}</button>
@@ -246,19 +246,19 @@ function Scripts({ active }: { active: boolean }) {
   };
   const list = data?.scripts || [];
   return (
-    <Frame style={{ flex: 1.2 }} title={<>{t("SCRIPTS")} <small>{data?.online && list.length ? list.length : ""}</small></>}>
+    <Frame style={{ flex: 1.2 }} title={<>{t("Scripts")} <small>{data?.online && list.length ? list.length : ""}</small></>}>
       <div className="scroll">
-        {!data ? <div className="empty">{t("LOADING")}</div> : !data.online ? <div className="empty">{t("THE PC IS NOT CONNECTED")}</div>
-          : !list.length ? <div className="empty">{t("NO SCRIPTS")}</div> : list.map((s) => {
+        {!data ? <div className="empty">{t("Loading")}</div> : !data.online ? <div className="empty">{t("The PC is not connected")}</div>
+          : !list.length ? <div className="empty">{t("No scripts")}</div> : list.map((s) => {
             const lr = s.last_run, inputs = Object.entries(s.inputs || {});
             const sk = lr?.skipped || [];
             return (
               <div className="scr" key={s.name}>
                 <div className="head2">
                   <div><div className="t">{s.title || s.name}</div>
-                    <div className="w">{s.name} · V{s.version || 1} · {t("{x} STEPS", { x: s.steps })} · {s.background ? t("BACKGROUND") : t("USES THE SCREEN")}{s.needs_fix ? ` · ${t("NEEDS FIX")}` : ""}</div></div>
-                  <span className="memtools"><button className="mini" onClick={() => setRunS(runS === s.name ? null : s.name)}>{t("RUN")}</button>
-                    <button className="mini muted" onClick={() => void showSteps(s.name)}>{openS === s.name ? t("CLOSE") : t("STEPS")}</button></span>
+                    <div className="w">{s.name} · V{s.version || 1} · {t("{x} steps", { x: s.steps })} · {s.background ? t("Background") : t("Uses the screen")}{s.needs_fix ? ` · ${t("Needs fix")}` : ""}</div></div>
+                  <span className="memtools"><button className="mini" onClick={() => setRunS(runS === s.name ? null : s.name)}>{t("Run")}</button>
+                    <button className="mini muted" onClick={() => void showSteps(s.name)}>{openS === s.name ? t("Close") : t("Steps")}</button></span>
                 </div>
                 {lr ? <div className={`r${lr.ok ? "" : " bad"}`}>{lr.ok ? t("Last run {x}", { x: ago(lr.at) }) : t("Stopped {x}", { x: ago(lr.at) })}
                   {lr.seconds != null ? ` · ${t("{x} s", { x: lr.seconds })}` : ""}
@@ -272,8 +272,8 @@ function Scripts({ active }: { active: boolean }) {
                       return <label key={k}>{i.type === "list" ? t("{x} (comma separated)", { x: k }) : k}
                         <input type="text" data-in={k} data-type={i.type || ""} defaultValue={val} /></label>;
                     })}
-                    <div><button className="mini" disabled={going} onClick={(e) => void go(s, (e.currentTarget.closest(".run") as HTMLElement))}>{t("START")}</button>{" "}
-                      <button className="mini muted" onClick={() => setRunS(null)}>{t("CANCEL")}</button></div>
+                    <div><button className="mini" disabled={going} onClick={(e) => void go(s, (e.currentTarget.closest(".run") as HTMLElement))}>{t("Start")}</button>{" "}
+                      <button className="mini muted" onClick={() => setRunS(null)}>{t("Cancel")}</button></div>
                   </div>
                 ) : null}
                 {openS === s.name ? (steps[s.name] ? <ol>{steps[s.name].map((x, n) => <li key={n}>{x}</li>)}</ol> : <div className="r">…</div>) : null}

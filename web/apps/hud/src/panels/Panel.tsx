@@ -1,0 +1,234 @@
+// One panel and its 19 kinds of blocks, drawn the same way whoever sent it (the look is in panels.css).
+// Aurora's own panels have the aurora border and "Aurora" as the sender; any other shows its sender's name.
+import { useMemo, useState, type ReactNode } from "react";
+import qrcode from "qrcode-generator";
+
+import type { Block, Panel, Tone } from "../api";
+import { useTx } from "../tx";
+import { flipToggle, hidePanel, pinPanel, press, since, timerOp, toggleOn } from "./board";
+import { Icon } from "./icons";
+
+const tone = (t?: Tone | null) => (t ? ` t-${t}` : "");
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const mmss = (s: number) => {
+  const n = Math.max(0, Math.ceil(s)), h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), x = String(n % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
+};
+
+type Ctx = { p: Panel; hasButtons: boolean };
+
+export function PanelView({ p, className = "", life, onTap }: {
+  p: Panel; className?: string; life?: number | null; onTap?: () => void;
+}) {
+  const { t } = useTx();
+  const ctx: Ctx = { p, hasButtons: p.blocks.some(([k]) => k === "buttons") };
+  // stats and gauges side by side when they follow each other
+  const rows: ReactNode[] = [];
+  let run: { kind: string; items: ReactNode[] } | null = null;
+  p.blocks.forEach((b, i) => {
+    const el = <BlockView key={i} b={b} ctx={ctx} />;
+    if (b[0] === "stat" || b[0] === "gauge") {
+      if (!run || run.kind !== b[0]) { run = { kind: b[0], items: [] }; rows.push(<div className="b-row" key={"r" + i}>{run.items}</div>); }
+      run.items.push(el);
+      return;
+    }
+    run = null;
+    rows.push(el);
+  });
+  return (
+    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)} ${className}`} onClick={onTap}>
+      <header className="ph">
+        {p.own ? <span className="by">Aurora</span> : <span className="src">{p.sender}</span>}
+        {p.icon ? <Icon name={p.icon} /> : null}
+        {p.title ? <b className="pt">{p.title}</b> : null}
+        <span className="pacts">
+          <button type="button" className="pbtn" onClick={(e) => { e.stopPropagation(); void pinPanel(p.key, !p.pinned); }}>
+            {p.pinned ? t("Unpin") : t("Pin")}</button>
+          <button type="button" className="pbtn x" aria-label={t("Close")} onClick={(e) => { e.stopPropagation(); hidePanel(p.key); }}>
+            <Icon name="close" /></button>
+        </span>
+      </header>
+      <div className="pb">{rows}</div>
+      {life != null ? <span className="life" style={{ width: `${clamp01(life) * 100}%` }} /> : null}
+    </section>
+  );
+}
+
+function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
+  switch (b[0]) {
+    case "text": return <div className={`b-text ${b[1].size}`}>{b[1].value}</div>;
+    case "stat": {
+      const v = b[1];
+      return <div className={`b-stat${tone(v.tone)}`}>{v.icon ? <Icon name={v.icon} /> : null}<span>{v.label}</span><b>{v.value}</b>
+        {v.note ? <small>{v.note}</small> : null}</div>;
+    }
+    case "list": {
+      const v = b[1], Tag = v.numbered ? "ol" : "ul";
+      return <Tag className="b-list">{v.items.map((it, i) => {
+        const done = v.done.includes(i);
+        return <li key={i} className={done ? "done" : v.current === i ? "now" : ""}>
+          <span className="n">{done ? "✓" : v.numbered ? i + 1 : "•"}</span><span>{it}</span></li>;
+      })}</Tag>;
+    }
+    case "progress": {
+      const v = b[1];
+      return <div className={`b-progress${tone(v.tone)}`}>{v.label ? <span>{v.label}</span> : null}
+        <div className="bar"><i style={{ width: `${clamp01(v.value) * 100}%` }} /></div></div>;
+    }
+    case "chart": return <Chart v={b[1]} />;
+    case "image": return <div className="b-image"><img src={b[1].src} alt={b[1].alt || ""} /></div>;
+    case "video": return <Video camera={b[1].camera} />;
+    case "timer": return <Timer v={b[1]} ctx={ctx} />;
+    case "buttons": return <Buttons items={b[1].items} pkey={ctx.p.key} />;
+    case "gauge": {
+      const v = b[1], pct = clamp01(v.max ? v.value / v.max : 0);
+      const num = Number.isInteger(v.value) ? v.value : +v.value.toFixed(1);
+      return <div className={`b-gauge${tone(v.tone)}`}>
+        <svg viewBox="0 0 120 70"><path d="M10 64a50 50 0 01100 0" className="track" />
+          <path d="M10 64a50 50 0 01100 0" className="arc" strokeDasharray="157" strokeDashoffset={157 * (1 - pct)} /></svg>
+        <b>{num}{v.unit}</b><span>{v.label}</span></div>;
+    }
+    case "table": {
+      const v = b[1];
+      return <div className="b-tablewrap"><table className="b-table">
+        {v.head ? <thead><tr>{v.head.map((c, i) => <th key={i}>{c}</th>)}</tr></thead> : null}
+        <tbody>{v.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
+    }
+    case "media": {
+      const v = b[1];
+      return <div className="b-media"><div className={`cover${v.playing ? " playing" : ""}`}><i /><i /><i /></div>
+        <div className="meta"><b>{v.title}</b>{v.artist ? <span>{v.artist}</span> : null}
+          {v.progress != null ? <div className="bar"><i style={{ width: `${clamp01(v.progress) * 100}%` }} /></div> : null}
+        </div><Icon name={v.playing ? "play" : "pause"} className="i state" /></div>;
+    }
+    case "tiles": return <div className="b-tiles">{b[1].items.map((x, i) =>
+      <div key={i} className={`btile${tone(x.tone)}`}><Icon name={x.icon} /><b>{x.value}</b><span>{x.label}</span></div>)}</div>;
+    case "toggles": return <Toggles items={b[1].items} pkey={ctx.p.key} />;
+    case "message": {
+      const v = b[1], who = String(v.from || "?");
+      return <div className="b-message"><span className="av">{who.trim()[0]?.toLocaleUpperCase() || "?"}</span>
+        <div><div className="top"><b>{who}</b>{v.time ? <span>{v.time}</span> : null}</div><p>{v.text}</p></div></div>;
+    }
+    case "agenda": return <div className="b-agenda">{b[1].items.map((x, i) =>
+      <div className="ag" key={i}><time>{x.time}</time><div><span>{x.text}</span>{x.note ? <small>{x.note}</small> : null}</div></div>)}</div>;
+    case "track": {
+      const v = b[1];
+      return <div className="b-track">{v.steps.map((s, i) =>
+        <div key={i} className={`stp${i < v.at ? " done" : i === v.at ? " now" : ""}`}><i /><span>{s}</span></div>)}</div>;
+    }
+    case "status": {
+      const v = b[1];
+      const ic = v.icon || ({ ok: "check", warn: "alert", bad: "alert", info: "info" } as Record<string, string>)[v.tone] || "info";
+      return <div className={`b-status${tone(v.tone || "info")}`}><Icon name={ic} /><span>{v.text}</span></div>;
+    }
+    case "qr": return <Qr value={b[1].value} label={b[1].label} />;
+  }
+}
+
+function Chart({ v }: { v: Extract<Block, ["chart", unknown]>[1] }) {
+  const vs = v.values, cs = v.compare || [];
+  const max = Math.max(...vs, ...cs), lo = v.kind === "line" ? Math.min(...vs, ...(cs.length ? cs : vs)) : 0;
+  const min = v.kind === "line" ? lo - (max - lo) * 0.1 : Math.min(0, lo);
+  const y = (n: number) => 100 - ((n - min) / (max - min || 1)) * 92;
+  // a few labels under the chart: the first, the last and some between
+  const labels = v.labels || [];
+  const step = Math.max(1, Math.ceil(labels.length / 6));
+  const shown = labels.map((l, i) => (i % step === 0 || i === labels.length - 1 ? l : ""));
+  return (
+    <div className="b-chartbox">
+      {v.unit ? <span className="unit">{v.unit}</span> : null}
+      {v.kind === "line" ? (() => {
+        const pts = (a: number[]) => a.map((n, i) => `${(i / (a.length - 1 || 1)) * 400},${y(n)}`).join(" ");
+        return <div className="b-chart"><svg viewBox="0 0 400 100" preserveAspectRatio="none">
+          <polygon points={`0,100 ${pts(vs)} 400,100`} className="area" />
+          {cs.length ? <polyline points={pts(cs)} className="cmp" /> : null}
+          <polyline points={pts(vs)} className="val" /></svg></div>;
+      })() : (
+        <div className="b-chart bars">{vs.map((n, i) =>
+          <span key={i} className="bc">{cs[i] != null ? <i className="cmp" style={{ height: `${100 - y(cs[i])}%` }} /> : null}
+            <i className={i === vs.length - 1 ? "last" : ""} style={{ height: `${Math.max(2, 100 - y(n))}%` }} /></span>)}</div>
+      )}
+      {labels.length ? <div className={`labels${v.kind === "line" ? " ends" : ""}`}>{shown.map((l, i) => <span key={i}>{l}</span>)}</div> : null}
+    </div>
+  );
+}
+
+function Video({ camera }: { camera: string }) {
+  const { t } = useTx();
+  // the live picture comes later; for now the camera's placeholder
+  return <div className="b-image cam"><span className="live">{t("Live")}</span><span className="camname">{camera}</span></div>;
+}
+
+function Timer({ v, ctx }: { v: Extract<Block, ["timer", unknown]>[1]; ctx: Ctx }) {
+  const { t } = useTx();
+  const left = v.running ? since(v.left) : v.left;
+  const pct = v.seconds ? left / v.seconds : 0;
+  const k = ctx.p.key;
+  return (
+    <div className={`b-timer${v.done ? " done" : v.running ? "" : " paused"}`}>
+      <div className="ring">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" className="track" />
+          <circle cx="60" cy="60" r="52" className="arc" strokeDasharray="326.7" strokeDashoffset={326.7 * (1 - clamp01(pct))} /></svg>
+        <b>{v.done ? t("Done") : mmss(left)}</b>
+      </div>
+      {v.label ? <span className="tl">{v.label}</span> : null}
+      {ctx.hasButtons ? null : (
+        <div className="b-buttons tbtns">
+          {!v.done ? <button type="button" onClick={(e) => { e.stopPropagation(); void timerOp(k, "add", 60); }}>{t("+1 min")}</button> : null}
+          {!v.done ? <button type="button" onClick={(e) => { e.stopPropagation(); void timerOp(k, v.running ? "pause" : "resume"); }}>
+            {v.running ? t("Pause") : t("Resume")}</button> : null}
+          <button type="button" onClick={(e) => { e.stopPropagation(); void timerOp(k, "stop"); }}>{v.done ? t("Close") : t("Stop")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Buttons({ items, pkey }: { items: { id: string; label: string }[]; pkey: string }) {
+  const [busy, setBusy] = useState("");
+  return (
+    <div className="b-buttons">
+      {items.map((b, i) => (
+        <button type="button" key={b.id} className={i === 0 && items.length > 1 ? "main" : ""} disabled={busy === b.id}
+          onClick={async (e) => { e.stopPropagation(); setBusy(b.id); await press(pkey, b.id); setBusy(""); }}>{b.label}</button>
+      ))}
+    </div>
+  );
+}
+
+function Toggles({ items, pkey }: { items: { id: string; label: string; on: boolean; icon: string | null }[]; pkey: string }) {
+  return (
+    <div className="b-toggles">
+      {items.map((x) => {
+        const on = toggleOn(pkey, x.id, x.on);
+        return (
+          <button type="button" key={x.id} className={`tg${on ? " on" : ""}`} role="switch" aria-checked={on}
+            onClick={(e) => { e.stopPropagation(); flipToggle(pkey, x.id, !on); }}>
+            {x.icon ? <Icon name={x.icon} /> : null}<span>{x.label}</span><i className="sw" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A real QR code (qrcode-generator), drawn as one SVG path; the text goes in as UTF-8 bytes. */
+function Qr({ value, label }: { value: string; label: string | null }) {
+  const { d, n } = useMemo(() => {
+    try {
+      const q = qrcode(0, "M");
+      q.addData(String.fromCharCode(...new TextEncoder().encode(value)), "Byte");
+      q.make();
+      const size = q.getModuleCount();
+      let path = "";
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (q.isDark(r, c)) path += `M${c} ${r}h1v1h-1z`;
+      return { d: path, n: size };
+    } catch { return { d: "", n: 21 }; }
+  }, [value]);
+  return (
+    <div className="b-qr">
+      <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} role="img" aria-label={label || "QR"} shapeRendering="crispEdges"><path d={d} /></svg>
+      {label ? <span>{label}</span> : null}
+    </div>
+  );
+}

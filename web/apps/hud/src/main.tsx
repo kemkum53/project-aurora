@@ -7,6 +7,7 @@ import { initI18n } from "@ui/i18n";
 import { installTips } from "@ui/tips.js";
 
 import "./hud.css";
+import "./panels/panels.css";
 import App from "./App";
 import { startScale } from "./scale";
 import { startPolling } from "./store";

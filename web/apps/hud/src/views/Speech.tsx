@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { locale } from "@ui/i18n";
 
 import { api, auth } from "../api";
-import { Frame, satUp, useLiveWhen } from "../common";
+import { Frame, satLabel, useLiveWhen } from "../common";
 import { useTx } from "../tx";
 
 type Item = { id: string; at: number; device?: string; heard: string; truth?: string; checked?: boolean; secs: number; ms?: number | null; engine?: string };
@@ -67,39 +67,39 @@ export default function Speech({ active }: { active: boolean }) {
   return (
     <div className={`view v-speech${active ? " on" : ""}`}>
       <div className="filters">
-        {([["unchecked", "UNCHECKED"], ["checked", "CHECKED"], ["", "ALL"]] as const).map(([k, l]) =>
+        {([["unchecked", "Unchecked"], ["checked", "Checked"], ["", "All"]] as const).map(([k, l]) =>
           <button key={k} className={only === k ? "on" : ""} onClick={() => setOnly(k)}>{t(l)}</button>)}
         <span className="stats">{statLine}</span>
       </div>
-      <Frame title={<>{t("RECOGNISED COMMANDS")} <small>{n ? t("{n} RECORDINGS", { n }) : ""}</small></>}>
+      <Frame title={<>{t("Recognised commands")} <small>{n ? t("{n} recordings", { n }) : ""}</small></>}>
         <div className="speechhelp">{t("Listen; if that is exactly what was said, RIGHT, otherwise type the right text and SAVE. If there is no speech (noise, TV), NO SPEECH. Checked ones are kept to measure new models.")}</div>
         <div className="scroll" ref={box}>
           {items === null ? null : items.length ? items.map((m) => {
             const d = new Date(m.at * 1000);
-            const verdict = !m.checked ? null : m.truth === "" ? <span className="ok">{t("NO SPEECH")}</span>
-              : norm(m.truth) === norm(m.heard) ? <span className="ok">{t("RIGHT")}</span> : <><span className="bad">{t("CORRECTED:")}</span> {m.truth}</>;
+            const verdict = !m.checked ? null : m.truth === "" ? <span className="ok">{t("No speech")}</span>
+              : norm(m.truth) === norm(m.heard) ? <span className="ok">{t("Right")}</span> : <><span className="bad">{t("Corrected:")}</span> {m.truth}</>;
             return (
               <div className="hrow srow" key={m.id} onClick={(e) => {
                 const b = (e.target as HTMLElement).closest("button[data-a]") as HTMLElement | null;
                 if (b) void act(m, b.dataset.a!, e.currentTarget);
               }}>
                 <div className="when"><b>{d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}</b>
-                  {d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} · {satUp(m.device)}<br />
+                  {d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} · {satLabel(m.device)}<br />
                   {t("{n} s audio", { n: m.secs })}{m.ms != null ? ` · ${t("{n} ms", { n: m.ms })}` : ""}</div>
                 <div style={{ minWidth: 0 }}>
                   <div className="u">{m.heard ? m.heard : <span style={{ color: "var(--dim)" }}>{t("(empty)")}</span>}</div>
                   <div className="a" style={{ fontSize: 11, color: "var(--dim)" }}>{m.engine || ""}{verdict ? <> · {verdict}</> : null}</div>
                   {m.checked ? null : <input type="text" className="truth" defaultValue={m.heard} spellCheck={false}
                     onKeyDown={(e) => { if (e.key === "Enter") { const row = e.currentTarget.closest(".srow") as HTMLElement; void act(m, "save", row); } }} />}
-                  <div className="acts"><button className="mini" data-a="play">{t("LISTEN")}</button>
-                    {m.checked ? <button className="mini" data-a="undo">{t("UNDO")}</button> : <>
-                      <button className="mini" data-a="right">{t("RIGHT")}</button><button className="mini" data-a="save">{t("SAVE")}</button>
-                      <button className="mini" data-a="none">{t("NO SPEECH")}</button></>}
-                    <button className="mini" data-a="del">{t("DELETE")}</button></div>
+                  <div className="acts"><button className="mini" data-a="play">{t("Listen")}</button>
+                    {m.checked ? <button className="mini" data-a="undo">{t("Undo")}</button> : <>
+                      <button className="mini" data-a="right">{t("Right")}</button><button className="mini" data-a="save">{t("Save")}</button>
+                      <button className="mini" data-a="none">{t("No speech")}</button></>}
+                    <button className="mini" data-a="del">{t("Delete")}</button></div>
                 </div>
               </div>
             );
-          }) : <div className="empty">{t("NO RECORDINGS")}</div>}
+          }) : <div className="empty">{t("No recordings")}</div>}
         </div>
       </Frame>
     </div>

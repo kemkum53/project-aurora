@@ -1,22 +1,17 @@
-// The hub's home screen (/aurora): the brand, the views and the clock; every view stays mounted (each keeps what
-// was open, typed or scrolled in it) and only the one on screen follows the live state.
+// The hub's home screen (/aurora): the home screen itself, the sheet with everything else (the menu), the key gate
+// and the requests of new screens.
 import { useEffect, useState } from "react";
 
-import { applyPack, locale, type UiPack } from "@ui/i18n";
+import { applyPack, type UiPack } from "@ui/i18n";
 
 import { api, auth, screenName, setToken } from "./api";
 import { Gate, ScreenRequests } from "./Gate";
-import { HexGrid } from "./Reactor";
-import { live, polled, useLive } from "./store";
-import { useTx } from "./tx";
-import Caps from "./views/Caps";
-import Hist from "./views/Hist";
-import Jobs from "./views/Jobs";
-import LiveView from "./views/Live";
-import Mem from "./views/Mem";
-import Speech from "./views/Speech";
+import { Home } from "./Home";
+import { Sheet, TABS } from "./Sheet";
+import { live, useLive } from "./store";
 
-const VIEWS: [string, string][] = [["live", "LIVE"], ["caps", "CAPABILITIES"], ["hist", "HISTORY"], ["mem", "MEMORY"], ["speech", "VOICE"], ["jobs", "JOBS"]];
+// the old page's ?view= names
+const OLD: Record<string, string> = { live: "chat" };
 
 /** Runs fn now and again until it returns true, once there is a key. */
 function whenKeyed(fn: () => Promise<boolean>, retry: number) {
@@ -25,22 +20,13 @@ function whenKeyed(fn: () => Promise<boolean>, retry: number) {
 }
 
 export default function App() {
-  const { t } = useTx();
   useLive();
-  const [view, setView] = useState(() => {
-    const v = new URLSearchParams(location.search).get("view");
-    return v && VIEWS.some(([id]) => id === v) ? v : "live";
-  });
-  const [brand, setBrand] = useState("AURORA");
-  live.view = view;
-  // on a phone the tabs scroll sideways: the one on screen is brought into view (also when opened with ?view=);
-  // only the tab row scrolls, never the page
-  useEffect(() => {
-    const row = document.querySelector(".views") as HTMLElement | null, b = row?.querySelector("button.on") as HTMLElement | null;
-    if (!row || !b || row.scrollWidth <= row.clientWidth) return;
-    const rr = row.getBoundingClientRect(), br = b.getBoundingClientRect();
-    row.scrollTo({ left: row.scrollLeft + br.left - rr.left - (rr.width - br.width) / 2, behavior: "smooth" });
-  }, [view]);
+  const asked = new URLSearchParams(location.search).get("view") || "";
+  const first = OLD[asked] || asked;
+  const [tab, setTab] = useState(() => (TABS.some(([id]) => id === first) ? first : "chat"));
+  const [open, setOpen] = useState(() => TABS.some(([id]) => id === first));
+  const [brand, setBrand] = useState("Aurora");
+  live.view = open ? tab : "home";
 
   useEffect(() => {
     // A browser that came in with the hub's own key takes a key of its own (screens.py): it is then listed under
@@ -51,7 +37,7 @@ export default function App() {
     }).catch(() => {});
     whenKeyed(async () => {
       const c = await api("config");
-      const b = String(c.config.assistant_name || "Aurora").toUpperCase();
+      const b = String(c.config.assistant_name || "Aurora");
       setBrand(b); document.title = b;
       return true;
     }, 3000);
@@ -61,46 +47,25 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  const ags = live.S?.agents || [];
-  const nrun = ags.filter((a) => a.state === "running").length;
+  // Esc closes the sheet
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const el = document.activeElement;
+      if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT")) return;
+      e.preventDefault(); setOpen(false);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [open]);
+
   return (
     <div className="hud">
-      <HexGrid />
-      <div className="vignette" />
-      <header className="hhead">
-        <div className="brand"><img src="/static/logo.png" alt="" /><div style={{ minWidth: 0 }}><div className="name">{brand}</div><div className="sub">{t("HOME ASSISTANT")}</div></div></div>
-        <div className="views" role="tablist">
-          {VIEWS.map(([id, name]) => (
-            <button key={id} role="tab" aria-selected={view === id} className={view === id ? "on" : ""}
-              onClick={() => setView(id)}>
-              {t(name)}{id === "jobs" && nrun ? ` (${nrun})` : ""}
-            </button>
-          ))}
-        </div>
-        <Clock />
-      </header>
-      <LiveView active={view === "live"} />
-      <Caps active={view === "caps"} />
-      <Hist active={view === "hist"} />
-      <Mem active={view === "mem"} />
-      <Speech active={view === "speech"} />
-      <Jobs active={view === "jobs"} />
+      <Home brand={brand} sheetOpen={open} openSheet={(t) => { if (t) setTab(t); setOpen(true); }} />
+      <Sheet open={open} tab={tab} setTab={setTab} onClose={() => setOpen(false)} />
       <Gate />
       <ScreenRequests />
-    </div>
-  );
-}
-
-function Clock() {
-  const { t } = useTx();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
-  const off = polled && Date.now() - live.lastOk > 3000;
-  return (
-    <div className="clock">
-      <div className="t">{now.toLocaleTimeString(locale())}</div>
-      <div className="d">{now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}</div>
-      {off ? <div className="off">{t("NO CONNECTION")}</div> : null}
     </div>
   );
 }

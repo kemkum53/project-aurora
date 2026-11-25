@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { live, satName, subscribe } from "./store";
-import { L, upper, useTx } from "./tx";
+import { L, useTx } from "./tx";
 
 /** The live state for a view: it re-renders with every poll only while it is on screen. */
 export function useLiveWhen(active: boolean): number {
@@ -29,11 +29,11 @@ export function Sure({ label, onYes, className = "mini muted", style }: {
       if (!armed) { setArmed(true); timer.current = window.setTimeout(() => setArmed(false), 3000); return; }
       setDone(true);
       try { await onYes(); } catch { /* the next state shows what happened */ }
-    }}>{armed ? t("SURE?") : t(label)}</button>
+    }}>{armed ? t("Sure?") : t(label)}</button>
   );
 }
 
-// "SAVED" next to the settings' title: shown for a moment after anything is saved, from any view.
+// "Saved" next to the settings' title: shown for a moment after anything is saved, from any view.
 const savedSubs = new Set<() => void>();
 export function flashSaved(): void { savedSubs.forEach((f) => f()); }
 export function Saved() {
@@ -45,11 +45,10 @@ export function Saved() {
     savedSubs.add(f);
     return () => { savedSubs.delete(f); clearTimeout(timer); };
   }, []);
-  return <span className={`saved${on ? " on" : ""}`}>{t("SAVED")}</span>;
+  return <span className={`saved${on ? " on" : ""}`}>{t("Saved")}</span>;
 }
 
-/** A device's (or a source's) name in capitals, as the old page showed it: "THIS SCREEN". */
-export function satUp(id?: string): string {
-  const n = satName(id), up = n.toUpperCase(), l = L(up);
-  return l !== up ? l : upper(L(n));
+/** A device's (or a source's) name in the interface language: "This screen". */
+export function satLabel(id?: string): string {
+  return L(satName(id));
 }

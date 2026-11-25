@@ -65,7 +65,7 @@ function Cards({ active }: { active: boolean }) {
   const feats = cards.flatMap((c) => c.features);
   const order = [...cards].sort((a, b) => Number(b.on && okState(b.state)) - Number(a.on && okState(a.state)));
   return (
-    <Frame title={<>{t("CAPABILITIES")} <small>{cards.length ? t("{n}/{m} ON", { n: feats.filter((f) => f.on).length, m: feats.length }) : ""}</small></>}>
+    <Frame title={<>{t("Capabilities")} <small>{cards.length ? t("{n}/{m} on", { n: feats.filter((f) => f.on).length, m: feats.length }) : ""}</small></>}>
       <div className="capgrid scroll">
         {order.map((c) => {
           const whole = c.id === `${c.server}/${c.server}` && c.features.length > 1;
@@ -101,9 +101,9 @@ type SttInfo = {
 };
 type Vault = { secrets?: { name: string; kind: string; pc?: string }[]; zones?: string[] };
 
-const VKIND: Record<string, string> = { password: "PASSWORD", code: "CODE", card: "CARD", iban: "IBAN", id_number: "ID NUMBER", key: "KEY" };
+const VKIND: Record<string, string> = { password: "Password", code: "Code", card: "Card", iban: "IBAN", id_number: "ID number", key: "Key" };
 // Whether a desktop task on the PC may type this secret when it asks (docs/adp-v1-level2.md §4).
-const VPC: [string, string][] = [["allow", "PC: ALLOWED"], ["ask", "PC: ASK FIRST"], ["never", "PC: NEVER"]];
+const VPC: [string, string][] = [["allow", "PC: allowed"], ["ask", "PC: ask first"], ["never", "PC: never"]];
 
 // settings groups: closed until opened, and remembered on this screen
 function useGroups() {
@@ -217,15 +217,15 @@ function Settings({ active }: { active: boolean }) {
   }, []);
 
   return (
-    <Frame title={<>{t("SETTINGS")} <Saved /></>}>
+    <Frame title={<>{t("Settings")} <Saved /></>}>
       <div className="scroll grp">
-        <Group g="devices" title={t("DEVICES")} groups={groups}>
+        <Group g="devices" title={t("Devices")} groups={groups}>
           <div className="setrow"><label>{t("Desk priority")}</label>{toggle("desk_priority")}</div>
           <div className="setrow"><label htmlFor="desk_idle_s">{t("Counts as at the desk")}</label>{slider("desk_idle_s", 30, 900, 30)}</div>
           <div className="setrow"><span>{t("Room speaker")}</span><Select value={rsCur} options={rsOpts} onChange={(x) => save({ room_speaker: x })} /></div>
           <div className="hint">{t("Each device's own audio settings are in Settings > Devices.")}</div>
         </Group>
-        <Group g="stt" title={t("SPEECH RECOGNITION")} groups={groups}>
+        <Group g="stt" title={t("Speech recognition")} groups={groups}>
           <div className="setrow"><span>{t("Where")}</span>
             <Select value={whereCur} options={whereOpts.length ? whereOpts : [["auto", t("Automatic (on the graphics card if there is one)")]]}
               onChange={(x) => sttSave({ stt_where: x }, 800)} /></div>
@@ -248,18 +248,18 @@ function Settings({ active }: { active: boolean }) {
           <div className="hint">{sttState}</div>
         </Group>
         {S?.camera ? (
-          <Group g="camera" title={t("CAMERA")} groups={groups}>
+          <Group g="camera" title={t("Camera")} groups={groups}>
             <div className="setrow"><label>{t("Voice assistant")}</label>{toggle("voice")}</div>
             <div className="setrow"><label>{t("Tracking")}</label>{toggle("tracking")}</div>
           </Group>
         ) : null}
-        <Group g="chat" title={t("CHAT")} groups={groups}>
+        <Group g="chat" title={t("Chat")} groups={groups}>
           <div className="setrow"><label htmlFor="history_min">{t("Memory")}</label>{slider("history_min", 5, 240, 5)}</div>
           <div className="setrow"><label htmlFor="confirm_s">{t("Confirmation wait")}</label>{slider("confirm_s", 10, 180, 10)}</div>
           <div className="setrow"><label htmlFor="nightly_at">{t("Nightly memory summary")}</label>
             <input type="time" id="nightly_at" value={val("nightly_at") || ""} onChange={(e) => save({ nightly_at: e.target.value })} /></div>
         </Group>
-        <Group g="secrets" title={t("SECRETS")} n={secrets.length || ""} groups={groups}>
+        <Group g="secrets" title={t("Secrets")} n={secrets.length || ""} groups={groups}>
           {secrets.length ? secrets.map((s) => (
             <div className="vrow" key={s.name}><span className="n">{s.name}</span>
               <span className="k">{VKIND[s.kind] ? t(VKIND[s.kind]) : s.kind}</span>
@@ -268,21 +268,21 @@ function Settings({ active }: { active: boolean }) {
                   try { const r = await api("adp/secret_policy", { name: s.name, policy: x }); if (r.ok) flashSaved(); } catch { /* offline */ }
                   void loadVault();
                 }} /></span>
-              <Sure label="DELETE" onYes={async () => {
+              <Sure label="Delete" onYes={async () => {
                 try { await api("vault", { op: "delete", name: s.name }); flashSaved(); } catch { /* offline */ }
                 await loadVault();
               }} />
             </div>
-          )) : <div className="empty">{t("NONE")}</div>}
+          )) : <div className="empty">{t("None")}</div>}
         </Group>
-        <Group g="zones" title={t("PRIVATE ZONES")} n={zones.length || ""} groups={groups}>
+        <Group g="zones" title={t("Private zones")} n={zones.length || ""} groups={groups}>
           {zones.length ? zones.map((zn) => (
             <div className="vrow" key={zn}><span className="n">{zn}</span>
               <button className="mini muted" onClick={async () => {
                 try { await api("vault", { op: "zone_remove", name: zn }); flashSaved(); } catch { /* offline */ }
                 void loadVault();
-              }}>{t("REMOVE")}</button></div>
-          )) : <div className="empty">{t("NONE")}</div>}
+              }}>{t("Remove")}</button></div>
+          )) : <div className="empty">{t("None")}</div>}
           <form className="zadd" autoComplete="off" onSubmit={async (e) => {
             e.preventDefault();
             const name = zone.trim(); if (!name) return;
@@ -290,15 +290,15 @@ function Settings({ active }: { active: boolean }) {
             void loadVault();
           }}>
             <input type="text" placeholder={t("Person, chat or window name")} maxLength={60} value={zone} onChange={(e) => setZone(e.target.value)} />
-            <button className="mini" type="submit">{t("ADD")}</button></form>
+            <button className="mini" type="submit">{t("Add")}</button></form>
         </Group>
-        <Group g="screen" title={t("THIS SCREEN")} groups={groups}>
+        <Group g="screen" title={t("This screen")} groups={groups}>
           <div className="setrow"><label htmlFor="ui_scale">{t("Text size")}</label><div className="sl">
             <input type="range" id="ui_scale" min={0.6} max={1.6} step={0.1} value={factor}
               onChange={(e) => { const f = +e.target.value || 1; setF(f); setFactor(f); }} />
             <output>{`${factor.toFixed(1)}x · ${z.toFixed(1)}`}</output></div></div>
         </Group>
-        <Group g="status" title={t("STATUS")} groups={groups}>
+        <Group g="status" title={t("Status")} groups={groups}>
           <div className="setrow"><span>{t("Speech recognition")}</span><b>{S?.capabilities?.stt ? L(S.capabilities.stt) : "-"}</b></div>
           <div className="setrow"><span>{t("Wake word")}</span><b>{S?.wake_word || "-"}</b></div>
         </Group>

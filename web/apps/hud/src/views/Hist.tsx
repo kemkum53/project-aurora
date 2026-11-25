@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { locale } from "@ui/i18n";
 
 import { api, auth } from "../api";
-import { Frame, satUp, useLiveWhen } from "../common";
+import { Frame, satLabel, useLiveWhen } from "../common";
 import { clean, describe, FAST } from "../labels";
 import { devices } from "../store";
 import { L, useTx } from "../tx";
@@ -27,17 +27,17 @@ function fmtRes(r?: string): string {
 
 function Det({ d }: { d: Detail }) {
   const { t } = useTx();
-  if (d === "loading") return <div className="hdet"><div className="lbl">{t("LOADING")}</div></div>;
-  if (!d || !(d.detail || []).length) return <div className="hdet"><div className="lbl">{t("NO DETAILS FOR THIS ENTRY")}</div></div>;
+  if (d === "loading") return <div className="hdet"><div className="lbl">{t("Loading")}</div></div>;
+  if (!d || !(d.detail || []).length) return <div className="hdet"><div className="lbl">{t("No details for this entry")}</div></div>;
   return (
     <div className="hdet">
       {d.detail!.map((s, i) => {
-        if (s.tool === "_say") return <div className="hstep say" key={i}><div className="t">{i + 1}. {t("THOUGHT")}</div><div className="x">{s.result}</div></div>;
+        if (s.tool === "_say") return <div className="hstep say" key={i}><div className="t">{i + 1}. {t("Thought")}</div><div className="x">{s.result}</div></div>;
         const [w] = describe(s);
         return (
           <div className="hstep" key={i}><div className="t">{i + 1}. {L(w)}<span>{s.tool}</span></div>
-            {Object.keys(s.args || {}).length ? <><div className="lbl">{t("INPUT")}</div><pre>{fmtArgs(s.args)}</pre></> : null}
-            {s.result ? <><div className="lbl">{t("RESULT")}</div><pre className="res">{fmtRes(s.result)}</pre></> : null}
+            {Object.keys(s.args || {}).length ? <><div className="lbl">{t("Input")}</div><pre>{fmtArgs(s.args)}</pre></> : null}
+            {s.result ? <><div className="lbl">{t("Result")}</div><pre className="res">{fmtRes(s.result)}</pre></> : null}
           </div>
         );
       })}
@@ -74,10 +74,10 @@ export default function Hist({ active }: { active: boolean }) {
   return (
     <div className={`view v-hist${active ? " on" : ""}`}>
       <div className="filters">
-        <button className={only ? "" : "on"} onClick={() => setOnly("")}>{t("ALL")}</button>
-        {ids.map((id) => <button key={id} className={only === id ? "on" : ""} onClick={() => setOnly(id)}>{satUp(id)}</button>)}
+        <button className={only ? "" : "on"} onClick={() => setOnly("")}>{t("All")}</button>
+        {ids.map((id) => <button key={id} className={only === id ? "on" : ""} onClick={() => setOnly(id)}>{satLabel(id)}</button>)}
       </div>
-      <Frame title={<>{t("LOG")} <small>{list && list.length ? t("{n} ENTRIES", { n: list.length }) : ""}</small></>}>
+      <Frame title={<>{t("Log")} <small>{list && list.length ? t("{n} entries", { n: list.length }) : ""}</small></>}>
         <div className="scroll">
           {list === null ? null : list.length ? list.map((e) => {
             const d = new Date(e.at * 1000), key = String(e.at), isOpen = open.has(key);
@@ -86,15 +86,15 @@ export default function Hist({ active }: { active: boolean }) {
             return (
               <div className="hrow" key={key}>
                 <div className="when"><b>{d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</b>
-                  {d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} · {satUp(e.sat)}<br />{t("{n} s", { n: (e.ms / 1000).toFixed(1) })}</div>
+                  {d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} · {satLabel(e.sat)}<br />{t("{n} s", { n: (e.ms / 1000).toFixed(1) })}</div>
                 <div style={{ minWidth: 0 }}><div className="u">{e.user}</div><div className="a">{clean(e.reply)}</div>
                   {tools.length || fast.length ? <div className="chips">{fast}{tools}</div> : null}
                   {e.steps ? <><button className={`hdet-btn${isOpen ? " on" : ""}`} onClick={() => void steps(key)}>
-                    {isOpen ? t("HIDE STEPS") : t("STEPS · {n}", { n: e.steps })}</button>{isOpen ? <Det d={open.get(key)!} /> : null}</> : null}
+                    {isOpen ? t("Hide steps") : t("Steps · {n}", { n: e.steps })}</button>{isOpen ? <Det d={open.get(key)!} /> : null}</> : null}
                 </div>
               </div>
             );
-          }) : <div className="empty">{t("NO ENTRIES YET")}</div>}
+          }) : <div className="empty">{t("No entries yet")}</div>}
         </div>
       </Frame>
     </div>
