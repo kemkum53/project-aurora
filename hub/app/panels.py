@@ -295,7 +295,8 @@ class Board:
         self.lock = threading.Lock()
         self.panels = {}            # key ("<source>:<id>") -> panel + source, from, at, until, pinned, timers
         self.announce = announce
-        self.actions = {}           # source -> fn(panel id, button or toggle id, value): a plugin's or device's own
+        self.actions = {}           # source -> fn(panel id, button or toggle id, label): a test's or a special sender's
+        self.route = None           # fn(source, panel id, button id, label): to a hub plugin or an ADP device
         self.seq = 0
 
     @staticmethod
@@ -459,7 +460,15 @@ class Board:
         fn = self.actions.get(source)
         if fn:
             fn(pid, button, label)
+        elif self.route:
+            self.route(source, pid, button, label)
         return {"ok": True}
+
+    def forget(self, source):
+        """A device unpaired or a plugin removed: its panels go."""
+        with self.lock:
+            for k in [k for k, p in self.panels.items() if p["source"] == source]:
+                del self.panels[k]
 
 
 BOARD = None

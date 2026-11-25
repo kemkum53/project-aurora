@@ -121,6 +121,7 @@ class Hub:
         self.board = panels.BOARD = panels.Board(
             announce=lambda title: self.announce(lang.t("{title}: time is up.", title=title) if title else
                                                  lang.t("The timer is done.")))
+        self.board.route = self._panel_action
         threading.Thread(target=self._tick_panels, name="panels", daemon=True).start()
         if history_file:
             try:
@@ -128,6 +129,25 @@ class Hub:
                     self.history = json.load(f)[-20:]
             except (OSError, ValueError):
                 pass
+
+    @staticmethod
+    def _panel_action(source, pid, button, label):
+        """A button on a plugin's or a device's panel: back to that sender (docs/SCREEN.md)."""
+        def go():
+            try:
+                if source.startswith("plugin:"):
+                    import mcphost
+                    srv = mcphost.host().servers.get(source[7:])
+                    if srv is not None:
+                        srv.request("aurora/action", {"panel": pid, "button": button, "label": label}, 10)
+                else:
+                    import adpbridge
+                    if adpbridge.BRIDGE:
+                        adpbridge.BRIDGE.run(adpbridge.BRIDGE.hub.send(source, {"t": "action", "panel": pid,
+                                                                                 "button": button, "label": label}), 10)
+            except Exception as e:      # noqa: BLE001 - a sender that is gone
+                log.info("panel action to %s: %s", source, e)
+        threading.Thread(target=go, name="panel-action", daemon=True).start()
 
     def _tick_panels(self):
         while True:

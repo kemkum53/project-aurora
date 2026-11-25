@@ -23,7 +23,7 @@ MAX_PER_SOURCE = 5         # pending requests from one address
 MAX_PENDING = 50
 KIND = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 DEVICE_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
-SCOPE = re.compile(r"^(ask|notify|listen|manage|stream:(audio_in|video_in)|event:[a-z][a-z0-9_.-]{0,63}|"
+SCOPE = re.compile(r"^(ask|notify|listen|manage|show|stream:(audio_in|video_in)|event:[a-z][a-z0-9_.-]{0,63}|"
                    r"task|redact|vault_names|secret:use|mcp:[a-z][a-z0-9_-]{0,31}|ticket:[a-z_]{1,32})$")
 LEVEL2_SCOPES = re.compile(r"^(task|redact|vault_names|secret:use|mcp:.*|ticket:.*)$")
 

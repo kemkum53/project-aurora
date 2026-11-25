@@ -60,6 +60,7 @@ class Plugin:
         self._in_f = self._out_f = None
         self._ids = itertools.count(1)
         self._pending = {}        # our request id -> [Event, reply]: requests to the app (host)
+        self._on_action = None    # fn(panel id, button id, label): a button pressed on one of its panels
 
     # plugin-facing ------------------------------------------------------------------------
 
@@ -144,6 +145,19 @@ class Plugin:
         if "error" in slot[1]:
             raise RuntimeError(str((slot[1]["error"] or {}).get("message") or slot[1]["error"])[:300])
         return slot[1].get("result")
+
+    def show(self, panel):
+        """A panel on Aurora's home screen (docs/SCREEN.md): {"id", "title", "keep" | "pop", "blocks": [...]}.
+        Returns {ok, key, errors}; the same id again updates it."""
+        return self.host("aurora/show", panel, 15) or {}
+
+    def hide(self, panel_id):
+        return self.host("aurora/hide", {"id": panel_id}, 15) or {}
+
+    def on_action(self, fn):
+        """@p.on_action: fn(panel_id, button_id, label) when the user presses a button on one of its panels."""
+        self._on_action = fn
+        return fn
 
     def get_secret(self, name):
         """This plugin's own secret from Aurora's vault (None when there is none); RuntimeError while the PC is not
@@ -244,6 +258,11 @@ class Plugin:
             return {"contents": [{"uri": CONTEXT_URI, "mimeType": "text/plain", "text": self.context() or ""}]}
         if method == "ping":
             return {}
+        if method == "aurora/action":
+            if self._on_action:
+                self._on_action(str(params.get("panel") or ""), str(params.get("button") or ""),
+                                str(params.get("label") or ""))
+            return {"ok": True}
         raise LookupError(method)
 
     def _answer(self, msg):

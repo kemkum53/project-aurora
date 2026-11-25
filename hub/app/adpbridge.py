@@ -357,6 +357,9 @@ class Bridge:
                 h.remove(device_id)
             if arms is not None and (arms.info.get(device_id) or {}).get("adp"):
                 arms.adp_forget(device_id)
+            import panels
+            if panels.BOARD:
+                panels.BOARD.forget(device_id)          # its panels leave the screen
             sat = self.state.sats.get(device_id)
             if sat is not None:
                 sat.sink = None
@@ -562,6 +565,8 @@ class Bridge:
     async def _request(self, device_id, op, args):
         import adp
         import vault
+        if op in ("show", "hide"):
+            return self._panel(device_id, op, args)
         if op == "redact":
             text, block, seen = vault.zone_screen(str(args.get("text") or ""), str(args.get("window") or ""))
             return {"text": vault.redact(text)[0], "private": block, "zone_seen": seen}
@@ -658,6 +663,29 @@ class Bridge:
                              f"{self.state.label(device_id)} · {str(args.get('engine') or '')[:60]}",
                              int(ms) if isinstance(ms, (int, float)) else None)
         return {"kept": bool(cid)}
+
+    def _panel(self, device_id, op, args):
+        """A device's panel on the home screen (docs/SCREEN.md). Aurora PC sends its plugins' panels as
+        {plugin, plugin_name, panel}: the panel id is then "<plugin>.<id>" and the sender "PC · plugin"."""
+        import panels
+        board = panels.BOARD
+        if board is None:
+            raise RuntimeError("the screen is not running")
+        name = self.state.label(device_id)
+        plugin = str(args.get("plugin") or "")
+        body = args.get("panel") if plugin else args
+        if plugin:
+            if not re.match(r"^[\w-]{1,30}$", plugin):
+                raise ValueError("bad plugin id")
+            name = f"{name} · {str(args.get('plugin_name') or plugin)[:30]}"
+        if op == "hide":
+            pid = str((body or {}).get("id") or "")
+            return {"ok": board.hide_from(device_id, f"{plugin}.{pid}" if plugin else pid)}
+        if not isinstance(body, dict):
+            raise ValueError("a panel is an object")
+        if plugin:
+            body = {**body, "id": f"{plugin}.{body.get('id')}"}
+        return board.show(body, device_id, name)
 
     def _secret(self, device_id, args):
         """A desktop task asks to type a secret (secret.py type <name>): the secret's own setting decides."""

@@ -195,4 +195,7 @@ def remove(pid):
     mcphost.host().reload_plugins()
     shutil.rmtree(folder, ignore_errors=True)
     gone = mcphost.forget_plugin_secrets(pid)
+    import panels
+    if panels.BOARD:
+        panels.BOARD.forget(f"plugin:{pid}")
     log.info("plugin %s removed%s", pid, f" with {len(gone)} secret(s)" if gone else "")

@@ -249,6 +249,14 @@ def host_request(pid, method, params):
         state.setdefault(pid, {}).setdefault("settings", {}).update(values)
         save_plugin_state(state)
         return {"ok": True}
+    if method in ("aurora/show", "aurora/hide"):
+        # a panel on the home screen (docs/SCREEN.md), named after the plugin
+        import panels
+        if panels.BOARD is None:
+            raise RuntimeError("the screen is not running")
+        if method == "aurora/hide":
+            return {"ok": panels.BOARD.hide_from(f"plugin:{pid}", str(params.get("id") or ""))}
+        return panels.BOARD.show(params, f"plugin:{pid}", str(manifest.get("name") or pid))
     if method == "aurora/call_tool":
         target, name = str(params.get("plugin") or ""), str(params.get("name") or "")
         if target not in (manifest.get("uses") or []):

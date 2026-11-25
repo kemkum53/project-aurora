@@ -95,6 +95,7 @@ class Device:
         self.on_say = self.on_hush = self.on_phase = self.on_aurora = self.on_update = None
         # on_audio(msg): one part of a voice sent after its text (audio.out.queue: re, seq, audio or end)
         self.on_audio = None
+        self.on_action = None       # on_action(panel id, button id, label): a button on one of its panels was pressed
 
     # what the device offers -------------------------------------------------------------------
 
@@ -380,6 +381,9 @@ class Device:
                 self.identity.save(self.store)
         elif t == "update":
             await _maybe(self.on_update, msg)
+        elif t == "action":
+            asyncio.ensure_future(_maybe(self.on_action, str(msg.get("panel") or ""), str(msg.get("button") or ""),
+                                         str(msg.get("label") or "")))
         elif t == "unpair":
             exp = int(msg.get("exp") or 0)
             if exp > time.time() and crypto.verify(self.identity.hub_ca, unb64(msg.get("sig") or ""), "adp-v1-unpair",
@@ -611,6 +615,14 @@ class Device:
 
     def request(self, op, args=None, timeout=30):
         return self._sync(self.request_async(op, args, timeout), timeout + 5)
+
+    def show(self, panel, timeout=10):
+        """A panel on Aurora's home screen (docs/SCREEN.md; needs the "show" scope): {ok, key, errors}. The same id
+        again updates it. A button pressed on it comes back to on_action."""
+        return self.request("show", panel, timeout)
+
+    def hide(self, panel_id, timeout=10):
+        return self.request("hide", {"id": panel_id}, timeout)
 
     def task_update(self, task, state, **fields):
         return self._sync(self.task_update_async(task, state, **fields), 10)

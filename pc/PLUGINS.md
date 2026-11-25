@@ -172,6 +172,9 @@ Aurora additions, all optional:
     is named in this one's `uses`, with the same switched-off checks as the assistant's calls; the answer is
     that tool's MCP result. The tool a plugin offers in `provides_agent` may be called by any plugin (the agents
     plugin hands work to it).
+  - `aurora/show` (a panel, [docs/SCREEN.md](../docs/SCREEN.md)) / `aurora/hide` `{"id"}`: a panel on Aurora's
+    home screen in the plugin's name (`p.show(panel)`, `p.hide(id)`); a button pressed on it comes back as the host's
+    request `aurora/action` `{"panel", "button", "label"}` (`@p.on_action`).
   - `aurora/secret_get` `{"name"}` / `aurora/secret_put` `{"name", "value"}`: the plugin's own secrets in
     Aurora's vault, stored as `<plugin id>_<name>` and removed with the plugin (a plugin keeps
     its sign-in to another app there). `secret_get` answers `{"value": null}` when there is none and an error while the PC is not

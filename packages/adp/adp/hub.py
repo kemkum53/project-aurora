@@ -42,6 +42,8 @@ REQUEST_SCOPES = {"redact": "redact", "vault_names": "vault_names", "secret": "s
 # Aurora's own app (the phone app): sees and steers Aurora like the HUD. Level 1 may ask these with "manage".
 # Requests any paired device may make (Level 1 too, no scope): nothing private in their answers.
 OPEN_OPS = {"ui"}
+# Requests a Level 1 device may make with their scope: panels on Aurora's home screen (docs/SCREEN.md)
+LEVEL1_OPS = {"show": "show", "hide": "show"}
 # Wake word model formats (§7.4.1), what a device runs: openWakeWord's .onnx (Python, Aurora PC), its .tflite
 # (wyoming-openwakeword) and microWakeWord's int8 .tflite + its JSON manifest (ESP32 and other microcontrollers).
 WAKE_FORMATS = ("openwakeword", "openwakeword_tflite", "micro")
@@ -455,12 +457,15 @@ class Hub:
             need = "manage"
         elif op in OPEN_OPS:
             need = ""
+        elif op in LEVEL1_OPS:
+            need = "" if rec.get("level") == 2 else LEVEL1_OPS[op]     # Aurora PC is trusted with far more
         else:
             need = REQUEST_SCOPES.get(op)
         try:
             if need is None:
                 raise AdpError("unsupported", f"no op {op!r}")
-            if (rec.get("level") != 2 and need != "manage" and op not in OPEN_OPS) or (need and need not in rec["scopes"]):
+            if (rec.get("level") != 2 and need != "manage" and op not in OPEN_OPS and op not in LEVEL1_OPS) or \
+                    (need and need not in rec["scopes"]):
                 raise AdpError("denied", f"{op} is not allowed for {device_id}")
             if self.on_request is None:
                 raise AdpError("unsupported", "this hub answers no requests")

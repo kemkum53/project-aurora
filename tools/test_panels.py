@@ -97,5 +97,36 @@ check("an update with the same seconds keeps the timer as it is", next(p for p i
 check("the model's note", "aurora:t (keep): Makarna from Aurora, timer 0:00 done" in b.note(), True)
 check("hidden", (b.hide("aurora:t"), any(p["key"] == "aurora:t" for p in b.snapshot())), (True, False))
 
+# ---- senders: a hub plugin (aurora/show), an ADP device and Aurora PC's plugins (adpbridge), presses back to them
+import types  # noqa: E402
+
+import adpbridge  # noqa: E402
+import mcphost  # noqa: E402
+
+panels.BOARD = board = panels.Board()
+routed = []
+board.route = lambda source, pid, button, label: routed.append((source, pid, button))
+mcphost.discover_plugins = lambda: {"mail": ({"name": "Mail"}, "x")}
+r = mcphost.host_request("mail", "aurora/show", {"id": "new", "pop": 20, "blocks": [{"message": ["Ayşe", "Hi"]},
+                                                                                  {"buttons": ["Read"]}]})
+check("a hub plugin shows, in its own name", (r["key"], board.snapshot()[-1]["sender"], board.snapshot()[-1]["own"]),
+      ("plugin:mail:new", "Mail", False))
+board.press("plugin:mail:new", "Read")
+check("its button goes back to it", routed[-1], ("plugin:mail", "new", "Read"))
+check("a plugin cannot pass for Aurora", board.snapshot()[-1]["own"], False)
+check("and hides its own", (mcphost.host_request("mail", "aurora/hide", {"id": "new"}), board.snapshot()),
+      ({"ok": True}, []))
+
+bridge = types.SimpleNamespace(state=types.SimpleNamespace(label=lambda d: {"cam": "Kamera", "pc": "Masaüstü"}[d]))
+r = adpbridge.Bridge._panel(bridge, "cam", "show", {"id": "kapi", "pop": 30, "blocks": [{"video": "kapi"}]})
+check("an ADP device shows in its name", (r["key"], board.snapshot()[-1]["sender"]), ("cam:kapi", "Kamera"))
+r = adpbridge.Bridge._panel(bridge, "pc", "show", {"plugin": "obs", "plugin_name": "OBS",
+                                                   "panel": {"id": "rec", "keep": True, "blocks": [{"status": ["bad", "Recording"]}]}})
+check("Aurora PC's plugin: PC · plugin, its id kept apart", (r["key"], board.snapshot()[-1]["sender"]),
+      ("pc:obs.rec", "Masaüstü · OBS"))
+check("and hides it", adpbridge.Bridge._panel(bridge, "pc", "hide", {"plugin": "obs", "panel": {"id": "rec"}}), {"ok": True})
+board.forget("cam")
+check("an unpaired device's panels go", board.snapshot(), [])
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)

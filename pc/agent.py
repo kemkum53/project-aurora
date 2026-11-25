@@ -1539,6 +1539,14 @@ def host_request(pid, method, params):
             own.append(name)
             save_config()
         return {"ok": True}
+    if method in ("aurora/show", "aurora/hide"):
+        # a panel on Aurora's home screen (docs/SCREEN.md), sent over this PC's channel in the plugin's name
+        if ADP is None or not ADP.dev.connected:
+            raise RuntimeError("not connected to Aurora")
+        name = str((PLUGINS.found.get(pid, ({},))[0]).get("name") or pid)
+        body = params if method == "aurora/show" else {"id": str(params.get("id") or "")}
+        return ADP.dev.request("show" if method == "aurora/show" else "hide",
+                               {"plugin": pid, "plugin_name": name, "panel": body}, 15)
     if method == "aurora/save_settings":
         # The plugin keeps a choice the user made by voice ("always use Codex"): the same settings its card edits.
         values = params.get("settings") if isinstance(params.get("settings"), dict) else {}

@@ -109,11 +109,23 @@ class Link:
                    lambda: json.dumps(agent.PLUGINS.features(), ensure_ascii=False))
         d.settings(self.schema(), self.values, self.apply)
         d.on_say = self._say
+        d.on_action = self._panel_action
         d.on_hush = lambda: self._to_voice({"hush": True})
         d.on_aurora = self._aurora
         d.on_status = self._status
         d.on_unpaired = lambda: log.info("unpaired from the hub")
         broker.DIRECT = self.local
+
+    def _panel_action(self, panel, button, label):
+        """A button on a panel one of this PC's plugins showed ("<plugin>.<id>"): back to that plugin."""
+        pid, _, own = panel.partition(".")
+        p = next((x for x in self.a.PLUGINS.running() if x.id == pid), None)
+        if p is None or not own:
+            return
+        try:
+            p.request("aurora/action", {"panel": own, "button": button, "label": label}, 10)
+        except RuntimeError as e:
+            log.info("panel action for %s: %s", pid, e)
 
     @staticmethod
     def _wake_in(cfg):

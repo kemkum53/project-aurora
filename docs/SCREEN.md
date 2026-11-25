@@ -87,4 +87,15 @@ read it out, and it opens no panel for what one sentence says.
   `left_s` for a popup and `left` / `running` / `done` for a timer) and `confirm` (a question waiting for yes).
 - `POST /api/hub/panel` `{op: press | hide | pin | touch | timer, key, button, on, action, seconds}`.
 
-Coming next: `show` / `hide` / `action` in ADP and `aurora/show` for plugins, then cameras' live pictures.
+## Who sends
+
+| Sender | How | Named on the panel |
+|---|---|---|
+| Aurora | the `screen` tool | "Aurora" |
+| A hub plugin | `p.show(panel)` / `p.hide(id)` in the plugin kit (host requests `aurora/show`, `aurora/hide`); `@p.on_action` gets its presses | the plugin's name |
+| An Aurora PC plugin | the same `p.show` / `p.hide` / `@p.on_action`; Aurora PC sends it over its ADP channel | "PC name · plugin" |
+| An ADP device | `Device.show(panel)` / `Device.hide(id)` with the `show` scope ([adp-v1.md](adp-v1.md) §7.2); presses come to `Device.on_action` | the device's name |
+
+A device's or plugin's panels leave the screen when it is unpaired or removed.
+
+Coming next: cameras' live pictures for the `video` block.

@@ -301,6 +301,7 @@ permission is the stricter of the hub's and the device's.
 | `event:<name>` | send that event |
 | `notify` | ask Aurora to tell the user something |
 | `listen` | be one of Aurora's microphones: `wake`, `phase`, spoken `ask` (§7.4) |
+| `show` | put panels on Aurora's home screen: `request` ops `show` (a panel, [SCREEN.md](SCREEN.md)) and `hide` (`{id}`); a button pressed on one comes back as `{"t": "action", "panel", "button", "label"}` (`Device.on_action`). Level 2 devices may show without it |
 | `stream:audio_in` | send microphone audio (devices whose speech the hub recognises) |
 | `stream:video_in` | send video frames |
 | `manage` | Aurora's own app (the phone app): `request` ops `live` (what the HUD shows: devices, tasks, waits, conversation, schedules), `agent_stop`, `mic` (a device's listening switch), `hush`, `forget` (the shared conversation) |
