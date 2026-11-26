@@ -26,7 +26,8 @@ BIG = ("image", "video", "chart", "timer", "media", "qr", "table")
 TONES = ("ok", "warn", "bad", "info")
 ICONS = ("music", "package", "bolt", "home", "light", "thermo", "door", "camera", "calendar", "mail", "chat", "pc",
          "phone", "check", "alert", "info", "sun", "cloud", "rain", "snow", "wind", "drop", "battery", "wifi", "lock",
-         "timer", "cart", "car", "person", "star", "fan", "plug", "globe")
+         "timer", "cart", "car", "person", "star", "fan", "plug", "globe",
+         "chip", "memory", "disk")
 WHERE = ("reply", "side", "full")
 REPLY_S = 60            # the reply's panel, after the talk
 ID = re.compile(r"^[\w.-]{1,40}$")

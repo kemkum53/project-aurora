@@ -54,7 +54,8 @@ Each block is an object with one key, the block's kind. The short form is accept
 Big blocks (`image`, `video`, `chart`, `timer`, `media`, `qr`, `table`): one of each and at most two in a panel.
 
 Icons: music, package, bolt, home, light, thermo, door, camera, calendar, mail, chat, pc, phone, check, alert, info,
-sun, cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug, globe. An unknown name
+sun, cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug, globe,
+chip, memory, disk. An unknown name
 is `info`.
 
 ## Rules

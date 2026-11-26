@@ -943,4 +943,6 @@ p.tools["desk"] = (desk_act, {**p.tools.pop("desk_act")[1], "name": "desk"})
 p.context = lambda: ("The PC is at the lock screen now: " + LOCKED) if locked() else ""
 
 if __name__ == "__main__":
+    import widgets
+    widgets.start(p)                # this PC's status and what is playing, as widgets for Aurora's screen
     p.run()

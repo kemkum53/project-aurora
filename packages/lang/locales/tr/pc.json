@@ -150,6 +150,16 @@
     "Off the screen": "Ekrandan kaldırıldı",
     "AI step": "AI adımı",
     "Loop": "Döngü",
-    "Result": "Sonuç"
+    "Result": "Sonuç",
+    "Processor": "İşlemci",
+    "Memory": "Bellek",
+    "Graphics": "Ekran kartı",
+    "Disk": "Disk",
+    "{n} GB free": "{n} GB boş",
+    "PC status": "Bilgisayar durumu",
+    "Nothing is playing": "Çalan bir şey yok",
+    "Now playing": "Şimdi çalan",
+    "Playing": "Çalıyor",
+    "Paused": "Duraklatıldı"
   }
 }
