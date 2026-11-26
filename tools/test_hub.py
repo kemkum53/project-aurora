@@ -79,6 +79,14 @@ def main():
           {"camera": False, "pc": True})
     check("user at the desk wins", race(h, [("camera", 1.0, 20, False), ("pc", 0.9, 8, True)]),
           {"camera": False, "pc": True})
+    check("the device in use wins over a somewhat clearer one",
+          race(h, [("speaker", 0.99, 18, False), ("pc", 0.7, 6, True)]), {"speaker": False, "pc": True})
+    check("unless another heard the user much clearer",
+          race(h, [("camera2", 0.99, 30, False), ("pc", 0.9, 6, True)]), {"camera2": True, "pc": False})
+    check("same level: the surer model wins",
+          race(h, [("camera2", 0.99, 10, False), ("camera", 0.6, 10, False)]), {"camera2": True, "camera": False})
+    check("a nonsense level counts as none",
+          race(h, [("camera2", 0.9, "x", False), ("camera", 0.6, 3, False)]), {"camera2": False, "camera": True})
     check("late report within window joins",
           race(h, [("pc", 0.6, 5, False), ("camera", 1.0, 25, False)], gaps=[0.15, 0]),
           {"pc": False, "camera": True})
@@ -103,7 +111,7 @@ def main():
     h.ask("turn it down", "camera")
     check("history shared across satellites", brain.calls[-1], ("turn it down", "camera", ["open youtube on the pc"]))
     check("last satellite remembered", h.last_sat, "camera")
-    check("status lists satellites", sorted(x["id"] for x in h.status()["satellites"]), ["camera", "pc"])
+    check("status lists satellites", sorted(x["id"] for x in h.status()["satellites"]), ["camera", "camera2", "pc", "speaker"])
 
     h.ask("look at the screen", "pc")
     check("new topic clears the conversation", (h.ask("New topic.", "pc")[0], h.recent()), ("OK, a new topic.", []))

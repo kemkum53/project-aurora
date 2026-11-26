@@ -34,7 +34,12 @@ SESSION_S = 30.0        # a granted session must send its utterance within this 
 HISTORY_TURNS = 10
 APP_HISTORY = 60          # turns of the journal the phone app shows
 HISTORY_S = 1800        # older turns are forgotten
-DESK_BONUS = 2.0        # score factor for a satellite whose user is active at it
+# The wake word heard on several devices: one answers, chosen in this order (docs/adp-v1.md §7.4):
+# 1. the device the user is using now ("active": input on a PC lately), unless another heard them much clearer;
+# 2. the one that heard them clearest: "level", the wake word's dB above that device's own room noise;
+# 3. the wake word model's score.
+DESK_BONUS_DB = 15.0    # the device in use wins unless another heard the user this many dB clearer
+MAX_LEVEL_DB = 60.0
 EVENT_WAIT_S = 25.0
 # The camera's audio comes over RTSP and reports the same wake word 0.4-0.5 s after the
 # PC (0.43 s seen on 2026-11-11): a wake from another satellite this soon after a
@@ -196,8 +201,12 @@ class Hub:
     def wake(self, sid, score=1.0, level=0.0, active=False):
         """Blocks for the arbitration window; returns a session id for the winner, else None."""
         self.sat(sid)
-        bonus = DESK_BONUS if active and self.live.settings["desk_priority"] else 1
-        value = max(0.01, float(score or 0)) * (1 + max(0.0, float(level or 0)) / 20) * bonus
+        try:
+            level, score = min(MAX_LEVEL_DB, max(0.0, float(level or 0))), max(0.0, float(score or 0))
+        except (TypeError, ValueError):
+            level, score = 0.0, 0.0
+        bonus = DESK_BONUS_DB if active and self.live.settings["desk_priority"] else 0.0
+        value = (level + bonus, score)
         with self.lock:
             last_sat, last_at = self.granted
             if last_sat not in (None, sid) and time.monotonic() - last_at < SAME_WAKE_S:
@@ -212,14 +221,14 @@ class Hub:
             r["bids"][sid] = value
         r["done"].wait(WINDOW_S + 1)
         if r["winner"] != sid:
-            log.info("wake on %s lost to %s (%.2f)", sid, r["winner"], value)
+            log.info("wake on %s lost to %s (%.1f dB)", sid, r["winner"], value[0])
             return None
         session = uuid.uuid4().hex[:12]
         with self.lock:
             now = time.monotonic()
             self.sessions = {k: v for k, v in self.sessions.items() if v[1] > now}
             self.sessions[session] = (sid, now + SESSION_S)
-        log.info("wake on %s won (%s)", sid, ", ".join(f"{k}={v:.2f}" for k, v in r["bids"].items()))
+        log.info("wake on %s won (%s)", sid, ", ".join(f"{k}={v[0]:.1f}dB/{v[1]:.2f}" for k, v in r["bids"].items()))
         return session
 
     def _close(self, r):
@@ -785,8 +794,10 @@ class Hub:
             if not _adp_wants_listen(b, sid):
                 return b.configure(sid, {"mic": bool(on)})
             r = b.set_prefs(sid, listen=bool(on))
-            if on and r.get("ok") and not b.hub.audio(sid)["mic"]:
-                b.configure(sid, {"mic": True})
+            # The device's own mic follows: muted here, its wake word loop stops too (a device keeps its own
+            # mic switch across restarts and reconnects; the hub's grant alone left it hearing and chiming).
+            if r.get("ok") and b.hub.audio(sid)["mic"] != bool(on):
+                b.configure(sid, {"mic": bool(on)})
             return r
         if self.arms and self.arms.kind(sid) == "camera":
             import brain

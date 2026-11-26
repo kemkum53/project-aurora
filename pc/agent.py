@@ -249,6 +249,16 @@ def can(capability):
     return CFG["capabilities"].get(capability, True) is not False
 
 
+def hears():
+    """The voice loop listens only when both say so: this PC's own Microphone switch (tray, this page) and
+    Aurora's "Listen" for this PC (the hub's mute, kept on the hub across reconnects)."""
+    return can("mic") and (ADP is None or ADP.listen is not False)
+
+
+def voice_can(capability):
+    return hears() if capability == "mic" else can(capability)
+
+
 def tools_changed():
     if ADP is not None:
         ADP.refresh_tools()
@@ -1965,7 +1975,7 @@ def main():
     start_tts()
     if CFG.get("voice", True):
         from voice import Voice
-        VOICE = Voice(ADP.voice_call, idle_seconds, toast, sat=device_id(), can=can,
+        VOICE = Voice(ADP.voice_call, idle_seconds, toast, sat=device_id(), can=voice_can,
                       stt=local_stt if STT is not None else None)
         for k, v in (CFG.get("voice_cfg") or {}).items():
             VOICE.cfg[k] = v

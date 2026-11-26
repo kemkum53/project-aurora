@@ -365,10 +365,16 @@ switch on the card decides whether Aurora uses it.
 
 **What the hub does with them.**
 1. **Wake arbitration.**
-   - Several devices that hear the same wake word within 0.35 s each send `wake`.
-   - The one with the best `score × level` (with a bonus for `active`) gets `granted {go: true, session}`;
-     the others get `go: false`.
-   - This is today's satellite arbitration, now open to every device with `listen`.
+   - Several devices that hear the same wake word within 0.4 s each send `wake`.
+   - One answers, chosen in this order:
+     1. the device the user is using now (`active`), unless another heard them 15 dB clearer;
+     2. the one that heard them clearest: `level` is the wake word's loudest moment in dB over that device's own
+        room noise (0–60; a button press counts as 60);
+     3. the higher `score`.
+   - The winner gets `granted {go: true, session}`; the others get `go: false` and stop at once: no chime, no
+     listening light, and a recording started beside the arbitration is dropped.
+   - A report from another device up to 2.5 s after a winner is the same wake word (a camera's audio comes late)
+     and gets `go: false`.
 2. **The reply goes back where the user spoke.** An `answer` carries `audio` when the `ask` had `speak` and
    the device has a speaker that is on.
 3. **Announcements** (a finished task, a reminder) go to the first of these that applies:

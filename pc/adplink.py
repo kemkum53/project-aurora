@@ -94,6 +94,7 @@ class Link:
         self._state_sent = None
         self._hints = (0.0, {})
         self._kick = threading.Event()
+        self.listen = None                          # Aurora's "Listen" for this PC (None: not heard yet)
         voice = cfg.get("voice", True)
         self.dev = adp.Device(
             kind="pc", name=cfg["name"], ui=f"http://127.0.0.1:{cfg['port']}/", sw=f"aurora-pc {agent.VERSION}",
@@ -156,6 +157,8 @@ class Link:
         """Aurora's switches for this PC; the wake word is the one chosen in Aurora's settings for every device."""
         log.info("Aurora's switches for this PC: %s", prefs)
         a, word = self.a, str(prefs.get("wake_word") or "")
+        if isinstance(prefs.get("listen"), bool):
+            self.listen = prefs["listen"]           # muted on Aurora's screen: the voice loop stops hearing
         if prefs.get("language"):
             # Aurora's language, changed in its settings: speech recognition, messages and the plugins follow now
             # (the speech hints carry it too, but only when they are next asked for).
