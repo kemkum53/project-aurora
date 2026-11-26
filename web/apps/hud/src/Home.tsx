@@ -246,6 +246,7 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
 // the stage stays this long after a talk (its words); a panel keeps it open until it is closed. 20 s was too long:
 // the words had been read while they were spoken (2026-11-26)
 const AFTER_S = 10;
+const STEPS_SHOWN = 5;
 const urgent = (p: Panel) => p.tone === "warn" || p.tone === "bad";
 
 // ------------------------------------------------------------------------------------------- the words
@@ -277,15 +278,29 @@ function Caption({ S, state, confirm, answer, since }: {
     return <div className={`partial${partial ? "" : " quiet"}`}>{partial || t("Go ahead…")}<span className="caret" /></div>;
   }
   if (state === "thinking") {
+    // the turn's steps as they go, each marked when it ends, under the assistant's own words about what it does
+    // (one line, the step running now, was all the screen showed of a minute's work in a browser, 2026-11-26)
     const since0 = (S && f.sat && S.phases[f.sat]?.at) || 0;
-    const act = (S?.activity || []).filter((a) => a.at >= since0 - 1).slice(-1)[0];
-    let doing = "";
-    if (act) { const [w, d] = describe(act); doing = L(w) + (d ? `: ${L(d)}` : ""); }
+    const acts = (S?.activity || []).filter((a) => a.at >= since0 - 1 && (!f.sat || !a.sat || a.sat === f.sat));
+    const note = [...acts].reverse().find((a) => a.tool === "_say")?.text;
+    const all = acts.filter((a) => a.tool !== "_say"), steps = all.slice(-STEPS_SHOWN);
     return (
       <>
         {you ? <div className="you">“{you}”</div> : null}
-        <div className="partial quiet">{t("One moment…")}</div>
-        {doing ? <div className="doing"><span className="spin" />{doing}</div> : null}
+        <div className={`partial${note ? " note" : " quiet"}`}>{note || t("One moment…")}</div>
+        {steps.length ? <ol className="turnsteps">
+          {all.length > steps.length ? <li className="earlier"><span className="mk" /><span className="stl">{t("+{n} steps before", { n: all.length - steps.length })}</span></li> : null}
+          {steps.map((a, i) => {
+            const [w, d] = describe(a), st = a.ok === undefined ? "run" : a.ok ? "ok" : "bad";
+            return (
+              <li key={`${a.at}-${i}`} className={st}>
+                <span className="mk">{st === "run" ? <span className="spin" /> : st === "ok" ? "✓" : "✗"}</span>
+                <span className="stl">{L(w)}{d ? <em>{L(d)}</em> : null}</span>
+                {a.detail ? <small>{a.detail}</small> : null}
+              </li>
+            );
+          })}
+        </ol> : null}
       </>
     );
   }

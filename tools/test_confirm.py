@@ -45,6 +45,8 @@ class Live:
     def tool(self, *a):
         pass
 
+    tool_end = note = tool
+
 
 class FakeHub:
     live, arms = Live(), None

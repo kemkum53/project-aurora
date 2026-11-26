@@ -99,7 +99,7 @@ export function Activity({ active }: { active: boolean }) {
   useLiveWhen(active);
   const S = live.S;
   const { t } = useTx();
-  const acts = (S?.activity || []).slice().reverse();
+  const acts = (S?.activity || []).filter((a) => a.tool !== "_say").reverse();
   return (
     <Frame style={{ flex: 1, minHeight: 0 }} title={<>{t("Activity")} <small>{acts.length || ""}</small></>}>
       <div className="feed scroll">

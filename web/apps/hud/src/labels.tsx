@@ -15,6 +15,12 @@ const CTRL: Record<string, string> = { click: "Click", double_click: "Double cli
 export const FAST: Record<string, string> = { turn: "Camera turned", preset: "Camera position", find_me: "Looking for you",
   privacy: "Privacy mode", setting: "Camera setting", home: "Home device", weather: "Weather", pc: "Computer", vision: "Camera look" };
 
+const WEBOP: Record<string, string> = { tabs: "Tabs read", open: "Page opened", read: "Page read", script: "Page script",
+  shot: "Page picture", show: "Tab brought forward", close: "Tab closed" };
+const WEBACT: Record<string, string> = { click: "Click on the page", press: "Key on the page", select: "Chosen on the page",
+  scroll: "Page scrolled", hover: "Pointed on the page" };
+const DESK: Record<string, string> = { wait: "Waiting for", find: "Looking on the screen", click: "Click", type: "Typing",
+  key: "Key pressed", focus: "Window brought forward", tab: "Switched tab", read: "Screen read", hover: "Pointed at", tray: "Tray" };
 const host = (u: unknown) => { try { return new URL(String(u)).hostname; } catch { return ""; } };
 
 /** A tool call as [what, detail]: "Web search", "weather in Rize". */
@@ -58,6 +64,18 @@ export function describe(a: Pick<Activity, "tool" | "args">): [string, string] {
     case "pc_control": return [CTRL[g.op] || "Control", g.op === "key" ? s(g.key) : g.op === "type" ? s(g.text || "")
       : (g.x != null ? `${Math.round(g.x)}, ${Math.round(g.y)}` : "")];
     case "pc_task": return ["Agent task", s(g.prompt || g.goal)];
+    // the browser extension (pc/plugins/browser) and the fast desk tools (pc/plugins/windows): their steps by name,
+    // not "pc__browser_web" (2026-11-26)
+    case "browser_web": {
+      const op = s(g.op);
+      if (op === "act") {
+        const what = s(g.text || g.selector);
+        if (g.action === "fill") return ["Typing on the page", s(g.value).slice(0, 60)];
+        return [WEBACT[s(g.action)] || "On the page", what];
+      }
+      return [WEBOP[op] || "Browser", op === "open" ? host(g.url) : op === "tabs" ? s(g.query) : ""];
+    }
+    case "windows_desk": return [DESK[s(g.op)] || "Screen", s(g.text || g.app || g.window || g.match || g.url || "")];
     default: return [name, ""];
   }
 }

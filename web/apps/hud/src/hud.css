@@ -236,6 +236,26 @@ button { font: inherit; color: inherit; }
 .partial.quiet { color: var(--dim); }
 .caret { display: inline-block; width: 3px; height: .9em; background: var(--violet); vertical-align: -.1em; margin-left: 4px; animation: caret 1s steps(2) infinite; }
 .doing { margin-top: 18px; display: flex; align-items: center; gap: 12px; color: var(--violet); font-size: clamp(16px, 1.4vw, 19px); overflow-wrap: anywhere; }
+/* the turn's steps while it works: ✓ done, ✗ failed, the running one turning */
+.partial.note { font-size: clamp(22px, 2.4vw, 34px); }
+.turnsteps { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: clamp(15px, 1.3vw, 19px); }
+.turnsteps li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: center; color: var(--dim); min-width: 0;
+  animation: stepin .35s ease both; }
+.turnsteps li.run { color: var(--text); }
+.turnsteps .mk { display: grid; place-items: center; font-weight: 600; }
+.turnsteps .mk .spin { width: 15px; height: 15px; }
+.turnsteps li.ok .mk { color: var(--ok); }
+.turnsteps li.bad .mk, .turnsteps li.bad small { color: var(--bad); }
+.turnsteps .stl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turnsteps .stl em { font-style: normal; color: var(--faint); margin-left: 10px; }
+.turnsteps li.run .stl em { color: var(--violet); }
+.turnsteps small { color: var(--faint); font-size: .82em; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turnsteps li.earlier { color: var(--faint); font-size: .85em; animation: none; }
+@keyframes stepin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .turnsteps li { animation: none; } }
+/* a phone: a failed step keeps its reason on a line of its own, the others go without (the running one was pushed out) */
+@media (max-width: 600px) { .turnsteps li { grid-template-columns: 18px minmax(0, 1fr); } .turnsteps small { grid-column: 2; }
+  .turnsteps li:not(.bad) small { display: none; } }
 .spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid rgba(215, 184, 255, .25); border-top-color: var(--violet); animation: sp 1s linear infinite; }
 @keyframes sp { to { transform: rotate(360deg); } }
 .yesno { display: flex; gap: 14px; margin-top: 26px; align-items: center; flex-wrap: wrap; }

@@ -114,6 +114,24 @@ class Live:
         with self.lock:
             self.activity.append({"at": time.time(), "sat": sat, "tool": name, "args": brief})
 
+    def tool_end(self, sat, ok, detail=""):
+        """The step the assistant began last on this device ended: the screen marks it done or failed, with a word
+        on what came of it (a page's title). The screen showed only the step running now, one line (2026-11-26)."""
+        with self.lock:
+            for a in reversed(self.activity):
+                if a.get("sat") == sat and a.get("tool") != "_say":
+                    if "ok" not in a:
+                        a.update(ok=bool(ok), s=round(time.time() - a["at"], 1),
+                                 **({"detail": str(detail)[:80]} if detail else {}))
+                    return
+
+    def note(self, sat, text):
+        """The assistant's own words between its steps ("I open a new chat in Gemini"): the step list's headings."""
+        text = " ".join(str(text or "").split())[:160]
+        if text:
+            with self.lock:
+                self.activity.append({"at": time.time(), "sat": sat, "tool": "_say", "text": text})
+
     def hush(self):
         """Speech stopped: the HUD stops showing (and playing) it."""
         with self.lock:

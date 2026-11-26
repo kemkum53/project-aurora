@@ -130,6 +130,7 @@
     "There is no picture right now.": "Şu an görüntü yok.",
     "I could not finish this turn. The last thing I did: {last}": "Bu turda bitiremedim. Son yaptığım: {last}",
     "I could not finish this turn.": "Bu turda bitiremedim.",
+    "{n} tabs": "{n} sekme",
     "On it.": "Bakıyorum.",
     "The language model is not set up.": "Dil modeli ayarlı değil.",
     "I cannot reach my AI connection right now, try again in a moment.": "Yapay zekâ bağlantıma şu an ulaşamıyorum, biraz sonra tekrar dene.",

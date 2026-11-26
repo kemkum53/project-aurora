@@ -92,7 +92,9 @@ export type Device = {
   mic?: boolean | null; speaks?: boolean;
 };
 export type Turn = { at: number; user?: string; assistant?: string; sat?: string };
-export type Activity = { at: number; tool?: string; args?: Record<string, unknown>; sat?: string; result?: string };
+// a step the assistant took (ok, s and detail once it ended), or its own words between steps (tool "_say", text)
+export type Activity = { at: number; tool?: string; args?: Record<string, unknown>; sat?: string; result?: string;
+  ok?: boolean; s?: number; detail?: string; text?: string };
 export type AgentEvent = { at: number; label: string; detail?: string };
 export type Agent = {
   task: string; kind?: string; state: string; goal?: string; label?: string; summary?: string; started: number;

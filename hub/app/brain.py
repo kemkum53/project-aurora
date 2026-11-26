@@ -287,6 +287,25 @@ HA_DONE = {"HassTurnOn": "{names} turned on.", "HassTurnOff": "{names} turned of
            "HassListRemoveItem": "{names} removed from the list."}
 
 
+def _step_detail(text):
+    """A word on what a step came to, for the screen's step list: the page a browser step ended on, or the
+    error's start. Never the content itself (a page's text, a note)."""
+    try:
+        out = json.loads(text) if text.startswith("{") else None
+    except ValueError:
+        return ""
+    if not isinstance(out, dict):
+        return ""
+    if out.get("error"):
+        return str(out["error"]).splitlines()[0][:60]
+    tab = out.get("tab") if isinstance(out.get("tab"), dict) else out if "url" in out and "title" in out else None
+    if tab and tab.get("title"):
+        return str(tab["title"])[:60]
+    if isinstance(out.get("tabs"), list):
+        return lang.t("{n} tabs", n=len(out["tabs"]))
+    return ""
+
+
 def _say(r, name=""):
     """The spoken result of an MCP action ({"say": ...}, or Home Assistant's intent answer), or None."""
     try:
@@ -677,6 +696,8 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
         messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
         if (msg.get("content") or "").strip():
             _turn.calls.append(["_say", {}, msg["content"].strip()])     # its own words between tool calls
+            if hub.HUB:
+                hub.HUB.live.note(getattr(_turn, "source", "?"), msg["content"])
         # Speak while working: screen reading, clicking and web searches took 5-15 s of silence.
         slow = [c["function"]["name"] for c in calls
                 if c["function"]["name"] in SLOW_TOOLS or mcphost.host().is_slow(c["function"]["name"])]
@@ -777,6 +798,9 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
             text = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
             safe = vault.redact(text)[0]
             entry[2] = safe
+            if hub.HUB:
+                failed = isinstance(result, dict) and bool(result.get("error"))
+                hub.HUB.live.tool_end(getattr(_turn, "source", "?"), not failed, _step_detail(safe))
             # A task trace or a long note did not fit in 4000 characters and the model saw half of it.
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": safe[:30000]})
         if image:

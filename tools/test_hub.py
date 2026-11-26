@@ -204,6 +204,18 @@ def main():
     time.sleep(2)
     check("spoken once it stops", brain.said[-1:], ["Tokens renewed."])
 
+    # 2026-11-26: the screen lists a turn's steps, each marked when it ends, under the assistant's own words
+    h.live.note("pc", "  I open a new chat " + chr(10) + " in Gemini.  ")
+    h.live.tool("pc", "pc__browser_web", {"op": "open", "url": "https://gemini.google.com/app"})
+    h.live.tool("satellite", "weather", {})
+    h.live.tool_end("pc", True, "Google Gemini")
+    h.live.tool_end("pc", False, "late")             # already ended: kept as it was
+    acts = [a for a in h.live.activity if a.get("sat") == "pc"][-2:]
+    check("a note is a step-list heading", (acts[0]["tool"], acts[0]["text"]), ("_say", "I open a new chat in Gemini."))
+    check("a step ends with its detail", (acts[1]["ok"], acts[1]["detail"]), (True, "Google Gemini"))
+    check("another device's step is not ended", "ok" in [a for a in h.live.activity if a.get("sat") == "satellite"][-1],
+          False)
+
     # A request that found the PC off runs again once the PC is up; a newer one replaces it (2026-11-15).
     hk = hub.Hub(lambda: brain)
     hk.KEPT_SETTLE_S, hk.KEPT_POLL_S = 0, 0.05
