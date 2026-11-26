@@ -299,6 +299,8 @@ def check(p):
     if out["keep"] and out["pop"]:
         out["pop"] = None
         errors.append("keep and pop: keep wins")
+    if out["where"] is None and any(k == "video" for k, _ in blocks) and not out["pop"]:
+        out["where"] = "full"           # a live picture wants the room: big, on the stage
     # A widget: a kept panel the user places on the home screen's grid; "sizes" lists, per widget size, the
     # blocks it shows there (by their place in "blocks"); a size not listed is not offered.
     out["widget"] = bool(p.get("widget"))

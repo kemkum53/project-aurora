@@ -179,5 +179,8 @@ check("a screen keeps its own", (L.get("s1")["grid"], L.get("s2")["grid"]), ("4x
 L.put("s2", {"grid": "8x5", "theme": "dusk", "items": []}, everywhere=True)
 check("everywhere: one layout for all", (L.get("s1")["theme"], list(_json.load(open(path, encoding="utf-8")))), ("dusk", ["default"]))
 
+check("a camera's picture goes big by default", panels.check({"id": "c", "keep": True, "blocks": [{"video": "Kamera 1"}]})[0]["where"], "full")
+check("unless it is a popup", panels.check({"id": "c", "pop": 20, "blocks": [{"video": "kapi"}]})[0]["where"], None)
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
