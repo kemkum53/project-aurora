@@ -358,14 +358,14 @@ lp = r.loops["accounts"] = {"items": many, "state": ["done", "skipped", "skipped
                             "note": ["3 s", "In a game", "In a game", "", "", "", "", ""], "cur": 3}
 mid = dict((next(iter(b)), b[next(iter(b))]) for b in r.render("run")["blocks"])
 check("many: rows around the running one", (mid["list"]["items"], mid["list"]["current"]),
-      (["bad", "bad", "bad", "bad"], 2))
+      (["bad", "bad", "bad"], 1))
 lp.update(state=["done", "skipped", "skipped", "skipped", "skipped", "skipped", "done", "failed"], cur=None,
           note=["3 s", "In a game", "In a game", "In a game", "In a game", "In a game", "4 s", "Sign in"])
 end = dict((next(iter(b)), b[next(iter(b))]) for b in r.render("run")["blocks"])
 check("many: at the end the renewed and failed ones", (end["list"]["items"], end["list"]["failed"]),
-      (["good", "good", "broken"], [2]))
+      (["good", "broken"], [1]))
 check("many: skipped ones counted by reason", [b["text"] for b in r.render("run")["blocks"] if "text" in b][0]["value"],
-      "– 5 · In a game")
+      "– 5 · In a game   ✓ 1")
 check("many: the hub takes it", panels.check(r.render("run"))[1], [])
 
 shown.clear()

@@ -86,7 +86,7 @@ SHOW_EVERY_S = 1.0              # the screen gets a panel at most once a second 
 # A panel is a tile on the home screen and shows only a few rows (2026-11-26: 3 of 14 accounts were seen, the rest
 # cut off with their reasons): while running, the rows around the one running now; when done, the ones renewed or
 # failed, and the skipped ones counted in a line, by reason.
-SHOW_ROWS = 4
+SHOW_ROWS = 3
 # Steps that use the mouse or the keyboard: a script with none of them does not take the input lock and leaves the
 # user at their own work (a hover with a tab goes through the browser extension; reading a window needs no lock).
 SCREEN_OPS = {"focus", "tab", "click", "type", "secret", "key", "tray", "ai"}
@@ -650,13 +650,13 @@ class Runner:
         if n <= SHOW_ROWS:
             idx, rest = list(range(n)), []
         elif running:
-            # two finished ones above the one running now (their reasons stay readable a moment), the next below
+            # the one finished last above the one running now (its reason stays readable a moment), the next below
             at = lp["cur"] if lp["cur"] is not None else next((i for i, x in enumerate(state) if not x), n - 1)
-            start = max(0, min(at - 2, n - SHOW_ROWS))
+            start = max(0, min(at - 1, n - SHOW_ROWS))
             idx, rest = list(range(start, start + SHOW_ROWS)), []
         else:
             shown = [i for i in range(n) if state[i] == "failed"] + [i for i in range(n) if state[i] == "done"]
-            idx = sorted(shown[:SHOW_ROWS])
+            idx = sorted(shown[:SHOW_ROWS - 1])          # the line for the rest takes a row's place
             rest = [i for i in range(n) if i not in idx]
         out = []
         if idx:
