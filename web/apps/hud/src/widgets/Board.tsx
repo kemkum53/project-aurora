@@ -7,11 +7,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { useToast } from "@ui/components";
 
+import { pinPanel } from "../panels/board";
 import { Icon } from "../panels/icons";
 import { PanelView } from "../panels/Panel";
+import { openOnStage, setTileSize } from "../stage/state";
 import { scale } from "../scale";
 import { useTx } from "../tx";
-import { cells, dims, fits, freePlace, sizesOf, type HomeLayout, type Item, type Size, type Temp } from "./grid";
+import { cells, dims, fits, freePlace, SIZE_ORDER, sizesOf, type HomeLayout, type Item, type Size, type Temp } from "./grid";
 import { Widget, WidgetCtx } from "./Widgets";
 
 type Drag = {
@@ -195,10 +197,25 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
         {/* kept panels in free places for now: not part of the layout, not moved */}
         {temps.map((tp) => {
           const [w, h] = dims(tp.size);
+          const next = SIZE_ORDER.filter((s) => dims(s)[0] <= cols)[(SIZE_ORDER.indexOf(tp.size) + 1) % SIZE_ORDER.filter((s) => dims(s)[0] <= cols).length];
           return (
-            <div key={"t" + tp.p.key} className={`wtile wtemp sz-${tp.size}`} style={{ gridColumn: `${tp.x + 1} / span ${w}`, gridRow: `${tp.y + 1} / span ${h}` }}>
-              <PanelView p={tp.p} className={`wcard sz-${tp.size}`} />
-              {editing ? <span className="tempmark">{t("Temporary")}</span> : null}
+            <div key={"t" + tp.p.key} className={`wtile wtemp sz-${tp.size}${tp.p.pinned ? " pinned" : ""}`}
+              style={{ gridColumn: `${tp.x + 1} / span ${w}`, gridRow: `${tp.y + 1} / span ${h}` }}
+              onClick={(e) => {
+                // a tap opens it big on the stage (not a tap on its own buttons and switches)
+                if (editing || (e.target as Element).closest("button, a, input, [role=switch]")) return;
+                openOnStage(tp.p.key);
+              }}>
+              <PanelView p={tp.p} className={`wcard fillv sz-${tp.size}`} />
+              {editing && !tp.p.pinned ? <span className="tempmark">{t("Temporary")}</span> : null}
+              {editing && tp.p.pinned ? (
+                <>
+                  <button type="button" className="wact wrm" aria-label={t("Unpin")} title={t("Unpin")}
+                    onClick={() => void pinPanel(tp.p.key, false)}><Icon name="minus" /></button>
+                  <button type="button" className="wact wsz" title={t("Size")}
+                    onClick={() => setTileSize(tp.p.key, next)}>{tp.size.toUpperCase()}</button>
+                </>
+              ) : null}
             </div>
           );
         })}

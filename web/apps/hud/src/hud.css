@@ -58,6 +58,10 @@ button { font: inherit; color: inherit; }
 .sky .v4 i { animation: lava-a calc(30s * var(--slow)) ease-in-out -21s infinite alternate-reverse; }
 .sky .v5 i { animation: lava-b calc(38s * var(--slow)) ease-in-out -11s infinite alternate-reverse; }
 .sky .v6 i { animation: lava-c calc(28s * var(--slow)) ease-in-out -9s infinite alternate; }
+/* a very slow extra blob (lava only) */
+.sky .v7 { --col: 181, 124, 255; --s: 80; --x: 20%; --y: 35%; --o: 0; --lx: 0%; --ly: 0%; }
+.sky .v7 i { animation: lava-b calc(80s * var(--slow)) ease-in-out -30s infinite alternate; }
+.sky.th-lava .v7 { --o: .12; }
 .sky .v2 .sway, .sky .v4 .sway { animation-direction: reverse; animation-duration: calc(5s * var(--slow)); }
 @keyframes lava-a { 0% { transform: translate(0, 12%) scale(1); } 35% { transform: translate(9%, -10%) scale(1.12, .92); }
   70% { transform: translate(-7%, -22%) scale(.92, 1.1); } 100% { transform: translate(5%, -32%) scale(1.06); } }
@@ -97,6 +101,43 @@ button { font: inherit; color: inherit; }
   radial-gradient(1px 1px at 331px 251px, #fff, transparent), radial-gradient(1.2px 1.2px at 149px 301px, #d7b8ff, transparent),
   radial-gradient(1px 1px at 223px 163px, #fff, transparent), radial-gradient(1.5px 1.5px at 373px 129px, #fff, transparent); }
 @keyframes twinkle { 0% { opacity: .9; } 50% { opacity: .45; } 100% { opacity: .8; } }
+/* the whole sky drifts very slowly; a third layer of small stars twinkles faster */
+.sky.th-stars .starfield { position: absolute; inset: -6%; display: block; animation: skydrift 240s ease-in-out infinite alternate; will-change: transform; }
+.sky.th-stars .stars.c { background-size: 151px 167px; animation-duration: 3.7s; animation-delay: -1s; opacity: .55;
+  background-image: radial-gradient(.8px .8px at 31px 47px, #fff, transparent), radial-gradient(.8px .8px at 113px 19px, #eee4ff, transparent),
+  radial-gradient(.9px .9px at 79px 131px, #fff, transparent); }
+@keyframes skydrift { from { transform: translate(-2%, 1%) rotate(-.6deg); } to { transform: translate(2%, -1%) rotate(.6deg); } }
+/* a faint nebula, moving slowly */
+.sky.th-stars .nebula { position: absolute; display: block; width: 70%; height: 55%; left: 35%; top: 6%; border-radius: 50%; opacity: .5;
+  background: radial-gradient(closest-side, rgba(143, 180, 255, .16), rgba(123, 48, 192, .1) 55%, transparent);
+  animation: nebula 150s ease-in-out infinite alternate; will-change: transform; }
+@keyframes nebula { from { transform: translate(0, 0) scale(1); } to { transform: translate(-22%, 12%) scale(1.25) rotate(8deg); } }
+/* now and then a shooting star: three of them on different long cycles, each seen for about a second */
+.sky.th-stars .shoot { position: absolute; display: block; width: 180px; height: 2px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(238, 228, 255, .7) 70%, #fff); box-shadow: 0 0 6px rgba(215, 184, 255, .6); transform-origin: 100% 50%; will-change: transform, opacity; }
+.sky.th-stars .s1 { left: 62%; top: 12%; animation: shoot 37s linear -8s infinite; }
+.sky.th-stars .s2 { left: 24%; top: 22%; animation: shoot 53s linear -31s infinite; }
+.sky.th-stars .s3 { left: 80%; top: 34%; animation: shoot 29s linear -20s infinite; }
+@keyframes shoot { 0%, 94% { opacity: 0; transform: translate(0, 0) rotate(-24deg) scaleX(.2); }
+  95% { opacity: 1; transform: translate(-60px, 26px) rotate(-24deg) scaleX(1); }
+  97.5% { opacity: 0; transform: translate(-260px, 116px) rotate(-24deg) scaleX(.6); } 100% { opacity: 0; } }
+/* aurora: a soft shimmer running along the bands */
+.sky.th-aurora .shimmer { position: absolute; display: block; left: -10%; right: -10%; top: 0; height: 48%; opacity: .09;
+  background: repeating-linear-gradient(90deg, transparent 0 40px, rgba(215, 184, 255, .5) 80px, transparent 120px 200px);
+  -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 55%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 55%, transparent);
+  animation: shimmer 60s linear infinite; will-change: transform; }
+@keyframes shimmer { from { transform: translateX(-200px); } to { transform: translateX(200px); } }
+/* mist: two fog layers drifting slowly across */
+.sky.th-mist .fog { position: absolute; display: block; left: -30%; width: 160%; height: 60%; opacity: .5; will-change: transform;
+  background: radial-gradient(30% 45% at 20% 50%, rgba(215, 184, 255, .09), transparent 70%), radial-gradient(28% 40% at 62% 40%, rgba(143, 180, 255, .08), transparent 70%),
+              radial-gradient(26% 50% at 88% 60%, rgba(215, 184, 255, .07), transparent 70%); }
+.sky.th-mist .f1 { top: 18%; animation: fog 110s ease-in-out infinite alternate; }
+.sky.th-mist .f2 { top: 48%; animation: fog 140s ease-in-out -50s infinite alternate-reverse; }
+@keyframes fog { from { transform: translateX(-8%); } to { transform: translateX(10%); } }
+/* dusk: the rose at the bottom breathes slowly */
+.sky.th-dusk .tint.rose { background: linear-gradient(180deg, transparent 45%, rgba(120, 40, 110, .35) 80%, rgba(150, 60, 100, .45));
+  animation: breathe 22s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .25; } to { opacity: 1; } }
 .sky.th-stars .blob { aspect-ratio: 2.6 / 1; }
 .sky.th-stars .blob i { animation-name: lava-band; }
 .sky.th-stars .v1 { --col: 123, 48, 192; --s: 120; --x: -10%; --y: 74%; --o: .55; --lx: 0%; --ly: -18%; }
@@ -145,7 +186,11 @@ button { font: inherit; color: inherit; }
 /* no connection: the colour goes out */
 .home.s-offline { filter: saturate(.15) brightness(.8); }
 /* less motion asked for: nearly still */
-@media (prefers-reduced-motion: reduce) { .sky { --slow: 12; } .sky .blob { transition-duration: 4s; } .sky .stars { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sky { --slow: 12; } .sky .blob { transition-duration: 4s; }
+  .sky .stars, .sky .starfield, .sky .nebula, .sky .shimmer, .sky .fog, .sky .tint.rose { animation: none; }
+  .sky .shoot { display: none; }
+}
 
 
 /* ---------- the corner: the state, the clock while talking, the place and the menu ---------- */

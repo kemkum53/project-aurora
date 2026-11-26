@@ -4,8 +4,10 @@
 // and the light itself (the lava motion; one blob also pulses while speaking).
 // A background theme (the home layout's theme) reshapes the same blobs: bands at the top (aurora), a glow low on
 // the horizon under stars, fog layers (mist), a twilight gradient (dusk), or one faint glow (plain). So every theme
-// still shows the state the same way.
-const BLOBS = ["v1", "v2", "v3", "v4", "v5", "v6"];
+// still shows the state the same way. Each theme has a little calm motion of its own on top (hud.css): stars that
+// twinkle at three speeds, a sky that drifts, a nebula, now and then a shooting star; a shimmer along the bands;
+// fog drifting; the dusk breathing. All of it stops when less motion is asked for.
+const BLOBS = ["v1", "v2", "v3", "v4", "v5", "v6", "v7"];
 export const THEMES = ["lava", "aurora", "stars", "mist", "dusk", "plain"];
 
 export function Sky({ theme = "lava" }: { theme?: string }) {
@@ -13,7 +15,16 @@ export function Sky({ theme = "lava" }: { theme?: string }) {
   return (
     <div className={`sky th-${th}`} aria-hidden="true">
       {th === "dusk" || th === "stars" ? <span className="tint" /> : null}
-      {th === "stars" ? <><span className="stars a" /><span className="stars b" /></> : null}
+      {th === "dusk" ? <span className="tint rose" /> : null}
+      {th === "stars" ? (
+        <>
+          <span className="nebula" />
+          <span className="starfield"><span className="stars a" /><span className="stars b" /><span className="stars c" /></span>
+          <span className="shoot s1" /><span className="shoot s2" /><span className="shoot s3" />
+        </>
+      ) : null}
+      {th === "aurora" ? <span className="shimmer" /> : null}
+      {th === "mist" ? <><span className="fog f1" /><span className="fog f2" /></> : null}
       {BLOBS.map((c) => (
         <span key={c} className={`blob ${c}`}><span className="sway">{c === "v5" ? <span className="pulse"><i /></span> : <i />}</span></span>
       ))}

@@ -110,15 +110,18 @@ export function phoneView(L: HomeLayout): HomeLayout {
 /** A kept panel (a timer, what is playing) shown for now in a free place of the grid; never saved. */
 export type Temp = { p: Panel; size: Size; x: number; y: number };
 
-/** The kept panels (in their order: pinned first, newest next) in the grid's free places, m where it fits, else s;
+/** The kept panels (in their order: pinned first, newest next) in the grid's free places, in their size or smaller;
  *  the ones with no place left come back apart (the "+N" chip). grow: the grid gets the rows they need (the phone
  *  view, which scrolls). */
-export function placeTemps(L: HomeLayout, panels: Panel[], grow = false): { layout: HomeLayout; temps: Temp[]; more: Panel[] } {
+export function placeTemps(L: HomeLayout, panels: Panel[], grow = false, pref: (p: Panel) => Size = () => "m"):
+  { layout: HomeLayout; temps: Temp[]; more: Panel[] } {
   const [c, r] = cells(L.grid);
   const grid = grow ? `${c}x${r + 2 * panels.length}` : L.grid;
   const taken: Item[] = [...L.items], temps: Temp[] = [], more: Panel[] = [];
   for (const p of panels) {
-    const size = (["m", "s"] as Size[]).find((s) => freePlace(taken, grid, s));
+    // the size it has (pinned: the one picked for it), else a smaller one
+    const n = SIZE_ORDER.indexOf(pref(p));
+    const size = SIZE_ORDER.slice(0, n + 1).reverse().find((s) => dims(s)[0] <= c && freePlace(taken, grid, s));
     if (!size) { more.push(p); continue; }
     const at = freePlace(taken, grid, size)!;
     taken.push({ id: "temp:" + p.key, widget: "panel", size, ...at });

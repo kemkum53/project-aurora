@@ -1,6 +1,6 @@
 // The home screen: the sky shows the state (listening, thinking, speaking, waiting for an answer, no connection),
-// the widgets on their grid when quiet (widgets/), the words in the middle while talking, and the panels Aurora,
-// plugins and devices show.
+// the widgets on their grid when quiet (widgets/), and over them the stage (stage/): the words of a talk and the
+// panel it brought, until the user closes it. Popups nobody asked for are small notices at the top.
 import { useEffect, useRef, useState } from "react";
 
 import { useToast } from "@ui/components";
@@ -10,13 +10,15 @@ import { api, MY_SAT, type Live as LiveT, type Panel } from "./api";
 import { Ask, talk } from "./Ask";
 import { hush, playing, playWav, unlockAudio, type MicState } from "./audio";
 import { describe, fullReply, taskNote } from "./labels";
-import { hidePanel, layout, pinPanel, since, touchPanel } from "./panels/board";
+import { hidePanel, isHidden, layout, pinPanel, touchPanel } from "./panels/board";
 import { Icon } from "./panels/icons";
-import { PanelView } from "./panels/Panel";
+import { hasVideo, toggleFs } from "./panels/Panel";
 import { paceSky, Sky } from "./sky";
 import { TABS } from "./Sheet";
 import { ShortcutHelp, toggleFullscreen, useShortcuts } from "./shortcuts";
-import { listening, live, polled, satName, setListening, withMic } from "./store";
+import { Notices, Stage } from "./stage/Stage";
+import { isLocal, openOnStage, stagePanels, stg, tileSize } from "./stage/state";
+import { changed, listening, live, polled, satName, setListening, withMic } from "./store";
 import { L, useTx } from "./tx";
 import { Board } from "./widgets/Board";
 import { EditBar, Gallery } from "./widgets/Edit";
@@ -25,13 +27,6 @@ import { phoneView, placeTemps, reflow, saveLayout, tooFine, useHomeLayout, type
 type State = "idle" | "listening" | "thinking" | "speaking" | "ask" | "offline";
 const WHO: Record<State, string> = { idle: "I'm waiting", listening: "I'm listening", thinking: "I'm thinking", speaking: "I'm speaking",
   ask: "Waiting for your answer", offline: "Can't reach the hub" };
-
-/** The window is wide enough for the words, a panel beside them and the kept panels too. */
-function useWidth(): number {
-  const [w, setW] = useState(innerWidth);
-  useEffect(() => { const f = () => setW(innerWidth); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
-  return w;
-}
 
 function useNow(ms: number): Date {
   const [now, setNow] = useState(() => new Date());
@@ -49,7 +44,6 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   const [gallery, setGallery] = useState(false);
   const dirty = useRef(false);
   const S = live.S, f = live.focus;
-  const width = useWidth();
   const now = useNow(1000);
   const [mic, setMic] = useState<MicState>("");
   const [typing, setTyping] = useState(() => new URLSearchParams(location.search).has("type"));
@@ -57,17 +51,62 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   const [help, setHelp] = useState(false);
 
   const offline = polled && Date.now() - live.lastOk > 3000;
+  const hubNow = S?.now || Date.now() / 1000;
+  // after the user closed the stage the hub's phase counts as idle until it changes again
+  const phaseAt = (f.sat && S?.phases[f.sat]?.at) || 0;
+  const hubPhase = f.phase !== "idle" && phaseAt <= stg.closedAt ? "idle" : f.phase;
   const confirm = S?.confirm && S.confirm !== answered ? S.confirm : null;
-  const phase = mic === "rec" ? "listening" : mic === "busy" && f.phase === "idle" ? "thinking" : f.phase;
+  const phase = mic === "rec" ? "listening" : mic === "busy" && hubPhase === "idle" ? "thinking" : hubPhase;
   const state: State = offline ? "offline" : confirm ? "ask" : phase;
   const speaking = phase === "speaking" || !!playing;
   const L8 = layout(S?.panels || [], phase === "speaking");
-
-  const last = S?.history?.[S.history.length - 1];
-  const recent = !!(S && last && S.now - last.at < 45);
-  const talking = state !== "idle" && state !== "offline" || recent || !!L8.reply;
-  const wide = width > 900;
   const deaf = withMic().length > 0 && !withMic().some(listening);
+
+  // ---------- the stage: open while a talk goes on and 20 s after it, and while it shows a panel
+  const active = state === "listening" || state === "thinking" || state === "speaking" || state === "ask" || speaking;
+  const ended = useRef(0);
+  if (active) ended.current = hubNow;
+  const last = S?.history?.[S.history.length - 1];
+  const lastAt = last && last.at > stg.closedAt ? last.at : 0;
+  const talkEnd = Math.max(ended.current > stg.closedAt ? ended.current : 0, lastAt);
+  const after = !active && talkEnd > 0 && hubNow - talkEnd < AFTER_S;
+  // kept panels Aurora showed during this talk go on the stage (and stay there until it is closed)
+  useEffect(() => {
+    if (!(active || after) || !S) return;
+    for (const p of S.panels || []) {
+      if (p.kind === "keep" && !p.pinned && p.at > stg.closedAt && hubNow - p.at < 60 && !stg.auto.has(p.key)) {
+        stg.auto.add(p.key); openOnStage(p.key);
+      }
+    }
+  });
+  const onStage = stagePanels(L8.full, active || after ? L8.reply : null);
+  const main = onStage[onStage.length - 1] || null;
+  const words = active || after;
+  const stageOpen = !editing && (words || !!main);
+  // an urgent popup while the stage is open opens on it; the others are a small notice
+  const pops = (S?.panels || []).filter((p) => p.kind === "pop" && !isHidden(p.key) && !stg.opened.includes(p.key))
+    .sort((a, b) => (+urgent(b) - +urgent(a)) || b.seq - a.seq);
+  useEffect(() => {
+    if (!stageOpen) return;
+    for (const p of pops) if (urgent(p) && !stg.auto.has(p.key)) { stg.auto.add(p.key); void touchPanel(p.key); openOnStage(p.key); }
+  });
+
+  const closeStage = (keep?: string) => {
+    void hush();
+    for (const p of new Set([...onStage, ...(L8.reply ? [L8.reply] : [])])) {
+      if (p.key === keep || isLocal(p.key) || p.pinned || p.kind === "widget") continue;
+      hidePanel(p.key);
+    }
+    stg.opened = []; stg.closedAt = hubNow; ended.current = 0;
+    if (confirm) setAnswered(confirm);
+    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+    changed();
+  };
+  const pinToHome = (p: Panel) => { void pinPanel(p.key, true); closeStage(p.key); };
+  // back home by itself 20 s after the talk, when only a reply panel without a camera is left
+  useEffect(() => {
+    if (stageOpen && !words && !speaking && main && main.kind === "reply" && !hasVideo(main)) closeStage();
+  });
 
   // a job that just finished slides in at the top
   const finished = useFinished();
@@ -75,8 +114,9 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   // a grid too fine for this screen (a TV's layout on a phone): its widgets packed in 4 columns; edited as a 4x6
   const fine = !editing && tooFine(saved.layout.grid);
   const home = fine ? { ...saved, layout: phoneView(saved.layout) } : saved;
-  // kept panels: tiles for now in the grid's free places, the rest behind a chip
-  const kept = placeTemps(home.layout, [...L8.side, ...L8.more], fine);
+  // kept panels: tiles in the grid's free places (pinned ones in the size picked for them), the rest behind a chip
+  const keeps = [...L8.side, ...L8.more].filter((p) => p.pinned || !stg.opened.includes(p.key));
+  const kept = placeTemps(home.layout, keeps, fine, tileSize);
   // the sky's pace follows the state (a new theme starts new animations: paced again)
   const theme = home.layout.theme;
   useEffect(() => paceSky(state), [state, theme]);
@@ -85,6 +125,7 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   const change = (L: HomeLayout) => { dirty.current = true; setHome(L); };
   const startEdit = () => {
     if (sheetOpen) closeSheet();
+    if (stageOpen) closeStage();
     if (fine) {
       const { layout: L, dropped } = reflow(phoneView(saved.layout), "4x6");
       change(L);
@@ -102,10 +143,6 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
     else toast(everywhere ? t("Saved for every screen") : t("Home screen saved"));
   };
 
-  // the panels on screen now, newest first (P pins the first, X closes a popup or the reply's panel)
-  const shown = [L8.full, L8.pop, L8.behind, talking ? L8.reply : null, ...kept.temps.map((x) => x.p)]
-    .filter((p): p is Panel => !!p).sort((a, b) => b.seq - a.seq);
-
   useShortcuts({
     talk: () => talk(mic, setMic),
     esc: () => {
@@ -116,10 +153,12 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
       if (el && el.matches("input, textarea, select")) { el.blur(); return; }
       if (document.querySelector(".modal")) return false;   // a window in the sheet takes its own Esc
       if (sheetOpen) return closeSheet();
+      if (document.fullscreenElement && document.fullscreenElement !== document.documentElement) { void document.exitFullscreen(); return; }
+      if (stageOpen) return closeStage();
       void hush();
-      if (L8.full) hidePanel(L8.full.key);
-      else if (typing) setTyping(false);
+      if (typing) setTyping(false);
     },
+    stage: () => { if (!stageOpen) return false; closeStage(); },
     type: () => {
       if (sheetOpen) closeSheet();
       setTyping(true);
@@ -132,13 +171,22 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
       if (!sheetOpen || !tab) return false;
       setTab(tab[0]);
     },
-    pin: () => { if (!shown[0]) return false; void pinPanel(shown[0].key, !shown[0].pinned); },
-    close: () => {
-      const p = [L8.pop, talking ? L8.reply : null].filter((x): x is Panel => !!x).sort((a, b) => b.seq - a.seq)[0];
+    pin: () => {
+      if (main && stageOpen && !isLocal(main.key) && main.kind !== "widget") return pinToHome(main);
+      const p = kept.temps[0]?.p;
       if (!p) return false;
-      hidePanel(p.key);
+      void pinPanel(p.key, !p.pinned);
     },
-    full: () => toggleFullscreen(),
+    close: () => {
+      if (pops[0]) return hidePanel(pops[0].key);
+      if (stageOpen) return closeStage();
+      return false;
+    },
+    full: () => {
+      // the stage's picture alone, else the page
+      const pic = stageOpen ? document.querySelector(".stg .b-image") : null;
+      if (pic || document.fullscreenElement) toggleFs(pic); else toggleFullscreen();
+    },
     help: () => setHelp((h) => !h),
     edit: () => { if (editing) void finish(); else startEdit(); },
   });
@@ -155,22 +203,17 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
 
   const place = f.sat && state !== "idle" ? L(satName(f.sat)) : brand;
   const time = now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
-  const popLife = (p: Panel) => (p.left_s != null && p.pop ? since(p.left_s) / p.pop : null);
-  const queued = L8.queue.length + (wide ? 0 : L8.behind ? 1 : 0);
-  const queueFirst = wide ? L8.queue[0] : L8.behind || L8.queue[0];
-
-  const showWords = talking || state === "offline";
 
   return (
-    <div className={`home s-${state}${talking ? " talking" : ""}${editing ? " editing-home" : ""}${deaf && state === "idle" ? " deaf" : ""}${L8.full ? " has-full" : ""}${L8.pop ? " has-pop" : ""}`}>
+    <div className={`home s-${state}${stageOpen ? " talking on-stage" : ""}${editing ? " editing-home" : ""}${deaf && state === "idle" ? " deaf" : ""}`}>
       <Sky theme={theme} />
 
       <header className="corner">
         <span className="who">{editing ? t("Editing the home screen") : deaf && state === "idle" ? t("Listening off") : t(WHO[state])}</span>
-        {talking ? <span className="sclock">{time}</span> : null}
+        {stageOpen ? <span className="sclock">{time}</span> : null}
         <span className="place">
           {/* kept panels with no free place on the grid: in the sheet's Panels tab */}
-          {kept.more.length ? <button type="button" className="more-chip gmore" onClick={() => openSheet("panels")}>
+          {kept.more.length && !stageOpen ? <button type="button" className="more-chip gmore" onClick={() => openSheet("panels")}>
             <Icon name="panels" />{t("+{n} more", { n: kept.more.length })}</button> : null}
           <span className="pname">{place}</span>
           <button type="button" className="menu" aria-label={t("Menu")} title={t("History, memory, capabilities")} onClick={() => openSheet()}>
@@ -180,10 +223,8 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
       <div className="area">
         <Board layout={kept.layout} editing={editing} onChange={change} onEdit={startEdit} openSheet={openSheet}
           temps={kept.temps} />
-        <div className={`stage${L8.reply && talking ? " with-reply" : ""}${showWords ? "" : " quiet"}`}>
-          {showWords ? <div className="words"><Caption S={S} state={state} confirm={confirm} answer={answer} /></div> : <div />}
-          {talking && L8.reply ? <div className="replyp"><PanelView p={L8.reply} /></div> : null}
-        </div>
+        {stageOpen ? <Stage panel={main} onClose={() => closeStage()} onPin={pinToHome}
+          words={words ? <Caption S={S} state={state} confirm={confirm} answer={answer} since={stg.closedAt} /> : null} /> : null}
       </div>
 
       {editing ? null : <Ask speaking={speaking} mic={mic} setMic={setMic} typing={typing} setTyping={setTyping} />}
@@ -191,31 +232,29 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
         onDone={() => void finish()} /> : null}
       {editing && gallery ? <Gallery layout={home.layout} onChange={change} onClose={() => setGallery(false)} /> : null}
 
-      {finished ? <button type="button" className={`jobtoast${finished.bad ? " bad" : ""}`} onClick={() => openSheet("jobs")}>
+      {finished && !pops.length ? <button type="button" className={`jobtoast${finished.bad ? " bad" : ""}`} onClick={() => openSheet("jobs")}>
         <span className="ok"><Icon name={finished.bad ? "alert" : "check"} /></span>
         <span className="tt">{finished.text}</span>{finished.note ? <small>· {finished.note}</small> : null}</button> : null}
-
-      {L8.pop ? <div className="dim" aria-hidden="true" /> : null}
-      <div className="pops">
-        {L8.pop ? <PanelView key={L8.pop.key} p={L8.pop} className="pop" life={popLife(L8.pop)}
-          onTap={L8.pop.left_s != null ? () => void touchPanel(L8.pop!.key) : undefined} /> : null}
-        {L8.behind ? <PanelView key={L8.behind.key} p={L8.behind} className="pop behind" life={popLife(L8.behind)} /> : null}
-      </div>
-      {queued && queueFirst ? <div className="queue"><b>{queued}</b>{t("in queue")}{queueFirst.title ? `: ${queueFirst.title}` : ""}</div> : null}
-
-      {L8.full ? <div className="fullwrap"><PanelView key={L8.full.key} p={L8.full} className="full" /></div> : null}
+      {editing ? null : <Notices pops={pops} />}
       {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
     </div>
   );
 }
 
+// the stage stays this long after a talk (its words); a panel keeps it open until it is closed
+const AFTER_S = 20;
+const urgent = (p: Panel) => p.tone === "warn" || p.tone === "bad";
+
 // ------------------------------------------------------------------------------------------- the words
 
-function Caption({ S, state, confirm, answer }: { S: LiveT | null; state: State; confirm: string | null; answer: (yes: boolean) => void }) {
+function Caption({ S, state, confirm, answer, since }: {
+  S: LiveT | null; state: State; confirm: string | null; answer: (yes: boolean) => void; since: number;
+}) {
   const { t } = useTx();
   const f = live.focus;
-  const last = S?.history?.[S.history.length - 1];
-  const heardNow = S && f.sat && S.heard[f.sat] && S.now - S.heard[f.sat].at < 30 ? S.heard[f.sat].text : "";
+  const last0 = S?.history?.[S.history.length - 1];
+  const last = last0 && last0.at > since ? last0 : undefined;
+  const heardNow = S && f.sat && S.heard[f.sat] && S.heard[f.sat].at > since && S.now - S.heard[f.sat].at < 30 ? S.heard[f.sat].text : "";
   const lastUser = last && taskNote(last.user) === null ? last.user || "" : "";
   const you = heardNow || (S && last && S.now - last.at < 45 ? lastUser : "");
   if (state === "offline") return <div className="you">{t("I can't reach the hub; trying again. The clock and the last state stay on this screen.")}</div>;

@@ -1,6 +1,6 @@
 // One panel and its 19 kinds of blocks, drawn the same way whoever sent it (the look is in panels.css).
 // Aurora's own panels have the aurora border and "Aurora" as the sender; any other shows its sender's name.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 
 import { cameraFrame, type Block, type Panel, type Tone } from "../api";
@@ -17,20 +17,35 @@ const mmss = (s: number) => {
 
 type Ctx = { p: Panel; hasButtons: boolean };
 
-export function PanelView({ p, className = "", life, onTap }: {
+/** On the stage: a picture or a camera gets a full screen button. */
+export const BigCtx = createContext(false);
+
+/** A picture's box alone on the whole screen (black around), or back. */
+export function toggleFs(el: Element | null): void {
+  if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+  else if (el) void el.requestFullscreen?.().catch(() => {});
+}
+
+export const hasVideo = (p: Panel) => p.blocks.some(([k]) => k === "video");
+
+export function PanelView({ p, className = "", life, onTap, onPin, onClose }: {
   p: Panel; className?: string; life?: number | null; onTap?: () => void;
+  onPin?: (() => void) | null;     // null: no Pin button (a widget, the camera)
+  onClose?: () => void;            // instead of hiding it (the stage closes)
 }) {
   const { t } = useTx();
   return (
-    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)}${p.blocks.some(([k]) => k === "video") ? " has-video" : ""} ${className}`} onClick={onTap}>
+    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)}${hasVideo(p) ? " has-video" : ""} ${className}`} onClick={onTap}>
       <header className="ph">
         {p.own ? <span className="by">Aurora</span> : <span className="src">{p.sender}</span>}
         {p.icon ? <Icon name={p.icon} /> : null}
         {p.title ? <b className="pt">{p.title}</b> : null}
         <span className="pacts">
-          <button type="button" className="pbtn" onClick={(e) => { e.stopPropagation(); void pinPanel(p.key, !p.pinned); }}>
-            {p.pinned ? t("Unpin") : t("Pin")}</button>
-          <button type="button" className="pbtn x" aria-label={t("Close")} onClick={(e) => { e.stopPropagation(); hidePanel(p.key); }}>
+          {onPin === null ? null : <button type="button" className="pbtn" onClick={(e) => {
+            e.stopPropagation();
+            if (onPin && !p.pinned) onPin(); else void pinPanel(p.key, !p.pinned);
+          }}>{p.pinned ? t("Unpin") : t("Pin")}</button>}
+          <button type="button" className="pbtn x" aria-label={t("Close")} onClick={(e) => { e.stopPropagation(); if (onClose) onClose(); else hidePanel(p.key); }}>
             <Icon name="close" /></button>
         </span>
       </header>
@@ -82,7 +97,7 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
         <div className="bar"><i style={{ width: `${clamp01(v.value) * 100}%` }} /></div></div>;
     }
     case "chart": return <Chart v={b[1]} />;
-    case "image": return <div className="b-image"><img src={b[1].src} alt={b[1].alt || ""} /></div>;
+    case "image": return <Picture src={b[1].src} alt={b[1].alt || ""} />;
     case "video": return <Video camera={b[1].camera} />;
     case "timer": return <Timer v={b[1]} ctx={ctx} />;
     case "buttons": return <Buttons items={b[1].items} pkey={ctx.p.key} />;
@@ -161,8 +176,23 @@ function Chart({ v }: { v: Extract<Block, ["chart", unknown]>[1] }) {
 
 /** The camera's latest frame about every 300 ms (one request at a time), while the block is on screen and the
  *  page is visible; 2 s after an error. The placeholder shows until the first frame and after an error. */
+/** A picture; on the stage with a full screen button. */
+function Picture({ src, alt }: { src: string; alt: string }) {
+  const { t } = useTx();
+  const big = useContext(BigCtx);
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={box} className="b-image">
+      <img src={src} alt={alt} draggable={false} />
+      {big ? <button type="button" className="fsbtn" aria-label={t("Full screen")} title={t("Full screen (F)")}
+        onClick={(e) => { e.stopPropagation(); toggleFs(box.current); }}><Icon name="expand" /></button> : null}
+    </div>
+  );
+}
+
 export function Video({ camera }: { camera: string }) {
   const { t } = useTx();
+  const big = useContext(BigCtx);
   const box = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState("");
   const [bad, setBad] = useState(false);
@@ -211,6 +241,8 @@ export function Video({ camera }: { camera: string }) {
     <div ref={box} className={`b-image cam${shown ? " on" : ""}`}>
       {shown ? <img src={src} alt={camera} draggable={false} /> : null}
       <span className="live">{t("Live")}</span><span className="camname">{camera}</span>
+      {big ? <button type="button" className="fsbtn" aria-label={t("Full screen")} title={t("Full screen (F)")}
+        onClick={(e) => { e.stopPropagation(); toggleFs(box.current); }}><Icon name="expand" /></button> : null}
     </div>
   );
 }

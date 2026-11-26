@@ -8,6 +8,7 @@ import type { Live as LiveT } from "../api";
 import { fullReply, taskNote } from "../labels";
 import { Icon } from "../panels/icons";
 import { Blocks, Video } from "../panels/Panel";
+import { camKey, openOnStage } from "../stage/state";
 import { devices, listening, live, setListening } from "../store";
 import { L, useTx } from "../tx";
 import { panelFor, type Item, type Size } from "./grid";
@@ -26,6 +27,7 @@ export const firstCamera = () => devices().find((d) => d.kind === "camera")?.nam
 
 export function Widget({ it, size }: { it: Item; size: Size }) {
   const { t } = useTx();
+  const { inert } = useContext(WidgetCtx);
   switch (it.widget) {
     case "clock": return <Clock size={size} />;
     case "today": return <Card size={size} kind="today" icon="calendar" title={t("Today")}><Today size={size} /></Card>;
@@ -38,7 +40,8 @@ export function Widget({ it, size }: { it: Item; size: Size }) {
       if (!p) return <div className={`wcard gone sz-${size}`}><span>{t("Not available")}</span></div>;
       const only = p.sizes?.[size] || undefined;
       return (
-        <section className={`apanel wcard sz-${size} w-panel${p.own ? " own" : ""}${p.tone ? ` t-${p.tone}` : ""}`}>
+        <section className={`apanel wcard sz-${size} w-panel${p.own ? " own" : ""}${p.tone ? ` t-${p.tone}` : ""}`}
+          onClick={(e) => { if (!inert && !(e.target as Element).closest("button, a, input, [role=switch]")) openOnStage(p.key); }}>
           <header className="wh">{p.own ? <span className="by">Aurora</span> : <span className="src">{p.sender}</span>}
             {p.icon ? <Icon name={p.icon} /> : null}{p.title ? <b>{p.title}</b> : null}</header>
           <div className="wb pb"><Blocks p={p} only={only} /></div>
@@ -196,8 +199,9 @@ function Devices({ size }: { size: Size }) {
 
 function CameraW({ it, size }: { it: Item; size: Size }) {
   const cam = it.camera || firstCamera();
+  const { inert } = useContext(WidgetCtx);
   return (
-    <section className={`apanel own wcard sz-${size} w-camera`}>
+    <section className={`apanel own wcard sz-${size} w-camera`} onClick={inert || !cam ? undefined : () => openOnStage(camKey(cam))}>
       <Video camera={cam} />
     </section>
   );

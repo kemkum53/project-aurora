@@ -10,6 +10,8 @@ const flipped = new Map<string, { on: boolean; until: number }>();
 // popups already on screen once: they stay up even if Aurora starts speaking
 const shownPops = new Set<string>();
 
+export const isHidden = (key: string) => hidden.has(key);
+
 export async function panelOp(body: Record<string, unknown>): Promise<any> {
   try { return await api("panel", body); } catch { return null; }
 }

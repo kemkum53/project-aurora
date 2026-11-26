@@ -5,19 +5,20 @@ import { useEffect, useRef } from "react";
 import { Icon } from "./panels/icons";
 import { useTx } from "./tx";
 
-export type Act = "talk" | "esc" | "type" | "mute" | "sheet" | "tab" | "pin" | "close" | "full" | "edit" | "help";
+export type Act = "talk" | "esc" | "type" | "mute" | "sheet" | "tab" | "pin" | "close" | "full" | "edit" | "stage" | "help";
 
 /** keys: KeyboardEvent.key values (letters in lower case); show: how the help writes them; what: the help's line. */
 export const SHORTCUTS: { act: Act; keys: string[]; show: string[]; what: string }[] = [
   { act: "talk", keys: [" "], show: ["Space"], what: "Talk: start or stop the microphone" },
-  { act: "esc", keys: ["Escape"], show: ["Esc"], what: "Hush, close the menu, a big panel or the text field" },
+  { act: "esc", keys: ["Escape"], show: ["Esc"], what: "Close the stage and hush; close the menu or the text field" },
+  { act: "stage", keys: ["c"], show: ["C"], what: "Close the stage (back to the home screen)" },
   { act: "type", keys: ["t", "/"], show: ["T", "/"], what: "Write to Aurora" },
   { act: "mute", keys: ["m"], show: ["M"], what: "Listening on or off on all devices" },
   { act: "sheet", keys: ["s", "ContextMenu"], show: ["S", "Menu key"], what: "Open or close the menu" },
   { act: "tab", keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9"], show: ["1-9"], what: "A tab of the menu, while it is open" },
   { act: "pin", keys: ["p"], show: ["P"], what: "Pin or unpin the newest panel" },
-  { act: "close", keys: ["x"], show: ["X"], what: "Close the newest popup or reply panel" },
-  { act: "full", keys: ["f"], show: ["F"], what: "Full screen on or off" },
+  { act: "close", keys: ["x"], show: ["X"], what: "Close the newest notice, else the stage" },
+  { act: "full", keys: ["f"], show: ["F"], what: "Full screen: the stage's picture, else the page" },
   { act: "edit", keys: ["e"], show: ["E"], what: "Edit the home screen (arrows move a widget, + and - resize it)" },
   { act: "help", keys: ["?"], show: ["?"], what: "These shortcuts" },
 ];

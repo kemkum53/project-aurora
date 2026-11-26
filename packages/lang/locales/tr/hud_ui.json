@@ -521,6 +521,15 @@
     "Background theme": "Arka plan teması",
     "Too fine for this screen": "Bu ekran için fazla sık",
     "Temporary": "Geçici",
-    "Next": "Sıradaki"
+    "Next": "Sıradaki",
+    "Close (Esc)": "Kapat (Esc)",
+    "Full screen": "Tam ekran",
+    "Full screen (F)": "Tam ekran (F)",
+    "Open": "Aç",
+    "Close the stage and hush; close the menu or the text field": "Sahneyi kapat ve sustur; menüyü ya da yazı alanını kapat",
+    "Close the stage (back to the home screen)": "Sahneyi kapat (ana ekrana dön)",
+    "Close the newest notice, else the stage": "En yeni bildirimi, yoksa sahneyi kapat",
+    "Full screen: the stage's picture, else the page": "Tam ekran: sahnedeki görüntü, yoksa sayfa",
+    "C": "C"
   }
 }

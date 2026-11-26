@@ -1,0 +1,99 @@
+/* The stage over the home screen (Stage.tsx) and the notices at the top. On the stage the home screen's widgets
+   are simply not there. */
+.home .board-wrap { transition: opacity .45s; }
+.home.on-stage .board-wrap { opacity: 0; pointer-events: none; }
+
+.stg { position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 52px 10px 0; display: grid; gap: 40px;
+  grid-template-columns: minmax(260px, .7fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr); align-items: center;
+  touch-action: none; animation: st-in .35s ease both; }
+@keyframes st-in { from { opacity: 0; transform: translateY(10px); } }
+.stg.nowords, .stg.nopanel { grid-template-columns: minmax(0, 1fr); }
+.stg.nopanel .stwords { justify-self: start; max-width: 1100px; }
+.stclose { all: unset; position: absolute; z-index: 3; top: 0; right: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px 9px 12px; border-radius: 14px; font: 500 15px var(--display); color: var(--text);
+  background: rgba(23, 14, 38, .78); border: 1px solid var(--line-strong); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.stclose:hover, .stclose:focus-visible { background: rgba(var(--c), .22); }
+.stclose .i { width: 18px; height: 18px; }
+.stwords { min-width: 0; max-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; touch-action: pan-y; align-self: center; }
+.stwords::-webkit-scrollbar { display: none; }
+.stwords .words { max-height: none; overflow: visible; padding: 4px 0; }
+.stg:not(.nopanel) .aur, .stg:not(.nopanel) .partial { font-size: clamp(22px, 2.5vw, 38px); }
+.stpanel { min-width: 0; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+.stpanel > .apanel { width: 100%; max-height: 100%; box-sizing: border-box; touch-action: pan-y; }
+.stg.nowords .stpanel > .apanel:not(.has-video) { width: min(920px, 100%); }
+/* a camera alone: as wide as its picture can be at the height there is */
+.stg.nowords .stpanel > .apanel.has-video { width: min(100%, calc((100vh / var(--z) - 330px) * 16 / 9 + 40px)); min-width: min(420px, 100%); }
+
+/* a panel that fills its box (the stage, a tile): the picture takes the room left, whole (contain), never cut */
+.apanel.fillv { display: flex; flex-direction: column; }
+.apanel.fillv > .pb { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.apanel.fillv > .pb::-webkit-scrollbar { display: none; }
+.apanel.fillv.has-video { max-height: 100%; }
+.apanel.fillv.has-video > .pb { overflow: hidden; }
+.apanel.fillv.has-video > .pb > * { flex: none; }
+/* the picture's box keeps 16:9 and gives way when the height runs out (the picture inside is contained) */
+.apanel.fillv .b-image.cam { flex: 0 1 auto; min-height: 0; aspect-ratio: 16 / 9; }
+.apanel.fillv .b-image.cam img { object-fit: contain; }
+.stpanel .b-image:not(.cam) img { max-height: calc(100vh / var(--z) - 300px); }
+
+/* the full screen button over a picture, and the picture alone on the screen */
+.fsbtn { all: unset; position: absolute; z-index: 2; right: 10px; top: 10px; width: 40px; height: 40px; border-radius: 12px; cursor: pointer;
+  display: grid; place-items: center; color: #fff; background: rgba(13, 7, 22, .6); }
+.fsbtn:hover, .fsbtn:focus-visible { background: rgba(13, 7, 22, .85); }
+.fsbtn .i { width: 20px; height: 20px; }
+.b-image:fullscreen { background: #000; border-radius: 0; display: grid; place-items: center; }
+.b-image:fullscreen img { position: static; width: 100%; height: 100%; max-height: none; object-fit: contain; background: #000; }
+.b-image.cam:fullscreen img { position: absolute; }
+
+/* narrow or standing screens: the words on top, the panel under them */
+@media (max-aspect-ratio: 1/1), (max-width: 640px) {
+  .stg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: stretch; gap: 16px; padding: 50px 0 0; }
+  .stg.nowords, .stg.nopanel { grid-template-rows: minmax(0, 1fr); }
+  .stg.nopanel .stwords { align-self: center; }
+  .stwords { max-height: 36vh; }
+  .stg.video .stwords { max-height: 24vh; }
+  .stclose { right: 0; }
+  .stg:not(.nopanel) .aur, .stg:not(.nopanel) .partial { font-size: clamp(20px, 5.4vw, 30px); }
+}
+@media (max-width: 900px) { .stg { padding-left: var(--padx); padding-right: var(--padx); } .stclose { right: var(--padx); } }
+/* a phone held sideways: Close goes bottom left (beside nothing), the words get less room, a camera's notes go */
+@media (max-height: 520px) and (min-width: 560px) {
+  .stg { padding-top: 0; gap: 20px; grid-template-columns: minmax(170px, .5fr) minmax(0, 1.6fr); }
+  .stclose { top: auto; bottom: -58px; left: 10px; right: auto; }
+  .stg.video .apanel .pb > :not(.b-image):not(.b-buttons) { display: none; }
+  .stg.video .apanel > .ph { padding-top: 8px; }
+  .stg.video .apanel > .pb { padding-bottom: 10px; gap: 8px; }
+}
+
+/* a tile showing a camera: only its picture in the small sizes */
+.wtemp.sz-s .apanel.has-video > .pb > :not(.b-image), .wtemp.sz-m .apanel.has-video > .pb > :not(.b-image) { display: none; }
+.wtemp > .apanel.fillv { overflow: hidden; }
+.wtemp { cursor: pointer; }
+.editing .wtemp.pinned { opacity: 1; pointer-events: auto; cursor: default; }
+.w-camera { cursor: pointer; }
+.w-camera .b-image.cam img { object-fit: contain; background: #0b0710; }
+
+/* ---------- notices: popups nobody asked for ---------- */
+.notices { position: absolute !important; z-index: 8 !important; top: 18px; left: 0; right: 0; margin: 0 auto; width: min(460px, calc(100% - 28px));
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.notice { --tone: #B57CFF; position: relative; display: flex; align-items: center; pointer-events: auto; overflow: hidden; border-radius: 18px;
+  background: rgba(29, 18, 48, .92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45); animation: n-drop .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes n-drop { from { opacity: 0; transform: translateY(-24px) scale(.97); } }
+.notice.t-warn, .notice.t-bad { border-color: color-mix(in srgb, var(--tone) 55%, transparent); }
+.nmain { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 8px; }
+.nico { flex: none; width: 64px; height: 40px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  background: rgba(var(--c), .14); color: var(--tone); }
+.nico .i { width: 22px; height: 22px; }
+.nico .b-image.cam { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.nico .b-image .live, .nico .b-image .camname { display: none; }
+.ntxt { min-width: 0; display: flex; flex-direction: column; }
+.ntxt b { font: 500 15px var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ntxt small { color: var(--dim); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx { all: unset; cursor: pointer; flex: none; width: 38px; height: 38px; margin-right: 6px; border-radius: 12px; display: grid; place-items: center; color: var(--dim); }
+.nx:hover { color: var(--text); background: rgba(var(--c), .12); }
+.nx .i { width: 16px; height: 16px; }
+.notice .life { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--tone); opacity: .85; transition: width .3s linear; }
+/* a narrow screen with the stage open: the notices go above the buttons, the Close button stays clear */
+@media (max-width: 900px) { .on-stage .notices { top: auto; bottom: calc(var(--pady) + 72px); } }
+@media (prefers-reduced-motion: reduce) { .stg, .notice { animation: none; } }
