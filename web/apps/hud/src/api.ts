@@ -138,6 +138,8 @@ export type Block =
   | ["qr", { value: string; label: string | null }];
 export type Panel = {
   key: string; id: string; source: string; own: boolean; sender: string; title: string | null; icon: string | null;
-  tone: Tone | null; kind: "keep" | "pop" | "reply"; where: "side" | "reply" | "full"; pinned: boolean;
+  tone: Tone | null; kind: "keep" | "pop" | "reply" | "widget"; where: "side" | "reply" | "full"; pinned: boolean;
   left_s: number | null; pop: number | null; seq: number; at: number; blocks: Block[];
+  // a widget panel (kind "widget"): the blocks it shows per widget size; only these sizes are offered
+  sizes?: Partial<Record<"s" | "m" | "l" | "xl", number[]>> | null;
 };

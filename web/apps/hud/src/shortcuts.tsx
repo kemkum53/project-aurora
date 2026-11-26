@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Icon } from "./panels/icons";
 import { useTx } from "./tx";
 
-export type Act = "talk" | "esc" | "type" | "mute" | "sheet" | "tab" | "pin" | "close" | "full" | "help";
+export type Act = "talk" | "esc" | "type" | "mute" | "sheet" | "tab" | "pin" | "close" | "full" | "edit" | "help";
 
 /** keys: KeyboardEvent.key values (letters in lower case); show: how the help writes them; what: the help's line. */
 export const SHORTCUTS: { act: Act; keys: string[]; show: string[]; what: string }[] = [
@@ -18,6 +18,7 @@ export const SHORTCUTS: { act: Act; keys: string[]; show: string[]; what: string
   { act: "pin", keys: ["p"], show: ["P"], what: "Pin or unpin the newest panel" },
   { act: "close", keys: ["x"], show: ["X"], what: "Close the newest popup or reply panel" },
   { act: "full", keys: ["f"], show: ["F"], what: "Full screen on or off" },
+  { act: "edit", keys: ["e"], show: ["E"], what: "Edit the home screen (arrows move a widget, + and - resize it)" },
   { act: "help", keys: ["?"], show: ["?"], what: "These shortcuts" },
 ];
 

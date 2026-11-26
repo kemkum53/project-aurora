@@ -26,6 +26,7 @@ export default function App() {
   const [tab, setTab] = useState(() => (TABS.some(([id]) => id === first) ? first : "chat"));
   const [open, setOpen] = useState(() => TABS.some(([id]) => id === first));
   const [brand, setBrand] = useState("Aurora");
+  const [editing, setEditing] = useState(false);
   live.view = open ? tab : "home";
 
   useEffect(() => {
@@ -50,8 +51,9 @@ export default function App() {
   return (
     <div className="hud">
       <Home brand={brand} sheetOpen={open} openSheet={(t) => { if (t) setTab(t); setOpen(true); }} closeSheet={() => setOpen(false)}
-        setTab={setTab} />
-      <Sheet open={open} tab={tab} setTab={setTab} onClose={() => setOpen(false)} />
+        setTab={setTab} editing={editing} setEditing={setEditing} />
+      <Sheet open={open} tab={tab} setTab={setTab} onClose={() => setOpen(false)}
+        onEditHome={() => { setOpen(false); setEditing(true); }} />
       <Gate />
       <ScreenRequests />
     </div>

@@ -54,7 +54,8 @@ export type Layout = {
 };
 
 export function layout(panels: Panel[], speaking: boolean): Layout {
-  const all = panels.filter((p) => !hidden.has(p.key));
+  // widget panels only show on the home screen's grid (widgets/)
+  const all = panels.filter((p) => !hidden.has(p.key) && p.kind !== "widget");
   // a hidden panel the hub no longer has is forgotten
   for (const k of [...hidden]) if (!panels.some((p) => p.key === k)) hidden.delete(k);
   const full = all.filter((p) => p.where === "full" && p.kind !== "pop").sort((a, b) => b.seq - a.seq)[0] || null;

@@ -2,11 +2,18 @@
 // The motion is CSS only; the state sets the pace once per change (playbackRate), so speeding up or slowing down
 // never jumps. Each blob has three layers: the blob (state: place, brightness), the sway (thinking: sideways flow),
 // and the light itself (the lava motion; one blob also pulses while speaking).
+// A background theme (the home layout's theme) reshapes the same blobs: bands at the top (aurora), a glow low on
+// the horizon under stars, fog layers (mist), a twilight gradient (dusk), or one faint glow (plain). So every theme
+// still shows the state the same way.
 const BLOBS = ["v1", "v2", "v3", "v4", "v5", "v6"];
+export const THEMES = ["lava", "aurora", "stars", "mist", "dusk", "plain"];
 
-export function Sky() {
+export function Sky({ theme = "lava" }: { theme?: string }) {
+  const th = THEMES.includes(theme) ? theme : "lava";
   return (
-    <div className="sky" aria-hidden="true">
+    <div className={`sky th-${th}`} aria-hidden="true">
+      {th === "dusk" || th === "stars" ? <span className="tint" /> : null}
+      {th === "stars" ? <><span className="stars a" /><span className="stars b" /></> : null}
       {BLOBS.map((c) => (
         <span key={c} className={`blob ${c}`}><span className="sway">{c === "v5" ? <span className="pulse"><i /></span> : <i />}</span></span>
       ))}
@@ -21,7 +28,7 @@ const RATE: Record<string, Record<string, number>> = {
   pulse: { speaking: 1 },
 };
 
-/** Sets the sky's pace for a state (called when the state changes, not per frame). */
+/** Sets the sky's pace for a state (called when the state or the theme changes, not per frame). */
 export function paceSky(state: string): void {
   const sky = document.querySelector(".sky");
   if (!sky || typeof sky.getAnimations !== "function") return;

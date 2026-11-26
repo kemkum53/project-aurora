@@ -1,7 +1,9 @@
 // The home screen: the sky shows the state (listening, thinking, speaking, waiting for an answer, no connection),
-// a big clock when quiet, the words in the middle while talking, and the panels Aurora, plugins and devices show.
+// the widgets on their grid when quiet (widgets/), the words in the middle while talking, and the panels Aurora,
+// plugins and devices show.
 import { useEffect, useRef, useState } from "react";
 
+import { useToast } from "@ui/components";
 import { locale } from "@ui/i18n";
 
 import { api, MY_SAT, type Live as LiveT, type Panel } from "./api";
@@ -16,6 +18,9 @@ import { TABS } from "./Sheet";
 import { ShortcutHelp, toggleFullscreen, useShortcuts } from "./shortcuts";
 import { listening, live, polled, satName, setListening, withMic } from "./store";
 import { L, useTx } from "./tx";
+import { Board } from "./widgets/Board";
+import { EditBar, Gallery } from "./widgets/Edit";
+import { phoneView, placeTemps, reflow, saveLayout, tooFine, useHomeLayout, type HomeLayout } from "./widgets/grid";
 
 type State = "idle" | "listening" | "thinking" | "speaking" | "ask" | "offline";
 const WHO: Record<State, string> = { idle: "I'm waiting", listening: "I'm listening", thinking: "I'm thinking", speaking: "I'm speaking",
@@ -34,10 +39,15 @@ function useNow(ms: number): Date {
   return now;
 }
 
-export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen }: {
+export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing, setEditing }: {
   brand: string; openSheet: (tab?: string) => void; closeSheet: () => void; setTab: (tab: string) => void; sheetOpen: boolean;
+  editing: boolean; setEditing: (on: boolean) => void;
 }) {
   const { t } = useTx();
+  const toast = useToast();
+  const [saved, setHome] = useHomeLayout();
+  const [gallery, setGallery] = useState(false);
+  const dirty = useRef(false);
   const S = live.S, f = live.focus;
   const width = useWidth();
   const now = useNow(1000);
@@ -57,27 +67,51 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen }: {
   const recent = !!(S && last && S.now - last.at < 45);
   const talking = state !== "idle" && state !== "offline" || recent || !!L8.reply;
   const wide = width > 900;
-  // kept panels while talking: only where there is room for them
-  const keepsWhileTalking = wide && (L8.reply ? width >= 1500 : width >= 1100);
-  const showSide = L8.side.length > 0 && (!talking || keepsWhileTalking);
-  const sideMax = wide ? 3 : 2;
-  const side = L8.side.slice(0, sideMax), sideMore = L8.more.length + L8.side.length - side.length;
   const deaf = withMic().length > 0 && !withMic().some(listening);
 
   // a job that just finished slides in at the top
-  const toast = useFinished();
+  const finished = useFinished();
 
-  // the sky's pace follows the state
-  useEffect(() => paceSky(state), [state]);
+  // a grid too fine for this screen (a TV's layout on a phone): its widgets packed in 4 columns; edited as a 4x6
+  const fine = !editing && tooFine(saved.layout.grid);
+  const home = fine ? { ...saved, layout: phoneView(saved.layout) } : saved;
+  // kept panels: tiles for now in the grid's free places, the rest behind a chip
+  const kept = placeTemps(home.layout, [...L8.side, ...L8.more], fine);
+  // the sky's pace follows the state (a new theme starts new animations: paced again)
+  const theme = home.layout.theme;
+  useEffect(() => paceSky(state), [state, theme]);
+
+  // ---------- editing the home screen
+  const change = (L: HomeLayout) => { dirty.current = true; setHome(L); };
+  const startEdit = () => {
+    if (sheetOpen) closeSheet();
+    if (fine) {
+      const { layout: L, dropped } = reflow(phoneView(saved.layout), "4x6");
+      change(L);
+      if (dropped.length) toast(dropped.length === 1 ? t("1 widget did not fit and was removed") : t("{n} widgets did not fit and were removed", { n: dropped.length }), true);
+    }
+    setEditing(true);
+  };
+  const finish = async (everywhere = false) => {
+    setGallery(false);
+    setEditing(false);
+    if (!dirty.current && !everywhere) return;
+    const r = await saveLayout(home.layout, everywhere);
+    if (r.ok && r.layout) { dirty.current = false; setHome(r.layout, true); }
+    if (!r.ok || r.errors?.length) toast((r.errors || []).join("; ") || t("Not saved"), true);
+    else toast(everywhere ? t("Saved for every screen") : t("Home screen saved"));
+  };
 
   // the panels on screen now, newest first (P pins the first, X closes a popup or the reply's panel)
-  const shown = [L8.full, L8.pop, L8.behind, talking ? L8.reply : null, ...(showSide ? side : [])]
+  const shown = [L8.full, L8.pop, L8.behind, talking ? L8.reply : null, ...kept.temps.map((x) => x.p)]
     .filter((p): p is Panel => !!p).sort((a, b) => b.seq - a.seq);
 
   useShortcuts({
     talk: () => talk(mic, setMic),
     esc: () => {
       if (help) return setHelp(false);
+      if (gallery) return setGallery(false);
+      if (editing) { void finish(); return; }
       const el = document.activeElement as HTMLElement | null;
       if (el && el.matches("input, textarea, select")) { el.blur(); return; }
       if (document.querySelector(".modal")) return false;   // a window in the sheet takes its own Esc
@@ -106,6 +140,7 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen }: {
     },
     full: () => toggleFullscreen(),
     help: () => setHelp((h) => !h),
+    edit: () => { if (editing) void finish(); else startEdit(); },
   });
 
   const answer = async (yes: boolean) => {
@@ -120,49 +155,45 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen }: {
 
   const place = f.sat && state !== "idle" ? L(satName(f.sat)) : brand;
   const time = now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
-  const date = now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
   const popLife = (p: Panel) => (p.left_s != null && p.pop ? since(p.left_s) / p.pop : null);
   const queued = L8.queue.length + (wide ? 0 : L8.behind ? 1 : 0);
   const queueFirst = wide ? L8.queue[0] : L8.behind || L8.queue[0];
 
+  const showWords = talking || state === "offline";
+
   return (
-    <div className={`home s-${state}${talking ? " talking" : ""}${deaf && state === "idle" ? " deaf" : ""}${L8.full ? " has-full" : ""}${L8.pop ? " has-pop" : ""}`}>
-      <Sky />
+    <div className={`home s-${state}${talking ? " talking" : ""}${editing ? " editing-home" : ""}${deaf && state === "idle" ? " deaf" : ""}${L8.full ? " has-full" : ""}${L8.pop ? " has-pop" : ""}`}>
+      <Sky theme={theme} />
 
       <header className="corner">
-        <span className="who">{deaf && state === "idle" ? t("Listening off") : t(WHO[state])}</span>
+        <span className="who">{editing ? t("Editing the home screen") : deaf && state === "idle" ? t("Listening off") : t(WHO[state])}</span>
         {talking ? <span className="sclock">{time}</span> : null}
-        <span className="place"><span className="pname">{place}</span>
+        <span className="place">
+          {/* kept panels with no free place on the grid: in the sheet's Panels tab */}
+          {kept.more.length ? <button type="button" className="more-chip gmore" onClick={() => openSheet("panels")}>
+            <Icon name="panels" />{t("+{n} more", { n: kept.more.length })}</button> : null}
+          <span className="pname">{place}</span>
           <button type="button" className="menu" aria-label={t("Menu")} title={t("History, memory, capabilities")} onClick={() => openSheet()}>
             <Icon name="menu" /></button></span>
       </header>
 
-      <div className={`stage${L8.reply && talking ? " with-reply" : ""}${showSide ? " with-side" : ""}`}>
-        {talking ? (
-          <div className="words"><Caption S={S} state={state} confirm={confirm} answer={answer} /></div>
-        ) : (
-          <div className="clock">
-            <div className="t">{time}</div>
-            <div className="d">{date}</div>
-            <Facts S={S} openSheet={openSheet} />
-            {state === "offline" ? <div className="offmsg">{t("I can't reach the hub; trying again. The clock and the last state stay on this screen.")}</div> : null}
-          </div>
-        )}
-        {talking && L8.reply ? <div className="replyp"><PanelView p={L8.reply} /></div> : null}
-        {showSide ? (
-          <div className="side">
-            {side.map((p) => <PanelView key={p.key} p={p} />)}
-            {sideMore > 0 ? <button type="button" className="more-chip" onClick={() => openSheet("panels")}>
-              <Icon name="panels" />{t("+{n} more", { n: sideMore })}</button> : null}
-          </div>
-        ) : null}
+      <div className="area">
+        <Board layout={kept.layout} editing={editing} onChange={change} onEdit={startEdit} openSheet={openSheet}
+          temps={kept.temps} />
+        <div className={`stage${L8.reply && talking ? " with-reply" : ""}${showWords ? "" : " quiet"}`}>
+          {showWords ? <div className="words"><Caption S={S} state={state} confirm={confirm} answer={answer} /></div> : <div />}
+          {talking && L8.reply ? <div className="replyp"><PanelView p={L8.reply} /></div> : null}
+        </div>
       </div>
 
-      <Ask speaking={speaking} mic={mic} setMic={setMic} typing={typing} setTyping={setTyping} />
+      {editing ? null : <Ask speaking={speaking} mic={mic} setMic={setMic} typing={typing} setTyping={setTyping} />}
+      {editing ? <EditBar layout={home.layout} onChange={change} onGallery={() => setGallery(true)} onEverywhere={() => void finish(true)}
+        onDone={() => void finish()} /> : null}
+      {editing && gallery ? <Gallery layout={home.layout} onChange={change} onClose={() => setGallery(false)} /> : null}
 
-      {toast ? <button type="button" className={`jobtoast${toast.bad ? " bad" : ""}`} onClick={() => openSheet("jobs")}>
-        <span className="ok"><Icon name={toast.bad ? "alert" : "check"} /></span>
-        <span className="tt">{toast.text}</span>{toast.note ? <small>· {toast.note}</small> : null}</button> : null}
+      {finished ? <button type="button" className={`jobtoast${finished.bad ? " bad" : ""}`} onClick={() => openSheet("jobs")}>
+        <span className="ok"><Icon name={finished.bad ? "alert" : "check"} /></span>
+        <span className="tt">{finished.text}</span>{finished.note ? <small>· {finished.note}</small> : null}</button> : null}
 
       {L8.pop ? <div className="dim" aria-hidden="true" /> : null}
       <div className="pops">
@@ -250,31 +281,7 @@ function Words({ text, upTo }: { text: string; upTo: number }) {
   );
 }
 
-// ------------------------------------------------------------------------------------------- facts and the toast
-
-function Facts({ S, openSheet }: { S: LiveT | null; openSheet: (tab?: string) => void }) {
-  const { t } = useTx();
-  if (!S) return null;
-  const run = (S.agents || []).filter((a) => a.state === "running").length;
-  const waits = (S.waits || []).length;
-  const next = (S.schedules || []).filter((s) => s.enabled !== false && s.next && s.next > S.now).sort((a, b) => a.next! - b.next!)[0];
-  const media = (S.panels || []).flatMap((p) => p.blocks).find((b) => b[0] === "media" && b[1].playing);
-  const items: [string, string, string][] = [];
-  if (media && media[0] === "media") items.push(["music", t("{x} playing", { x: media[1].title }), "panels"]);
-  if (run) items.push(["jobs", run === 1 ? t("1 job running") : t("{n} jobs running", { n: run }), "jobs"]);
-  if (waits) items.push(["wait", waits === 1 ? t("1 thing waiting for you") : t("{n} things waiting for you", { n: waits }), "jobs"]);
-  if (next) {
-    const d = new Date(next.next! * 1000), today = new Date().toDateString() === d.toDateString();
-    const when = d.toLocaleString(locale(), today ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
-    items.push(["calendar", `${when} · ${next.title}`, "jobs"]);
-  }
-  if (!items.length) return null;
-  return (
-    <div className="facts">
-      {items.map(([ic, text, tab], i) => <button type="button" key={i} onClick={() => openSheet(tab)}><Icon name={ic} className="fi" />{text}</button>)}
-    </div>
-  );
-}
+// ------------------------------------------------------------------------------------------- the toast
 
 type Toast = { text: string; note: string; bad: boolean };
 function useFinished(): Toast | null {

@@ -21,20 +21,6 @@ export function PanelView({ p, className = "", life, onTap }: {
   p: Panel; className?: string; life?: number | null; onTap?: () => void;
 }) {
   const { t } = useTx();
-  const ctx: Ctx = { p, hasButtons: p.blocks.some(([k]) => k === "buttons") };
-  // stats and gauges side by side when they follow each other
-  const rows: ReactNode[] = [];
-  let run: { kind: string; items: ReactNode[] } | null = null;
-  p.blocks.forEach((b, i) => {
-    const el = <BlockView key={i} b={b} ctx={ctx} />;
-    if (b[0] === "stat" || b[0] === "gauge") {
-      if (!run || run.kind !== b[0]) { run = { kind: b[0], items: [] }; rows.push(<div className="b-row" key={"r" + i}>{run.items}</div>); }
-      run.items.push(el);
-      return;
-    }
-    run = null;
-    rows.push(el);
-  });
   return (
     <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)}${p.blocks.some(([k]) => k === "video") ? " has-video" : ""} ${className}`} onClick={onTap}>
       <header className="ph">
@@ -48,10 +34,30 @@ export function PanelView({ p, className = "", life, onTap }: {
             <Icon name="close" /></button>
         </span>
       </header>
-      <div className="pb">{rows}</div>
+      <div className="pb"><Blocks p={p} /></div>
       {life != null ? <span className="life" style={{ width: `${clamp01(life) * 100}%` }} /> : null}
     </section>
   );
+}
+
+/** A panel's blocks (only those at the places in `only`, for a widget's size); stats and gauges that follow each
+ *  other stand side by side. */
+export function Blocks({ p, only }: { p: Panel; only?: number[] }) {
+  const blocks = only ? only.filter((i) => p.blocks[i]).map((i) => p.blocks[i]) : p.blocks;
+  const ctx: Ctx = { p, hasButtons: blocks.some(([k]) => k === "buttons") };
+  const rows: ReactNode[] = [];
+  let run: { kind: string; items: ReactNode[] } | null = null;
+  blocks.forEach((b, i) => {
+    const el = <BlockView key={i} b={b} ctx={ctx} />;
+    if (b[0] === "stat" || b[0] === "gauge") {
+      if (!run || run.kind !== b[0]) { run = { kind: b[0], items: [] }; rows.push(<div className="b-row" key={"r" + i}>{run.items}</div>); }
+      run.items.push(el);
+      return;
+    }
+    run = null;
+    rows.push(el);
+  });
+  return <>{rows}</>;
 }
 
 function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
@@ -155,7 +161,7 @@ function Chart({ v }: { v: Extract<Block, ["chart", unknown]>[1] }) {
 
 /** The camera's latest frame about every 300 ms (one request at a time), while the block is on screen and the
  *  page is visible; 2 s after an error. The placeholder shows until the first frame and after an error. */
-function Video({ camera }: { camera: string }) {
+export function Video({ camera }: { camera: string }) {
   const { t } = useTx();
   const box = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState("");

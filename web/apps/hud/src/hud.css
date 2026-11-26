@@ -1,5 +1,5 @@
 /* The hub's home screen (/aurora), on top of web/ui/theme.css: a dark page with the northern lights at the top
-   (the state shows in the sky), a big clock when quiet, the words while talking, panels (panels/panels.css) and the
+   (the state shows in the sky), the widgets when quiet, the words while talking, panels (panels/panels.css) and the
    sheet with everything else. Classes that theme.css also has (.card, .row, .ico, .more) have their own names here. */
 :root {
   --c: 181, 124, 255;          /* Aurora's purple as numbers, for rgba() */
@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; }
    no blur filter, the softness is in the gradient. Sizes are a share of the screen's width (larger when it stands). */
 .sky { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; --k: 1; --slow: 1; }
 .sky .blob { position: absolute; display: block; aspect-ratio: 1; width: calc(var(--s) * var(--k) * 1%); left: var(--x); top: var(--y);
-  opacity: var(--o); will-change: transform, opacity; transition: transform 2.6s cubic-bezier(.4, 0, .2, 1), opacity 1.4s; }
+  opacity: calc(var(--o) * var(--ko, 1)); will-change: transform, opacity; transition: transform 2.6s cubic-bezier(.4, 0, .2, 1), opacity 1.4s; }
 .sky .sway, .sky .pulse, .sky .blob i { position: absolute; inset: 0; display: block; border-radius: 50%; }
 /* a bell-shaped falloff (many stops) that fades out flat: a linear one shows a ring at the edge */
 .sky .blob i { background: radial-gradient(closest-side, rgba(var(--col), 1.000) 0%, rgba(var(--col), 0.949) 10%, rgba(var(--col), 0.812) 20%, rgba(var(--col), 0.626) 30%, rgba(var(--col), 0.434) 40%, rgba(var(--col), 0.271) 50%, rgba(var(--col), 0.152) 60%, rgba(var(--col), 0.076) 70%, rgba(var(--col), 0.032) 80%, rgba(var(--col), 0.010) 90%, rgba(var(--col), 0) 100%); }
@@ -69,6 +69,68 @@ button { font: inherit; color: inherit; }
 @keyframes pulse { 0%, 100% { transform: none; opacity: .65; } 50% { transform: scale(1.25); opacity: 1; } }
 /* standing screens: bigger blobs */
 @media (max-aspect-ratio: 1/1) { .sky { --k: 1.9; } .sky .v1 { --x: -40%; } .sky .v2 { --x: 30%; } .sky .v4 { --x: 45%; } }
+@media (max-aspect-ratio: 1/1) { .sky.th-aurora, .sky.th-stars, .sky.th-mist { --k: 1.3; } }
+/* ---------- background themes (the home layout's theme): the same blobs, reshaped ----------
+   --ko scales every blob's brightness (the states above still set --o); --slow slows the lava motion. */
+.sky .tint, .sky .stars { position: absolute; inset: 0; display: block; }
+/* aurora: wide bands across the top that wave slowly */
+.sky.th-aurora .blob { aspect-ratio: 3 / 1; }
+.sky.th-aurora .blob i { animation-name: lava-band; }
+.sky.th-aurora .v1 { --col: 123, 48, 192; --s: 130; --x: -30%; --y: -16%; --o: .85; --lx: 0%; --ly: 22%; }
+.sky.th-aurora .v2 { --col: 181, 124, 255; --s: 96; --x: 10%; --y: -9%; --o: .5; --lx: 4%; --ly: 30%; }
+.sky.th-aurora .v3 { --col: 215, 184, 255; --s: 60; --x: 34%; --y: -2%; --o: .2; --lx: 0%; --ly: 40%; }
+.sky.th-aurora .v4 { --col: 143, 180, 255; --s: 84; --x: 30%; --y: -6%; --o: .3; --lx: -6%; --ly: 30%; }
+.sky.th-aurora .v5 { --col: 123, 48, 192; --s: 110; --x: -5%; --y: 86%; --o: .12; --lx: 0%; --ly: -20%; }
+.sky.th-aurora .v6 { --col: 255, 184, 107; --s: 90; --x: 5%; --y: -8%; --o: 0; --lx: 0%; --ly: 20%; }
+@keyframes lava-band { 0% { transform: translate(-5%, -6%) rotate(-2deg) scale(1, .9); } 50% { transform: translate(3%, 4%) rotate(1deg) scale(1.04, 1.15); }
+  100% { transform: translate(7%, -2%) rotate(3deg) scale(1, 1.25); } }
+/* stars: a night sky, faint stars that twinkle, a low aurora glow at the horizon */
+.sky.th-stars { background: #0b0614; }
+.sky.th-stars .tint { background: radial-gradient(130% 55% at 50% 112%, rgba(123, 48, 192, .5), rgba(123, 48, 192, .12) 55%, transparent 75%); }
+.sky.th-stars .stars { -webkit-mask-image: linear-gradient(#000 45%, transparent 92%); mask-image: linear-gradient(#000 45%, transparent 92%);
+  animation: twinkle 7s ease-in-out infinite alternate; will-change: opacity; }
+.sky.th-stars .stars.a { background-size: 233px 271px; background-image: radial-gradient(1.3px 1.3px at 21px 33px, #fff, transparent),
+  radial-gradient(1px 1px at 97px 141px, #eee4ff, transparent), radial-gradient(1.6px 1.6px at 171px 61px, #fff, transparent),
+  radial-gradient(1px 1px at 61px 221px, #d7b8ff, transparent), radial-gradient(1.2px 1.2px at 203px 197px, #fff, transparent); }
+.sky.th-stars .stars.b { background-size: 397px 343px; animation-duration: 11s; animation-delay: -4s; opacity: .7;
+  background-image: radial-gradient(1px 1px at 51px 97px, #fff, transparent), radial-gradient(1.4px 1.4px at 283px 41px, #eee4ff, transparent),
+  radial-gradient(1px 1px at 331px 251px, #fff, transparent), radial-gradient(1.2px 1.2px at 149px 301px, #d7b8ff, transparent),
+  radial-gradient(1px 1px at 223px 163px, #fff, transparent), radial-gradient(1.5px 1.5px at 373px 129px, #fff, transparent); }
+@keyframes twinkle { 0% { opacity: .9; } 50% { opacity: .45; } 100% { opacity: .8; } }
+.sky.th-stars .blob { aspect-ratio: 2.6 / 1; }
+.sky.th-stars .blob i { animation-name: lava-band; }
+.sky.th-stars .v1 { --col: 123, 48, 192; --s: 120; --x: -10%; --y: 74%; --o: .55; --lx: 0%; --ly: -18%; }
+.sky.th-stars .v2 { --col: 143, 180, 255; --s: 80; --x: 20%; --y: 82%; --o: .3; --lx: 0%; --ly: -24%; }
+.sky.th-stars .v3 { --col: 181, 124, 255; --s: 60; --x: 46%; --y: 80%; --o: .2; --lx: 0%; --ly: -30%; }
+.sky.th-stars .v4 { --col: 215, 184, 255; --s: 50; --x: 60%; --y: 86%; --o: .14; --lx: -10%; --ly: -26%; }
+.sky.th-stars .v5 { --col: 123, 48, 192; --s: 90; --x: 0%; --y: 70%; --o: .14; --lx: 10%; --ly: -10%; }
+.sky.th-stars .v6 { --col: 255, 184, 107; --s: 90; --x: 5%; --y: 78%; --o: 0; --lx: 0%; --ly: -10%; }
+/* mist: soft fog layers drifting slowly */
+.sky.th-mist { --slow: 1.6; --ko: .7; background: linear-gradient(180deg, #0f0a17, #1a1228 55%, #281a3b); }
+.sky.th-mist .blob { aspect-ratio: 2.8 / 1; }
+.sky.th-mist .blob i { animation-name: lava-drift; }
+.sky.th-mist .v1 { --col: 215, 184, 255; --s: 150; --x: -30%; --y: 4%; --o: .3; --lx: 0%; --ly: 14%; }
+.sky.th-mist .v2 { --col: 143, 180, 255; --s: 140; --x: -10%; --y: 34%; --o: .26; --lx: 0%; --ly: 6%; }
+.sky.th-mist .v3 { --col: 181, 124, 255; --s: 120; --x: 10%; --y: 22%; --o: .16; --lx: 0%; --ly: 10%; }
+.sky.th-mist .v4 { --col: 123, 48, 192; --s: 160; --x: -20%; --y: 58%; --o: .5; --lx: 0%; --ly: -10%; }
+.sky.th-mist .v5 { --col: 123, 48, 192; --s: 130; --x: 0%; --y: 80%; --o: .3; --lx: 0%; --ly: -16%; }
+.sky.th-mist .v6 { --col: 255, 184, 107; --s: 120; --x: -10%; --y: 30%; --o: 0; --lx: 0%; --ly: 0%; }
+@keyframes lava-drift { 0% { transform: translate(-9%, 0) scale(1, .95); } 50% { transform: translate(2%, -6%) scale(1.06, 1.1); }
+  100% { transform: translate(10%, 3%) scale(.96, 1.04); } }
+/* dusk: a deep twilight, indigo to the brand purple to a hint of rose, slow large blobs */
+.sky.th-dusk { --slow: 1.8; --ko: .6; }
+.sky.th-dusk .tint { background: linear-gradient(180deg, #0e0824 0%, #1d0f3d 38%, #3a1660 72%, #5b2463 92%, #6e2f5e 100%); }
+.sky.th-dusk .v1 { --col: 123, 48, 192; --s: 80; --x: -20%; --y: 40%; }
+.sky.th-dusk .v2 { --col: 230, 120, 170; --s: 64; --x: 50%; --y: 62%; --o: .4; }
+.sky.th-dusk .v3 { --col: 215, 184, 255; --s: 40; --x: 30%; --y: 10%; }
+.sky.th-dusk .v4 { --col: 143, 180, 255; --s: 54; --x: 66%; --y: -10%; }
+.sky.th-dusk .v5 { --col: 181, 124, 255; --s: 70; --x: 4%; --y: 70%; }
+/* plain: nearly solid, one faint slow glow (calm, and light for weak devices) */
+.sky.th-plain { --slow: 2.4; --ko: .35; background: #0D0716; }
+.sky.th-plain .v2, .sky.th-plain .v3, .sky.th-plain .v4 { display: none; }
+.sky.th-plain .v5 { --o: 0; --x: 20%; --y: 60%; }
+.sky.th-plain .v1 { --s: 70; --x: 15%; --y: -40%; }
+.sky.th-plain .v6 { --x: 20%; --y: -30%; }
 /* listening: a little faster (sky.tsx) and brighter, the blobs drift toward the words */
 .s-listening .sky .blob { transform: translate(var(--lx), var(--ly)) scale(1.1); }
 .s-listening .sky .v1 { --o: .95; } .s-listening .sky .v2 { --o: .68; } .s-listening .sky .v3 { --o: .42; }
@@ -83,7 +145,8 @@ button { font: inherit; color: inherit; }
 /* no connection: the colour goes out */
 .home.s-offline { filter: saturate(.15) brightness(.8); }
 /* less motion asked for: nearly still */
-@media (prefers-reduced-motion: reduce) { .sky { --slow: 12; } .sky .blob { transition-duration: 4s; } }
+@media (prefers-reduced-motion: reduce) { .sky { --slow: 12; } .sky .blob { transition-duration: 4s; } .sky .stars { animation: none; } }
+
 
 /* ---------- the corner: the state, the clock while talking, the place and the menu ---------- */
 .corner { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; color: var(--dim); font-size: 15px; min-height: 36px; }
@@ -99,24 +162,21 @@ button { font: inherit; color: inherit; }
 .menu { all: unset; cursor: pointer; color: var(--dim); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none; }
 .menu:hover, .menu:focus-visible { color: var(--text); background: rgba(var(--c), .12); }
 
-/* ---------- the stage: the clock or the words, the reply's panel, the kept panels ---------- */
-.stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
-  gap: 56px; align-items: end; }
+/* ---------- the area: the widgets' grid (widgets/widgets.css), and over it the stage: the words, the reply's
+   panel, the kept panels. It ends above the mic and keyboard buttons. ---------- */
+.area { flex: 1; min-height: 0; position: relative; margin: 4px -10px 74px; }
+.area > .stage { inset: 10px 10px 0; }
+.stage { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  gap: 56px; align-items: end; pointer-events: none; }
+.stage > * { pointer-events: auto; }
+.stage.quiet > :first-child { pointer-events: none; }
 .stage.with-side { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
 .talking .stage { align-items: center; }
 .talking .stage.with-reply { grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr); gap: 48px; }
 .talking .stage.with-reply.with-side { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(280px, 360px); gap: 40px; }
 .stage > * { min-width: 0; max-height: 100%; }
 
-.clock { padding-bottom: 6px; }
-.clock .t { font: 200 min(16vw, 30vh, 220px)/.9 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.clock .d { font: 300 clamp(20px, 2.4vw, 30px) var(--display); color: var(--dim); margin-top: 14px; }
-.with-side .clock .t { font-size: min(12vw, 30vh, 200px); }
-.facts { display: flex; gap: 10px 28px; flex-wrap: wrap; margin-top: 24px; font-size: clamp(15px, 1.4vw, 19px); }
-.facts button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; border-radius: 10px; min-width: 0; }
-.facts button:hover { color: var(--violet); }
 .facts .fi { color: var(--purple); width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.offmsg { margin-top: 22px; color: var(--dim); font-size: clamp(15px, 1.3vw, 18px); max-width: 640px; }
 
 /* the words */
 .words { max-width: 1100px; max-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 8px 0; }
@@ -144,7 +204,7 @@ button { font: inherit; color: inherit; }
 .replyp, .side { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .replyp::-webkit-scrollbar, .side::-webkit-scrollbar { display: none; }
 .replyp { align-self: center; padding: 4px 2px; }
-.side { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 84px; align-self: stretch; }
+.side { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px; align-self: stretch; }
 .side > :first-child { margin-top: auto; }
 .side > .apanel { flex: none; box-shadow: none; }
 .talking .side > :last-child { margin-bottom: auto; }
@@ -501,16 +561,15 @@ details.sg[open] { padding-bottom: 10px; }
 @media (max-width: 900px) {
   :root { --padx: 20px; --pady: 22px; --gap: 12px; }
   .home { overflow: hidden; }
+  .area { margin: 0 calc(-1 * var(--padx)) 70px; }
+  .area > .stage { inset: 10px 0 0; }
+  .board-wrap { padding: 10px var(--padx) 0; }
+  .board-wrap > .side { padding: 18px 0 8px; }
   .stage, .talking .stage, .stage.with-side, .talking .stage.with-reply, .talking .stage.with-reply.with-side {
     display: flex; flex-direction: column; gap: 22px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
-    padding-bottom: 92px; margin: 0 calc(-1 * var(--padx)); padding-left: var(--padx); padding-right: var(--padx); align-items: stretch; }
+    padding-bottom: 12px; padding-left: var(--padx); padding-right: var(--padx); align-items: stretch; }
   .stage::-webkit-scrollbar { display: none; }
   .stage > * { max-height: none; flex: none; }
-  .clock { margin-top: auto; }
-  .stage.with-side .clock { margin-top: 8vh; }
-  .clock .t, .with-side .clock .t { font-size: min(26vw, 26vh); }
-  .clock .d { font-size: 20px; }
-  .facts { flex-direction: column; gap: 14px; }
   .side { padding: 0; overflow: visible; }
   .side > :first-child { margin-top: 0; }
   .talking .stage { justify-content: center; }
@@ -542,13 +601,10 @@ details.sg[open] { padding-bottom: 10px; }
 /* a phone held sideways: little height */
 @media (max-height: 520px) and (min-width: 560px) {
   :root { --pady: 14px; }
+  .area { margin-bottom: 62px; }
   .stage.with-side, .talking .stage.with-reply { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; padding-bottom: 0; margin: 0; padding-left: 0; padding-right: 0; }
-  .stage.with-side .side, .stage.with-reply .replyp { overflow-y: auto; max-height: 100%; padding-bottom: 76px; }
-  .stage.with-side .clock { margin-top: 0; align-self: end; padding-bottom: 70px; }
+  .stage.with-side .side, .stage.with-reply .replyp { overflow-y: auto; max-height: 100%; }
   .talking .stage.with-reply .side { display: none; }
-  .clock .t, .with-side .clock .t { font-size: min(14vw, 34vh); }
-  .facts { flex-direction: row; gap: 8px 20px; margin-top: 12px; font-size: 14px; }
-  .clock .d { margin-top: 6px; font-size: 17px; }
   .aur, .partial { font-size: clamp(20px, 3.4vw, 30px); }
   .sclock { position: static; font-size: 17px; }
   .corner { grid-template-columns: 1fr auto 1fr; }

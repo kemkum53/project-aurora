@@ -8,6 +8,7 @@ import { installTips } from "@ui/tips.js";
 
 import "./hud.css";
 import "./panels/panels.css";
+import "./widgets/widgets.css";
 import App from "./App";
 import { startScale } from "./scale";
 import { startPolling } from "./store";

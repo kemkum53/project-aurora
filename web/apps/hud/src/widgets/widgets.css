@@ -1,0 +1,198 @@
+/* The home screen's grid and its widgets (widgets/), on the panels' look (panels/panels.css). Board.tsx sets the
+   cell size in pixels (--cw, --ch) so cells keep a pleasant shape; each tile is a size container, so what is in a
+   widget scales with it (cqw, cqh). */
+.board-wrap { position: absolute; inset: 0; box-sizing: border-box; padding: 10px 10px 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; touch-action: pan-y;
+  transition: opacity .6s, filter .6s; }
+.board-wrap::-webkit-scrollbar { display: none; }
+.board { --g: 14px; position: relative; display: grid; gap: var(--g); margin: 0 auto;
+  grid-template-columns: repeat(var(--cols), var(--cw, 1fr)); grid-template-rows: repeat(var(--rows), var(--ch, 1fr)); }
+.board.g4 { --g: 10px; }
+.board.g12 { --g: 16px; }
+.wtile { position: relative; min-width: 0; min-height: 0; container-type: size; outline: none; border-radius: 24px; }
+.wtile > .wiggle { position: absolute; inset: 0; }
+.wtile .wcard { position: absolute; inset: 0; }
+.board .wtile { transition: transform .18s; }
+.board .wtile.held { z-index: 3; transition: none; opacity: .88; }
+
+/* ---------- the card ---------- */
+.wcard { display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 48px rgba(0, 0, 0, .35); animation: none; cursor: default; }
+.wcard.apanel { border-radius: 24px; }
+.wcard[class*="w-"]:not(.bare):not(.gone):not(.w-camera) { cursor: pointer; }
+.wh { display: flex; align-items: center; gap: 8px; padding: 12px 16px 2px; font-size: 12.5px; color: var(--dim); min-width: 0; flex: none; }
+.wh .by { display: flex; align-items: center; gap: 6px; color: var(--violet); font-weight: 600; flex: none; }
+.wh .by::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--aurora); }
+.wh .src { color: var(--faint); flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wh .i { color: #B57CFF; width: 16px; height: 16px; }
+.wh b { color: var(--text); font: 500 14.5px var(--display); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb { flex: 1; min-height: 0; padding: 8px 16px 14px; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.wcard.sz-s .wh { padding: 10px 12px 0; }
+.wcard.sz-s .wh .by { font-size: 0; gap: 0; }
+.wcard.sz-s .wb { padding: 6px 12px 10px; }
+.wempty { color: var(--faint); font-size: 14px; margin: auto 0; }
+/* a big number or line (the small sizes) */
+.wbig { display: flex; flex-direction: column; gap: 2px; margin-top: auto; min-width: 0; }
+.wbig > b { font: 300 clamp(26px, min(21cqh, 19cqw), 64px) / 1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+.wbig > b small { font-size: .45em; color: var(--dim); }
+.wbig > .i { width: 30px; height: 30px; color: var(--purple); }
+.wbig > span { font-size: 14.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.wbig > small { color: var(--dim); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbig .dots { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.wbig .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.wbig .dots i.on { background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, .6); }
+/* the next item (today at s): a label, the line, how many more */
+.wnext { display: flex; flex-direction: column; gap: 4px; margin-top: auto; min-width: 0; }
+.wnext .lbl { color: var(--violet); font-size: 12.5px; font-weight: 600; }
+.wnext > span { font-size: 15px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.wnext > small:last-child:not(.lbl) { color: var(--dim); font-size: 12.5px; }
+/* rows (today, jobs, devices) */
+.wrows { display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.wrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; font-size: 14.5px;
+  border-bottom: 1px solid rgba(215, 184, 255, .07); min-width: 0; }
+.wrow:last-child { border-bottom: 0; }
+.wrow > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrow small { color: var(--dim); font-size: 12.5px; grid-column: 2 / 4; margin-top: -4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt { font: 600 13.5px var(--display); color: var(--violet); min-width: 44px; font-variant-numeric: tabular-nums; }
+.wt .i { width: 16px; height: 16px; color: var(--warn); }
+.wrow.wait > span:nth-child(2) { color: var(--warn); }
+.wrow .wdot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
+.wrow.wjob.js-running .wdot { background: var(--violet); box-shadow: 0 0 10px var(--violet); animation: blink 1.4s ease-in-out infinite; }
+.wrow.wjob.js-done .wdot { background: var(--ok); }
+.wrow.wjob.js-error .wdot, .wrow.wjob.js-timeout .wdot { background: var(--bad); }
+.wrow.wdev.on .wdot { background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, .5); }
+.wrow.wdev:not(.on) { color: var(--faint); }
+.wmic { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--violet);
+  background: rgba(var(--c), .12); }
+.wmic.muted { color: #ff9a9a; background: rgba(248, 113, 113, .12); }
+.wmic .i { width: 16px; height: 16px; }
+.wsteps { margin-top: 6px; }
+/* chat: the last exchange */
+.wchat { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.wchat p { margin: 0; overflow-wrap: anywhere; }
+.wchat .you { color: var(--dim); font-size: 14px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wchat .aur { font: 300 17px/1.35 var(--display); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; }
+.wchat.short .aur { -webkit-line-clamp: 2; }
+/* the clock: no card, large type on the sky */
+.w-clock { justify-content: flex-end; padding: 0 4px 4px; box-shadow: none; overflow: visible; }
+.w-clock .t { font: 200 min(48cqh, 30cqw) / .9 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w-clock .d { font: 300 clamp(14px, min(9cqh, 6cqw), 30px) var(--display); color: var(--dim); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-clock.sz-s .t { font-size: min(34cqh, 27cqw); }
+.w-clock.sz-s .d { font-size: clamp(12px, 11cqh, 22px); }
+.w-clock.sz-m .t { font-size: min(56cqh, 18cqw); }
+.w-clock.sz-l .t { font-size: min(36cqh, 30cqw); }
+.w-clock.sz-xl .t { font-size: min(40cqh, 22cqw); }
+.w-clock .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: min(5cqh, 22px); font-size: clamp(13px, min(4cqh, 2.6cqw), 19px); }
+.w-clock .facts button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; }
+.w-clock .facts button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-clock .facts button:hover { color: var(--violet); }
+/* the camera: its picture fills the tile */
+.w-camera { padding: 0; }
+.w-camera .b-image.cam { position: absolute; inset: 0; border-radius: 0; aspect-ratio: auto; height: 100%; }
+.w-camera .b-image.cam img { width: 100%; height: 100%; object-fit: cover; }
+/* a plugin's widget: its blocks, a little tighter */
+.w-panel .wb { gap: 8px; }
+.w-panel .b-chart { height: auto; flex: 1; min-height: 40px; }
+.w-panel.sz-s .b-stat b { font-size: min(22cqh, 30px); }
+.w-panel.sz-s .b-stat { padding: 8px 10px; }
+.w-panel .b-tiles { gap: 6px; }
+/* a kept panel shown for now in a free place (not saved, not moved); dimmed while editing */
+.wtemp > .apanel { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; animation: none; }
+.wtemp > .apanel::-webkit-scrollbar { display: none; }
+.wtemp.sz-s > .apanel .ph .pbtn:not(.x) { display: none; }
+.wtemp.sz-s > .apanel .pb { padding: 6px 12px 12px; gap: 8px; }
+.editing .wtemp { opacity: .45; pointer-events: none; touch-action: auto; cursor: default; }
+.tempmark { position: absolute; z-index: 4; left: 12px; bottom: 10px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
+  color: var(--text); background: rgba(46, 29, 74, .95); border: 1px dashed rgba(215, 184, 255, .5); }
+.corner .gmore { padding: 6px 12px; font-size: 13px; }
+/* a placed plugin widget whose panel is gone (shown only while editing) */
+.wcard.gone { display: grid; place-items: center; border-radius: 24px; border: 1.5px dashed rgba(215, 184, 255, .25); color: var(--faint);
+  font-size: 13px; background: rgba(13, 7, 22, .35); box-shadow: none; }
+.board-wrap:not(.editing) .wtile:has(> .wiggle > .gone) { visibility: hidden; }
+
+/* ---------- editing ---------- */
+.cell { border-radius: 16px; border: 1px dashed rgba(215, 184, 255, .14); pointer-events: none; }
+.editing .wtile { touch-action: none; cursor: grab; }
+.editing .wtile.held { cursor: grabbing; }
+.editing .wtile:focus-visible { box-shadow: 0 0 0 2px rgba(var(--c), .8); }
+.editing .wiggle { animation: wiggle .32s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.09s); }
+.editing .wtile.held .wiggle { animation: none; }
+@keyframes wiggle { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+/* the clock has no card: while editing (and in the gallery) a faint one shows its cells */
+.editing .wcard.bare, .gprev .wcard.bare { background: rgba(23, 14, 38, .35); border-radius: 24px; box-shadow: inset 0 0 0 1px rgba(215, 184, 255, .14); padding: 0 16px 14px; }
+.wcover { position: absolute; inset: 0; z-index: 2; border-radius: 24px; }
+.wact { all: unset; position: absolute; z-index: 4; cursor: pointer; display: grid; place-items: center; box-sizing: border-box;
+  background: rgba(46, 29, 74, .96); border: 1px solid var(--line-strong); color: var(--text); box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+.wact:hover, .wact:focus-visible { background: rgba(84, 52, 132, .98); }
+.wrm { top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%; }
+.wrm .i { width: 16px; height: 16px; }
+.wsz { bottom: -9px; left: -9px; height: 30px; min-width: 38px; padding: 0 9px; border-radius: 15px; font: 600 12px var(--display); letter-spacing: .04em; }
+.whandle { position: absolute; z-index: 4; right: -4px; bottom: -4px; width: 34px; height: 34px; display: grid; place-items: center; cursor: nwse-resize;
+  color: var(--violet); border-radius: 12px; background: rgba(46, 29, 74, .9); border: 1px solid var(--line-strong); touch-action: none; }
+.whandle .i { width: 16px; height: 16px; transform: rotate(90deg); }
+.board-wrap .espace { height: 96px; }
+.ghost { border-radius: 24px; border: 2px dashed rgba(215, 184, 255, .7); background: rgba(var(--c), .12); pointer-events: none; z-index: 1; }
+.ghost.bad { border-color: rgba(248, 113, 113, .9); background: rgba(248, 113, 113, .12); }
+@media (prefers-reduced-motion: reduce) { .editing .wiggle { animation: none; } .board .wtile { transition: none; } }
+
+/* the edit bar, bottom middle (over the mic and the keyboard) */
+.editbar { position: absolute !important; z-index: 9 !important; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: var(--pady);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); box-sizing: border-box;
+  padding: 8px; border-radius: 22px; background: rgba(23, 14, 38, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-strong); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); animation: slide .3s ease both; }
+.eb { all: unset; cursor: pointer; display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-radius: 14px; font-size: 14.5px; color: var(--dim); white-space: nowrap; }
+.eb:hover, .eb:focus-visible { color: var(--text); background: rgba(var(--c), .12); }
+.eb.add { color: var(--text); background: rgba(var(--c), .16); }
+.eb.done { background: var(--aurora); color: #1a0b2e; font-weight: 600; }
+.eb .i { width: 17px; height: 17px; }
+.seg { display: flex; align-items: center; gap: 2px; padding: 3px 3px 3px 9px; border-radius: 14px; background: rgba(13, 7, 22, .5); color: var(--faint); }
+.seg .i { width: 16px; height: 16px; margin-right: 4px; }
+.seg button { all: unset; cursor: pointer; padding: 7px 10px; border-radius: 11px; font: 500 13.5px var(--display); color: var(--dim); }
+.seg button.on { background: rgba(var(--c), .25); color: var(--text); }
+.seg button:disabled { opacity: .35; cursor: default; }
+.seg button:focus-visible, .swatch:focus-visible { outline: 2px solid rgba(var(--c), .8); outline-offset: 1px; }
+.swatches { display: flex; gap: 6px; padding: 0 4px; }
+.swatch { all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; flex: none; }
+.swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px rgba(var(--c), .5); }
+.swatch.th-lava { background: radial-gradient(circle at 30% 35%, #B57CFF, transparent 55%), radial-gradient(circle at 70% 70%, #7B30C0, transparent 60%), #120a1e; }
+.swatch.th-aurora { background: linear-gradient(170deg, #7B30C0 0 22%, #8FB4FF 38%, transparent 60%), #0D0716; }
+.swatch.th-stars { background: radial-gradient(1.5px 1.5px at 30% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 65% 22%, #fff, transparent),
+  radial-gradient(1px 1px at 50% 50%, #fff, transparent), radial-gradient(90% 50% at 50% 110%, #7B30C0, transparent), #0b0614; }
+.swatch.th-mist { background: linear-gradient(180deg, rgba(215, 184, 255, .35), rgba(143, 180, 255, .2) 50%, rgba(123, 48, 192, .5)), #1a1228; }
+.swatch.th-dusk { background: linear-gradient(180deg, #0e0824, #3a1660 60%, #6e2f5e); }
+.swatch.th-plain { background: #0D0716; border-color: rgba(215, 184, 255, .2); }
+.swatch.th-plain.on { border-color: var(--text); }
+
+/* the gallery */
+.gallery-wrap { position: absolute !important; inset: 0; z-index: 10 !important; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(8, 4, 14, .5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: slide .25s ease both; }
+.gallery { --pc: 70px; width: min(1180px, 100%); max-height: 82%; box-sizing: border-box; display: flex; flex-direction: column;
+  border-radius: 28px 28px 0 0; background: rgba(23, 14, 38, .96); border: 1px solid var(--line); border-bottom: 0;
+  padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
+.gallery > header { display: flex; align-items: center; gap: 14px; padding: 0 0 12px; flex: none; flex-wrap: wrap; }
+.gallery > header b { font: 500 19px var(--display); }
+.gallery > header small { color: var(--dim); font-size: 13.5px; flex: 1; min-width: 160px; }
+.gitems { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--pc) * 6 + 34px)), 1fr)); }
+.gitems::-webkit-scrollbar { display: none; }
+.gitem { border-radius: 20px; border: 1px solid var(--line); background: rgba(13, 7, 22, .45); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.gtop { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.gtop b { font: 500 15.5px var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gtop small { color: var(--faint); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the preview: the widget drawn at about a real cell's size, shown at 60%; its box is as tall as its largest size */
+.gprev { position: relative; width: 100%; height: calc(var(--mh) * var(--pc)); pointer-events: none; overflow: hidden; }
+.gprev .wtile { position: absolute; left: 0; top: 0; width: calc(var(--w) * var(--pc) / .6); height: calc(var(--h) * var(--pc) / .6);
+  transform: scale(.6); transform-origin: 0 0; }
+.gsizes { display: flex; gap: 6px; flex-wrap: wrap; }
+.gsizes button { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border-radius: 12px;
+  background: rgba(var(--c), .1); border: 1px solid transparent; }
+.gsizes button.on, .gsizes button:hover, .gsizes button:focus-visible { background: rgba(var(--c), .22); border-color: rgba(var(--c), .45); }
+.gsizes b { font: 600 13px var(--display); }
+.gsizes small { color: var(--dim); font-size: 12px; }
+
+/* ---------- talking: the words in the middle, the widgets dim behind them ---------- */
+.talking .board-wrap:not(.editing) { opacity: .16; filter: blur(4px); pointer-events: none; }
+@media (max-width: 900px) {
+  .gallery { --pc: 52px; padding: 12px 12px max(16px, env(safe-area-inset-bottom)); max-height: 88%; }
+  .editbar { bottom: 12px; gap: 6px; padding: 6px; }
+  .eb { padding: 9px 11px; font-size: 14px; }
+  .swatch { width: 26px; height: 26px; }
+}
