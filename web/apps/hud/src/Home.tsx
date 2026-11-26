@@ -62,7 +62,7 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   const L8 = layout(S?.panels || [], phase === "speaking");
   const deaf = withMic().length > 0 && !withMic().some(listening);
 
-  // ---------- the stage: open while a talk goes on and 20 s after it, and while it shows a panel
+  // ---------- the stage: open while a talk goes on and 10 s after it, and while it shows a panel
   const active = state === "listening" || state === "thinking" || state === "speaking" || state === "ask" || speaking;
   const ended = useRef(0);
   if (active) ended.current = hubNow;
@@ -103,7 +103,7 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
     changed();
   };
   const pinToHome = (p: Panel) => { void pinPanel(p.key, true); closeStage(p.key); };
-  // back home by itself 20 s after the talk, when only a reply panel without a camera is left
+  // back home by itself 10 s after the talk, when only a reply panel without a camera is left
   useEffect(() => {
     if (stageOpen && !words && !speaking && main && main.kind === "reply" && !hasVideo(main)) closeStage();
   });
@@ -241,8 +241,9 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   );
 }
 
-// the stage stays this long after a talk (its words); a panel keeps it open until it is closed
-const AFTER_S = 20;
+// the stage stays this long after a talk (its words); a panel keeps it open until it is closed. 20 s was too long:
+// the words had been read while they were spoken (2026-11-26)
+const AFTER_S = 10;
 const urgent = (p: Panel) => p.tone === "warn" || p.tone === "bad";
 
 // ------------------------------------------------------------------------------------------- the words
@@ -297,7 +298,13 @@ function Caption({ S, state, confirm, answer, since }: {
       </>
     );
   }
-  // just spoken (or a reply without speech): the last turn, all lit
+  // just spoken (or a reply without speech): the last turn, all lit. An announcement spoken after it (a job's
+  // result) is not a turn: it stays instead, it went the moment its speech ended (2026-11-26).
+  const sp = S?.speech;
+  const head = (x: string) => x.replace(/[^\p{L}\p{N}]+/gu, "").slice(0, 30).toLowerCase();
+  const told = sp && sp.at > since && S && S.now - sp.at < 45 && (!last || (sp.at > last.at && !head(fullReply(last.assistant)).startsWith(head(sp.text).slice(0, 15))))
+    ? sp.text : "";
+  if (told) return <Words text={told} upTo={1} />;
   const reply = last && S && S.now - last.at < 45 ? fullReply(last.assistant) : "";
   return (
     <>

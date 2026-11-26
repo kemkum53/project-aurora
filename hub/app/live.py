@@ -96,6 +96,15 @@ class Live:
         with self.lock:
             self.phases[sat] = {"phase": phase, "at": now, "until": now + duration if duration else None}
 
+    def busy(self):
+        """Some device is in a talk now: listening to the user, thinking or speaking (a phase left without its
+        end counts for 30 s at most)."""
+        now = time.time()
+        with self.lock:
+            return any(p["phase"] in ("listening", "thinking", "speaking")
+                       and (p["until"] > now if p.get("until") else now - p["at"] < 30)
+                       for p in self.phases.values())
+
     def said(self, sat, text):
         with self.lock:
             self.heard[sat] = {"text": text, "at": time.time()}

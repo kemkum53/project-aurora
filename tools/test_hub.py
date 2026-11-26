@@ -188,10 +188,21 @@ def main():
     check("result held while the user talks", (len(brain.said) - said_before, h.untold["text"]), (0, "Acme could not be uploaded."))
     check("the next reply takes it once", (h.take_untold(), h.take_untold()), ("Acme could not be uploaded.", None))
     h.TALKING_S = 0.5
+    h.live.phases.clear()               # the turns above left their devices thinking
     h.last_user_at = time.time()
     h.announce("Message sent.", task=True)
     time.sleep(2.5)
     check("spoken after a quiet moment", brain.said[-1:], ["Message sent."])
+    # 2026-11-26: a script's result was spoken while the user was saying the next thing, 20 s after the request
+    h.last_user_at = 0.0
+    h.live.phase("satellite", "listening")
+    h.announce("Tokens renewed.", task=True)
+    time.sleep(2)
+    check("held while a device listens", (brain.said[-1:], (h.untold or {}).get("text")),
+          (["Message sent."], "Tokens renewed."))
+    h.live.phase("satellite", "idle")
+    time.sleep(2)
+    check("spoken once it stops", brain.said[-1:], ["Tokens renewed."])
 
     # A request that found the PC off runs again once the PC is up; a newer one replaces it (2026-11-15).
     hk = hub.Hub(lambda: brain)

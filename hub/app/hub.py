@@ -956,6 +956,17 @@ class Hub:
 
     TALKING_S = 12
 
+    def talking(self):
+        """The user is in a talk: asked something in the last TALKING_S, or a device is listening, thinking or
+        speaking now. The time alone let a script's result be spoken while the user was saying the next thing
+        (2026-11-26)."""
+        if time.time() - self.last_user_at < self.TALKING_S:
+            return True
+        try:
+            return self.live.busy()
+        except AttributeError:
+            return False
+
     def take_untold(self):
         """A task result the user has not heard; the next LLM turn says it (once)."""
         u, self.untold = self.untold, None
@@ -967,7 +978,7 @@ class Hub:
             time.sleep(1.5)
             if self.untold is not item:
                 return                                    # told in a reply
-            if time.time() - self.last_user_at > self.TALKING_S:
+            if not self.talking():
                 break
         if self.untold is item:
             self.untold = None
@@ -1037,7 +1048,7 @@ class Hub:
         that comes while the user is talking is not spoken over the talk: the next reply carries
         it, or it is spoken after TALKING_S of quiet (2026-11-13: a project result played in the
         middle of sending a WhatsApp message, minutes after the user had seen it on screen)."""
-        if task and time.time() - self.last_user_at < self.TALKING_S:
+        if task and self.talking():
             item = {"text": text, "sid": sid, "show": show, "at": time.time()}
             self.untold = item
             log.info("task result held while the user talks: %s", text[:100])
