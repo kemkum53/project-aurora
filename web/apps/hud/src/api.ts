@@ -75,6 +75,14 @@ export async function cameraFrame(camera: string, signal?: AbortSignal): Promise
   return r.blob();
 }
 
+/** A panel's big picture by the address the hub gave it (panels.py snapshot). */
+export async function hubPicture(path: string, signal?: AbortSignal): Promise<Blob> {
+  const r = await fetch(path, { signal, headers: { "Authorization": "Bearer " + auth.token } });
+  refused(r);
+  if (!r.ok) throw new Error("picture " + r.status);
+  return r.blob();
+}
+
 /** "Windows · Edge": the name a new screen asks to be added with (screens.py). */
 export function screenName(): string {
   const os = /iPhone/.test(UA) ? "iPhone" : /iPad/.test(UA) ? "iPad" : /Android/.test(UA) ? "Android"

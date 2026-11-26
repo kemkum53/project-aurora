@@ -8,20 +8,25 @@ Lifetime: "keep" stays until it is removed, "pop" (5-120 s) comes as a popup and
 reply's panel (it goes 60 s after the talk). A timer counts here, not in the page, and says when it is done.
 """
 
+import base64
 import logging
 import re
 import threading
 import time
+import urllib.parse
+import zlib
 
 log = logging.getLogger("panels")
 
 LIMITS = {"title": 40, "text": 280, "item": 120, "items": 30, "values": 60, "buttons": 3, "label": 24, "blocks": 6,
           "rows": 8, "cols": 4, "tiles": 8, "toggles": 6, "steps": 6, "image": 2_800_000, "side": 3}
+CLOSED_S = 600            # a panel the user closed stays closed this long to its sender's updates
+IMAGE_INLINE = 24_000     # a picture larger than this (its data address) is fetched on its own, not in the snapshot
 BIG = ("image", "video", "chart", "timer", "media", "qr", "table")
 TONES = ("ok", "warn", "bad", "info")
 ICONS = ("music", "package", "bolt", "home", "light", "thermo", "door", "camera", "calendar", "mail", "chat", "pc",
          "phone", "check", "alert", "info", "sun", "cloud", "rain", "snow", "wind", "drop", "battery", "wifi", "lock",
-         "timer", "cart", "car", "person", "star", "fan", "plug")
+         "timer", "cart", "car", "person", "star", "fan", "plug", "globe")
 WHERE = ("reply", "side", "full")
 REPLY_S = 60            # the reply's panel, after the talk
 ID = re.compile(r"^[\w.-]{1,40}$")
@@ -336,6 +341,7 @@ class Board:
         self.actions = {}           # source -> fn(panel id, button or toggle id, label): a test's or a special sender's
         self.route = None           # fn(source, panel id, button id, label): to a hub plugin or an ADP device
         self.seq = 0
+        self.closed = {}            # key -> when the user closed it: its sender's updates do not bring it back
 
     @staticmethod
     def key(source, pid):
@@ -350,6 +356,11 @@ class Board:
         k = self.key(source, p["id"])
         with self.lock:
             old = self.panels.get(k)
+            # Closed by the user: a sender that updates every few seconds (a browser's live view, a fast task's
+            # progress) brought it straight back. Back only once the sender took it away itself, or after a while.
+            if old is None and now - self.closed.get(k, -CLOSED_S) < CLOSED_S:
+                return {"ok": False, "key": k, "closed": True, "errors": ["closed by the user"]}
+            self.closed.pop(k, None)
             self.seq += 1
             p.update(key=k, source=source, own=source == "aurora", sender=_s(name, 40), at=old["at"] if old else now,
                      seq=self.seq, pinned=bool(old and old.get("pinned")), talk_end=None)
@@ -373,12 +384,17 @@ class Board:
                  f"; errors: {errors}" if errors else "")
         return {"ok": True, "key": k, "errors": errors}
 
-    def hide(self, key):
+    def hide(self, key, by_user=False):
         with self.lock:
+            if by_user:
+                self.closed[key] = time.time()
             return self.panels.pop(key, None) is not None
 
     def hide_from(self, source, pid):
-        return self.hide(self.key(source, pid))
+        k = self.key(source, pid)
+        with self.lock:
+            self.closed.pop(k, None)        # its sender is done with it: its next one shows again
+        return self.hide(k)
 
     def pin(self, key, on=True):
         with self.lock:
@@ -461,10 +477,28 @@ class Board:
                     if kind == "timer":
                         b = {**b, "left": round(max(0, b["ends"] - now) if b["running"] else b["left"])}
                         b.pop("ends", None)
+                    elif kind == "image" and len(b["src"]) > IMAGE_INLINE:
+                        # a big picture by its address: every page asks this snapshot four times a second, and a
+                        # browser's live view changing every few seconds made it megabytes a second (2026-11-26)
+                        b = {**b, "src": f"/api/hub/panel_image?key={urllib.parse.quote(p['key'])}"
+                                         f"&v={zlib.crc32(b['src'].encode()):x}"}
                     q["blocks"].append([kind, b])
                 q["left_s"] = round(p["until"] - now, 1) if p["until"] else None
                 out.append(q)
         return out
+
+    def image(self, key):
+        """A panel's picture as (bytes, mime type), or None (the snapshot gives big ones by address)."""
+        with self.lock:
+            p = self.panels.get(key)
+            src = next((b["src"] for kind, b in (p["blocks"] if p else []) if kind == "image"), "")
+        m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,", src)
+        if not m:
+            return None
+        try:
+            return base64.b64decode(src[m.end():]), m.group(1)
+        except ValueError:
+            return None
 
     def note(self):
         """For the model: what is on the screen now (one line each)."""

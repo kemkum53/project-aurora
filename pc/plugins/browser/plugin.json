@@ -24,7 +24,14 @@
   },
   "settings": {
     "type": "object",
-    "properties": {}
+    "properties": {
+      "live_view": {
+        "type": "boolean",
+        "title": "Show its work in the browser on Aurora's screen",
+        "description": "A picture of the tab it works in, renewed every few seconds while it works",
+        "default": true
+      }
+    }
   },
   "icon": "globe",
   "features": [

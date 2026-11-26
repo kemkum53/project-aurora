@@ -522,6 +522,14 @@ def serve(port):
                     self._send(200, r["jpeg"], "image/jpeg", {"Cache-Control": "no-store"})
                 else:
                     self._json({"error": r.get("error")}, r.get("code", 503))
+            elif method == "GET" and path == "/api/hub/panel_image":
+                # a panel's big picture (the snapshot gives its address, with a version that changes with it)
+                import panels
+                img = panels.BOARD.image(str(self.query.get("key") or "")) if panels.BOARD else None
+                if img:
+                    self._send(200, img[0], img[1], {"Cache-Control": "private, max-age=3600"})
+                else:
+                    self._json({"error": "no such picture"}, 404)
             elif method == "GET" and path == "/api/hub/live":
                 self._json(h.live_state())
             elif method == "GET" and path == "/api/hub/journal":
@@ -809,7 +817,7 @@ def serve(port):
                             reply, _ = h.ask(r["say"], sat or "ui", False)
                             r = {"ok": True, "reply": reply}
                     elif op == "hide":
-                        r = {"ok": h.board.hide(key)}
+                        r = {"ok": h.board.hide(key, by_user=True)}
                     elif op == "pin":
                         r = {"ok": h.board.pin(key, body.get("on") is not False)}
                     elif op == "touch":

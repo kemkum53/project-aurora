@@ -182,5 +182,34 @@ check("everywhere: one layout for all", (L.get("s1")["theme"], list(_json.load(o
 check("a camera's picture goes big by default", panels.check({"id": "c", "keep": True, "blocks": [{"video": "Kamera 1"}]})[0]["where"], "full")
 check("unless it is a popup", panels.check({"id": "c", "pop": 20, "blocks": [{"video": "kapi"}]})[0]["where"], None)
 
+# a big picture goes by its address, not in the snapshot every page asks four times a second (2026-11-26)
+import base64  # noqa: E402
+big = "data:image/jpeg;base64," + base64.b64encode(bytes([0xFF, 0xD8]) + bytes(40_000)).decode()
+pb = panels.Board()
+pb.show({"id": "view", "keep": True, "blocks": [{"image": big}]})
+src = pb.snapshot()[0]["blocks"][0][1]["src"]
+check("a big picture by address", src.startswith("/api/hub/panel_image?key=aurora%3Aview&v="), True)
+check("its bytes from the board", pb.image("aurora:view")[1], "image/jpeg")
+pb.show({"id": "view", "keep": True, "blocks": [{"image": big[:-8] + "BBBBBBBB"}]})
+check("a new picture, a new address", pb.snapshot()[0]["blocks"][0][1]["src"] != src, True)
+small = "data:image/png;base64," + base64.b64encode(bytes(100)).decode()
+pb.show({"id": "s", "keep": True, "blocks": [{"image": small}]})
+check("a small one stays in it", pb.snapshot()[-1]["blocks"][0][1]["src"], small)
+check("no picture: none", pb.image("aurora:nope"), None)
+
+# closed by the user: an update does not bring it back until its sender takes it away itself (2026-11-26)
+pc = panels.Board()
+pc.show({"id": "agents.view", "keep": True, "blocks": [{"text": "1"}]}, source="pc", name="PC")
+pc.hide("pc:agents.view", by_user=True)
+check("closed: an update does not bring it back",
+      pc.show({"id": "agents.view", "keep": True, "blocks": [{"text": "2"}]}, source="pc")["ok"], False)
+check("another panel still shows", pc.show({"id": "other", "keep": True, "blocks": [{"text": "x"}]}, source="pc")["ok"], True)
+pc.hide_from("pc", "agents.view")
+check("its sender took it away: the next one shows",
+      pc.show({"id": "agents.view", "keep": True, "blocks": [{"text": "3"}]}, source="pc")["ok"], True)
+pc.hide("pc:agents.view")
+check("taken away by the sender: shows again", pc.show({"id": "agents.view", "keep": True, "blocks": [{"text": "4"}]},
+                                                       source="pc")["ok"], True)
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)

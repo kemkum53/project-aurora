@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 
-import { cameraFrame, type Block, type Panel, type Tone } from "../api";
+import { cameraFrame, hubPicture, type Block, type Panel, type Tone } from "../api";
 import { useTx } from "../tx";
 import { flipToggle, hidePanel, pinPanel, press, since, timerOp, toggleOn } from "./board";
 import { Icon } from "./icons";
@@ -183,13 +183,33 @@ function Picture({ src, alt }: { src: string; alt: string }) {
   const { t } = useTx();
   const big = useContext(BigCtx);
   const box = useRef<HTMLDivElement>(null);
+  const shown = useHubPicture(src);
   return (
     <div ref={box} className="b-image">
-      <img src={src} alt={alt} draggable={false} />
+      {shown ? <img src={shown} alt={alt} draggable={false} /> : null}
       {big ? <button type="button" className="fsbtn" aria-label={t("Full screen")} title={t("Full screen (F)")}
         onClick={(e) => { e.stopPropagation(); toggleFs(box.current); }}><Icon name="expand" /></button> : null}
     </div>
   );
+}
+
+/** A big picture comes as the hub's address (/api/hub/panel_image?..&v=..), fetched with the key; the last one stays
+ *  until the next is in, so a picture that changes every few seconds (a browser's live view) does not flicker. */
+function useHubPicture(src: string): string {
+  const own = src.startsWith("/api/");
+  const [url, setUrl] = useState(own ? "" : src);
+  useEffect(() => {
+    if (!own) { setUrl(src); return; }
+    const ctl = new AbortController();
+    let made = "";
+    hubPicture(src, ctl.signal).then((b) => {
+      made = URL.createObjectURL(b);
+      setUrl((old) => { if (old.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 1000); return made; });
+    }).catch(() => { /* the last one stays */ });
+    return () => ctl.abort();
+  }, [src, own]);
+  useEffect(() => () => { if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  return url;
 }
 
 export function Video({ camera }: { camera: string }) {

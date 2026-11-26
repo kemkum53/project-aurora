@@ -54,7 +54,7 @@ Each block is an object with one key, the block's kind. The short form is accept
 Big blocks (`image`, `video`, `chart`, `timer`, `media`, `qr`, `table`): one of each and at most two in a panel.
 
 Icons: music, package, bolt, home, light, thermo, door, camera, calendar, mail, chat, pc, phone, check, alert, info,
-sun, cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug. An unknown name
+sun, cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug, globe. An unknown name
 is `info`.
 
 ## Rules
@@ -75,7 +75,9 @@ is `info`.
    look like Aurora.
 9. **Mistakes are told.** A block that breaks a rule is left out and the sender gets the reasons
    (`{"ok": true, "key": "...", "errors": ["blocks[2]: at most two big blocks per panel ..."]}`); the rest is shown.
-10. **The user decides.** Every panel can be closed (✕ or by voice) and pinned ("Pin" keeps it at the side).
+10. **The user decides.** Every panel can be closed (✕ or by voice) and pinned ("Pin" keeps it at the side). A panel
+   the user closed stays closed to its sender's updates (`{"ok": false, "closed": true}`) until the sender hides it
+   itself, or for 10 minutes: then it may show it again.
 
 Aurora itself uses the `screen` tool (`hub/app/builtin/core.py`): when the user asks to see something, or when a
 timer, steps, a list or numbers are clearer to see than to hear. It says briefly that it is on the screen and does not
@@ -85,6 +87,8 @@ read it out, and it opens no panel for what one sentence says.
 
 - `GET /api/hub/live` has `panels` (long form, newest last, each with `key`, `kind`, `where`, `own`, `sender`,
   `left_s` for a popup and `left` / `running` / `done` for a timer) and `confirm` (a question waiting for yes).
+  An image of more than 24 KB is not in it: its `src` is `/api/hub/panel_image?key=...&v=...`, fetched with the
+  page's key; `v` changes with the picture (the pages ask for `live` four times a second).
 - `POST /api/hub/panel` `{op: press | hide | pin | touch | timer, key, button, on, action, seconds}`.
 
 ## Widgets on the home screen
