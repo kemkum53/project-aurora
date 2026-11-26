@@ -23,6 +23,7 @@ import os
 import pathlib
 import re
 import subprocess
+import threading
 import time
 import uuid
 
@@ -68,7 +69,21 @@ OPS = {
     "steam": {"login": (str, False), "password": (str, False), "open": (str, False), "wait": (str, False),
               "timeout": ((int, float), False), "not_playing": (bool, False)},
     "run": {"program": (str, True), "timeout": ((int, float), False)},
+    # A panel on Aurora's screen while the script runs (docs/SCREEN.md, the same panels a plugin shows): the runner
+    # fills it again after every step, so {saved} values and the loops' items stay current.
+    "show": {"id": (str, False), "title": (str, False), "icon": (str, False), "blocks": (list, True),
+             "stay": (bool, False)},
+    "hide": {"id": (str, False)},
 }
+# Panel blocks a script may show (no buttons or toggles: nothing would answer them; no camera or image), plus two of
+# its own, filled by the runner from a loop: items {"items": "<list>"} every item with a mark (done, failed, skipped,
+# now) and a note, count {"count": "<list>"} a progress bar with how many are finished.
+SHOW_BLOCKS = ("text", "stat", "gauge", "progress", "track", "list", "agenda", "table", "tiles", "status", "message",
+               "chart", "qr", "items", "count")
+SHOW_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,15}$")
+SHOW_LINGER_S = 120             # a finished run's panel stays this long (stay: until the user closes it)
+SHOW_EVERY_S = 1.0              # the screen gets a panel at most once a second (docs/SCREEN.md rule 5)
+SHOW_ITEMS = 30                 # a list block's items (hub/app/panels.py LIMITS)
 # Steps that use the mouse or the keyboard: a script with none of them does not take the input lock and leaves the
 # user at their own work (a hover with a tab goes through the browser extension; reading a window needs no lock).
 SCREEN_OPS = {"focus", "tab", "click", "type", "secret", "key", "tray", "ai"}
@@ -78,7 +93,7 @@ TOOL_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 LABELS = {"hover": "Hovering", "focus": "Bringing to front", "tab": "Tab", "click": "Clicking", "type": "Typing", "secret": "Secret value",
           "key": "Key", "wait": "Waiting", "check": "Check", "tray": "Tray", "pause": "Short pause",
           "ai": "AI step", "each": "Loop", "say": "Result", "copy": "Copying", "plugin": "Plugin step", "steam": "Steam",
-          "run": "Program"}
+          "run": "Program", "show": "On the screen", "hide": "Off the screen"}
 
 
 class ScriptError(Exception):
@@ -191,6 +206,25 @@ def validate(script):
                     errs.append(f"{where} (plugin): timeout at most 300 s")
                 if s.get("save"):
                     known.add(s["save"])
+            if op == "show":
+                if s.get("id") and not SHOW_ID.match(s["id"]):
+                    errs.append(f"{where} (show): id is 1-16 lowercase letters, digits or '-'")
+                blocks = s.get("blocks") if isinstance(s.get("blocks"), list) else []
+                if not 0 < len(blocks) <= 6:
+                    errs.append(f"{where} (show): blocks is 1 to 6 blocks")
+                for n, b in enumerate(blocks):
+                    kind = next(iter(b)) if isinstance(b, dict) and len(b) == 1 else None
+                    if kind not in SHOW_BLOCKS:
+                        errs.append(f"{where} (show): blocks[{n}] is an object with one key, one of {list(SHOW_BLOCKS)}")
+                    elif kind in ("items", "count") and b[kind] not in known:
+                        errs.append(f"{where} (show): blocks[{n}] {kind}: {b[kind]!r} is not a list input or a "
+                                    f"saved value (the list an each loop goes over)")
+                for val in _strings([s.get("title"), blocks]):
+                    for m in VAR_RE.finditer(val):
+                        if m.group(1) not in known:
+                            errs.append(f"{where} (show): {{{m.group(1)}}} is not an input or a saved value")
+                        elif m.group(1).startswith(HIDDEN):
+                            errs.append(f"{where} (show): {{{m.group(1)}}} is a secret value: never on the screen")
             if op == "run" and float(s.get("timeout") or 90) > 300:
                 errs.append(f"{where} (run): timeout at most 300 s")
             if op == "pause" and not 0 < float(s.get("seconds") or 0) <= 10:
@@ -220,6 +254,18 @@ def validate(script):
     return {"name": name, "title": str(script.get("title") or name)[:120],
             "description": str(script.get("description") or "")[:1000], "note": str(script.get("note") or "")[:200],
             "params": params, "steps": steps}
+
+
+def _strings(v):
+    """Every string inside v (lists and objects walked)."""
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, list):
+        for x in v:
+            yield from _strings(x)
+    elif isinstance(v, dict):
+        for x in v.values():
+            yield from _strings(x)
 
 
 _ACTIONS = {}
@@ -352,10 +398,11 @@ class Stop(Exception):
 
 
 class Skip(Exception):
-    """Leave the current item of an each loop: label is the step that decided it (said to the user)."""
-    def __init__(self, msg, label=""):
+    """Leave the current item of an each loop: label is the step that decided it (said to the user); op is that
+    step's kind (a check that is not so skips an item, any other step failed it); short, a few words of why."""
+    def __init__(self, msg, label="", op="", short=""):
         super().__init__(msg)
-        self.label = label
+        self.label, self.op, self.short = label, op, short
 
 
 AI_RULES = (
@@ -400,6 +447,13 @@ def _durations():
 
 def fold_in(needle, hay):
     return desk.fold(needle) in desk.fold(hay)
+
+
+def _item_text(x):
+    """A loop item as one line on the screen: a text, or an object's name / title."""
+    if isinstance(x, dict):
+        x = x.get("name") or x.get("title") or json.dumps(x, ensure_ascii=False)
+    return str(x)[:120]
 
 
 def uses_screen(script):
@@ -507,8 +561,17 @@ class Runner:
     """One run of a script. notify(event) gets each step for the live view; secret(name) types a vault
     value into the focused field; lock(session) hands the mouse and keyboard lock to a session."""
 
-    def __init__(self, script, params, notify, secret, ai_env, call_plugin=None):
+    def __init__(self, script, params, notify, secret, ai_env, call_plugin=None, show=None, hide=None):
         self.s, self.notify, self.secret, self.ai_env = script, notify, secret, ai_env
+        # show(panel) / hide(panel id): Aurora's screen (the plugin kit's p.show / p.hide); None: no screen here
+        self._show, self._hide = show, hide
+        self.panels = {}            # show id -> its step (the blocks are filled again after every step)
+        self.loops = {}             # list name -> {"items", "state", "note", "cur"}: what items / count show
+        self.step_label = ""        # the step running now (the current item's note)
+        self._pending = {}          # panel id -> the newest filled panel not sent yet (None: hide it)
+        self._send_lock = threading.Lock()
+        self._wake = threading.Event()
+        self._sender = None
         # call_plugin(plugin, tool, args, timeout, secret_args) -> the tool's result, through the app, which checks
         # that the tool is one of the plugin's script tools and that only its secret fields got secret values
         self.call_plugin = call_plugin
@@ -538,7 +601,114 @@ class Runner:
             self.steps(self.s["steps"], "")
         except Stop as e:
             return {"ok": False, "error": str(e), **self.summary()}
+        finally:
+            self.finish_screen()
         return {"ok": True, **self.summary()}
+
+    # the screen ------------------------------------------------------------------------------------------------
+
+    def panel_id(self, sid):
+        return f"{self.s['name'][:23]}.{sid}"
+
+    def render(self, sid):
+        """A show step's panel with the values of now, or None when it has nothing to show (e.g. an empty loop)."""
+        step = self.panels[sid]
+        blocks = []
+        for b in step["blocks"]:
+            kind, val = next(iter(b.items()))
+            if kind not in ("items", "count"):
+                blocks.append(self.fill_deep(b))
+                continue
+            lp = self.loops.get(val)
+            if lp is None:                          # the loop has not started: every item still to do
+                items = self.vars.get(val)
+                if not isinstance(items, list):
+                    continue
+                lp = {"items": [_item_text(x) for x in items], "state": [""] * len(items),
+                      "note": [""] * len(items), "cur": None}
+            n = len(lp["items"])
+            if not n:
+                continue
+            if kind == "count":
+                fin, bad = sum(1 for x in lp["state"] if x), lp["state"].count("failed")
+                blocks.append({"progress": {"value": fin / n, "label": f"{fin}/{n}" + (f" · {bad} ✗" if bad else ""),
+                                            "tone": "bad" if bad else "ok" if fin == n else None}})
+                continue
+            # more items than a list holds: the window that has the current one in it
+            start = 0 if n <= SHOW_ITEMS or lp["cur"] is None else max(0, min(lp["cur"] - 3, n - SHOW_ITEMS))
+            idx = range(start, min(n, start + SHOW_ITEMS))
+            blocks.append({"list": {
+                "items": [lp["items"][i] for i in idx],
+                "notes": [lp["note"][i] or (self.step_label if lp["cur"] == i else "") for i in idx],
+                **{k: [j for j, i in enumerate(idx) if lp["state"][i] == k] for k in ("done", "failed", "skipped")},
+                "current": lp["cur"] - start if lp["cur"] is not None and lp["cur"] in idx else None}})
+        if not blocks:
+            return None
+        return {"id": self.panel_id(sid), "title": self.fill(step.get("title") or "") or self.s.get("title"),
+                "icon": step.get("icon") or "pc", "keep": True, "blocks": blocks}
+
+    def fill_deep(self, v):
+        if isinstance(v, str):
+            return self.fill(v)
+        if isinstance(v, list):
+            return [self.fill_deep(x) for x in v]
+        if isinstance(v, dict):
+            return {k: self.fill_deep(x) for k, x in v.items()}
+        return v
+
+    def refresh(self):
+        """Fill the shown panels again; a thread sends them, at most once a second, so the script never waits."""
+        if not self.panels or self._show is None:
+            return
+        with self._send_lock:
+            for sid in self.panels:
+                self._pending[self.panel_id(sid)] = self.render(sid) or False
+        if self._sender is None:
+            self._sender = threading.Thread(target=self._send_loop, daemon=True, name="script-screen")
+            self._sender.start()
+        self._wake.set()
+
+    def _send_loop(self):
+        while True:
+            self._wake.wait()
+            self._wake.clear()
+            self._send()
+            time.sleep(SHOW_EVERY_S)
+
+    def _send(self):
+        with self._send_lock:
+            pending, self._pending = self._pending, {}
+            for pid, panel in pending.items():
+                try:
+                    if panel is None:
+                        self._hide(pid)
+                    elif panel:
+                        self._show(panel)
+                except Exception:           # noqa: BLE001  (the screen is extra: a run never stops for it)
+                    pass
+
+    def finish_screen(self):
+        """The run is over: its panels get their last state at once and go after a while (stay: they wait for ✕)."""
+        if self._show is None:
+            return
+        self.step_label = ""
+        for lp in self.loops.values():
+            lp["cur"] = None
+        with self._send_lock:
+            for sid in self.panels:
+                self._pending[self.panel_id(sid)] = self.render(sid) or False
+        self._send()
+        gone = [self.panel_id(sid) for sid, st in self.panels.items() if not st.get("stay")]
+        if gone and self._hide is not None:
+            t = threading.Timer(SHOW_LINGER_S, lambda: [self._hide_quiet(pid) for pid in gone])
+            t.daemon = True
+            t.start()
+
+    def _hide_quiet(self, pid):
+        try:
+            self._hide(pid)
+        except Exception:               # noqa: BLE001
+            pass
 
     def summary(self):
         return {"steps_done": self.done, "seconds": round(time.time() - self.started), "skipped": self.skipped,
@@ -553,6 +723,9 @@ class Runner:
             where = f"{path}{i}"
             label = s.get("label") or lang.t(LABELS[s["do"]])       # spoken when the run stops here
             t0 = time.time()
+            if s["do"] != "each":
+                self.step_label = label
+                self.refresh()
             self.ai_session = None
             entry = {"i": where, "do": s["do"], "label": label, "at": round(t0 - self.started, 1)}
             if s.get("when") and not self.holds(s["when"]):
@@ -579,7 +752,7 @@ class Runner:
                 self.log.append(entry)
                 self.notify({"label": label, "detail": f"{where}. failed: {e}"[:300], "failed": True})
                 if mode == "skip" and "." in where:
-                    raise Skip(f"step {where}: {e}", label)
+                    raise Skip(f"step {where}: {e}", label, s["do"], getattr(e, "short", ""))
                 if mode == "continue":
                     continue
                 self.failed = {"step": where, "label": label, "reason": str(e), "why": getattr(e, "why", None)}
@@ -659,7 +832,9 @@ class Runner:
                 except (TypeError, ValueError):
                     raise ScriptError(f"max_minutes {f['max_minutes']!r} is not a number") from None
                 if mins > limit:
-                    raise ScriptError(f"{text[:40]} = {mins:.0f} min, more than {limit:.0f} min")
+                    err = ScriptError(f"{text[:40]} = {mins:.0f} min, more than {limit:.0f} min")
+                    err.short = text[:24]           # beside the item on the screen
+                    raise err
                 return f"{text[:40]} ({mins:.0f} min)"
             want = f.get("expect", "present") == "present"
             if bool(f.get("text")):
@@ -688,13 +863,25 @@ class Runner:
             items = self.vars.get(s["list"])
             if not isinstance(items, list):
                 raise ScriptError(f"{s['list']} is not a list")
+            lp = self.loops[s["list"]] = {"items": [_item_text(x) for x in items], "state": [""] * len(items),
+                                          "note": [""] * len(items), "cur": None}
             for n, item in enumerate(items, 1):
                 self.vars[s["as"]] = item
+                lp["cur"], t0 = n - 1, time.time()
                 try:
                     self.steps(s["steps"], f"{where}.{n}.")
+                    lp["state"][n - 1], lp["note"][n - 1] = "done", f"{time.time() - t0:.0f} s"
                 except Skip as e:
                     self.skipped.append({"item": item if isinstance(item, str) else json.dumps(item, ensure_ascii=False),
                                          "label": e.label, "why": str(e)[:200]})
+                    lp["state"][n - 1] = "skipped" if e.op == "check" else "failed"
+                    lp["note"][n - 1] = f"{e.short} · {e.label}" if e.short else e.label
+                except Stop:
+                    lp["state"][n - 1], lp["note"][n - 1] = "failed", self.step_label
+                    raise
+                finally:
+                    lp["cur"] = None
+                    self.refresh()
             return f"{len(items)} items"
         if op == "say":
             self.said = f["text"]
@@ -725,6 +912,17 @@ class Runner:
             return (r.get("detail") if isinstance(r, dict) else None) or "done"
         if op == "run":
             return run_program(f["program"], float(f.get("timeout") or 90), lambda: self.stopped)
+        if op == "show":
+            self.panels[s.get("id") or "run"] = s
+            self.refresh()
+            return "on the screen" if self._show is not None else "no screen here"
+        if op == "hide":
+            sid = s.get("id") or "run"
+            if self.panels.pop(sid, None) is not None and self._hide is not None:
+                with self._send_lock:
+                    self._pending[self.panel_id(sid)] = None
+                self._wake.set()
+            return "off the screen"
         raise ScriptError(f"unknown step {op}")
 
     def plugin_step(self, plugin, tool, raw, timeout):

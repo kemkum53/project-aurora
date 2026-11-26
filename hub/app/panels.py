@@ -15,7 +15,7 @@ import time
 
 log = logging.getLogger("panels")
 
-LIMITS = {"title": 40, "text": 280, "item": 120, "items": 12, "values": 60, "buttons": 3, "label": 24, "blocks": 6,
+LIMITS = {"title": 40, "text": 280, "item": 120, "items": 30, "values": 60, "buttons": 3, "label": 24, "blocks": 6,
           "rows": 8, "cols": 4, "tiles": 8, "toggles": 6, "steps": 6, "image": 2_800_000, "side": 3}
 BIG = ("image", "video", "chart", "timer", "media", "qr", "table")
 TONES = ("ok", "warn", "bad", "info")
@@ -79,10 +79,15 @@ def _list_block(v):
     items = _list(v.get("items"), "list")
     if len(items) > LIMITS["items"]:
         raise Bad(f"list: at most {LIMITS['items']} items")
-    done = [int(i) for i in (v.get("done") or []) if isinstance(i, int)]
+    def marks(key):
+        return [i for i in (v.get(key) or []) if isinstance(i, int) and not isinstance(i, bool)]
     cur = v.get("current")
-    return {"items": [_s(x, LIMITS["item"]) for x in items], "numbered": bool(v.get("numbered")), "done": done,
-            "current": cur if isinstance(cur, int) else None}
+    notes = v.get("notes") if isinstance(v.get("notes"), list) else []
+    # done (✓), failed (✗) and skipped (–): a script's run, item by item (taskscripts.py); notes beside each item
+    return {"items": [_s(x, LIMITS["item"]) for x in items], "numbered": bool(v.get("numbered")), "done": marks("done"),
+            "failed": marks("failed"), "skipped": marks("skipped"),
+            "notes": [_s(x, 60) if x else "" for x in notes[:len(items)]],
+            "current": cur if isinstance(cur, int) and not isinstance(cur, bool) else None}
 
 
 def _progress(v):

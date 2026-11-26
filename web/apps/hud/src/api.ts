@@ -119,7 +119,8 @@ export type Tone = "ok" | "warn" | "bad" | "info";
 export type Block =
   | ["text", { value: string; size: "big" | "normal" | "small" }]
   | ["stat", { label: string; value: string; note: string | null; icon: string | null; tone: Tone | null }]
-  | ["list", { items: string[]; numbered: boolean; done: number[]; current: number | null }]
+  | ["list", { items: string[]; numbered: boolean; done: number[]; failed?: number[]; skipped?: number[];
+      notes?: string[]; current: number | null }]
   | ["progress", { value: number; label: string | null; tone: Tone | null }]
   | ["chart", { kind: "bar" | "line"; values: number[]; compare: number[]; labels: string[]; unit: string }]
   | ["image", { src: string; alt: string }]

@@ -47,6 +47,12 @@
 .b-list li > span:last-child { padding-top: 2px; }
 .b-list li.done { color: var(--faint); } .b-list li.done .n { background: rgba(52, 211, 153, .14); color: var(--ok); }
 .b-list li.now { background: rgba(181, 124, 255, .12); } .b-list li.now .n { background: var(--aurora); color: #1a0b2e; }
+.b-list li.bad .n { background: rgba(248, 113, 113, .16); color: var(--bad, #f87171); }
+.b-list li.skip { color: var(--faint); } .b-list li.skip .n { background: rgba(255, 255, 255, .06); color: var(--faint); }
+.b-list li > span:last-child small { display: block; color: var(--faint); font-size: 12px; margin-top: 1px; }
+.b-list.dense li { padding: 4px 8px; gap: 8px; } .b-list.dense .n { width: 22px; height: 22px; font-size: 12px; }
+.b-list.dense li > span:last-child { padding-top: 1px; font-size: 14px; }
+.b-list.dense li > span:last-child small { display: inline; margin: 0 0 0 8px; }
 /* progress */
 .b-progress span { color: var(--dim); font-size: 13px; }
 .b-progress .bar { height: 6px; border-radius: 4px; background: rgba(181, 124, 255, .15); margin-top: 6px; overflow: hidden; }

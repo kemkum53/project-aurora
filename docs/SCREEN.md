@@ -36,7 +36,7 @@ Each block is an object with one key, the block's kind. The short form is accept
 | `gauge` | `["Humidity", 48, 100, "%"]` | `{"label", "value", "max", "unit", "tone"}` |
 | `progress` | `0.75` | `{"value", "label", "tone"}` |
 | `track` | `["Packed", "On the way", "Out for delivery", "Delivered"]` | `{"steps", "at"}` (2-6 steps) |
-| `list` | `["Milk", "Bread"]` | `{"items", "numbered", "done": [i], "current": i}` |
+| `list` | `["Milk", "Bread"]` | `{"items", "numbered", "done": [i], "failed": [i], "skipped": [i], "notes": [...], "current": i}` (30 items) |
 | `agenda` | `[["08:00", "Meeting", "reminder 07:45"]]` | `{"items": [{"time", "text", "note"}]}` |
 | `table` | `[["USD", "34.52", "34.61"]]` | `{"head", "rows"}` (8 rows, 4 columns) |
 | `tiles` | `[["sun", "Morning", "11°"]]` | `{"items": [{"icon", "label", "value", "tone"}]}` (at most 8) |
@@ -112,6 +112,15 @@ its own by sending a panel with `"widget": true` and, for each size it offers, t
 
 A widget panel is not shown by itself: it waits in the gallery until the user places it. Send it again with the same
 id to update it (at most once a second). In the plugin kit: `p.widget("weather", "Weather", blocks, sizes)`.
+
+## A script's own panel
+
+A saved-task script (`pc/taskscripts.py`) shows a panel the same way with a `show` step and the runner fills it again
+after every step: `{"do": "show", "title": "Arc Vault token", "blocks": [{"count": "accounts"}, {"items": "accounts"}]}`.
+`items` is the `each` loop over that list, every item marked done ✓, failed ✗, skipped – (a `check` that was not so)
+or running ▶ with a note (its time, the step that stopped it, the step running now); `count` is a bar of how many are
+finished. Other blocks may use the script's `{inputs}` and `{saved}` values, never a secret one. The panel goes two
+minutes after the run (`"stay": true`: when the user closes it); `{"do": "hide"}` takes it off earlier.
 
 ## Who sends
 

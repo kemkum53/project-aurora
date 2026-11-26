@@ -288,6 +288,77 @@ check("a plugin that is not installed: a clear reason", "not a script tool" in j
 out = taskscripts.Runner(taskscripts.validate(PL), {}, events.append, lambda n: None, None).run()
 check("no call_plugin (an older app): the step fails, no crash", out["ok"], False)
 
+# show: the run's panel on the screen, each item marked as it finishes
+SHOWN = {**GOOD, "steps": [
+    {"do": "show", "title": "Token · {who}", "blocks": [{"count": "accounts"}, {"items": "accounts"},
+                                                       {"text": "for {who}"}]},
+    {"do": "each", "list": "accounts", "as": "acc", "steps": [
+        {"do": "check", "text": "Stop", "window": "Steam", "expect": "absent", "on_fail": "skip",
+         "label": "In a game"},
+        {"do": "click", "text": "{acc}", "window": "Zen", "on_fail": "skip", "label": "Sign in"}]}],
+    "params": {"accounts": {"type": "list"}, "who": {"type": "text"}}}
+check("show passes", taskscripts.validate(SHOWN)["name"], "price-board-token")
+check("show: an unknown block", rejects({**SHOWN, "steps": [{"do": "show", "blocks": [{"buttons": ["x"]}]}]},
+                                        "one of"))
+check("show: items of an unknown list", rejects({**SHOWN, "steps": [{"do": "show", "blocks": [{"items": "nope"}]}]},
+                                                "is not a list input"))
+check("show: a secret value never on the screen",
+      rejects({**SHOWN, "steps": [{"do": "copy", "tab": "t", "button": "ID", "save": "_id"},
+                                  {"do": "show", "blocks": [{"text": "{_id}"}]}]}, "never on the screen"))
+check("show: an unknown value in a block", rejects({**SHOWN, "steps": [{"do": "show", "blocks": [{"text": "{x}"}]}]},
+                                                   "{x}"))
+check("show is not a screen op", taskscripts.uses_screen(taskscripts.validate({**SHOWN, "steps": SHOWN["steps"][:1]})),
+      False)
+
+shown, hidden = [], []
+taskscripts.SHOW_EVERY_S = 0
+real_click, real_find = desk.click, desk.find
+
+
+def click(text, window, *a, **k):
+    if text == "broken":
+        raise desk.DeskError("no such row")
+    return {"clicked": {"name": text}}
+
+
+desk.click = click
+desk.find = lambda text, window=None, limit=1, **k: {"found": [{"name": text}] if runner.vars.get("acc") == "bad" else []}
+runner = taskscripts.Runner(taskscripts.validate(SHOWN), {"accounts": ["good", "bad", "broken"], "who": "Kemal"},
+                            events.append, lambda n: None, None, show=shown.append, hide=hidden.append)
+renders, render = [], runner.render
+runner.render = lambda sid: renders.append(render(sid)) or renders[-1]
+out = runner.run()
+desk.click, desk.find = real_click, real_find
+last = shown[-1]
+blocks = dict((next(iter(b)), b[next(iter(b))]) for b in last["blocks"])
+check("show: filled again while running", len(renders) >= 6, True)
+check("show: the last state was sent", shown[-1] == renders[-1], True)
+check("show: title filled", last["title"], "Token · Kemal")
+check("show: id is the script's", last["id"], "price-board-token.run")
+check("show: kept on the side", last["keep"], True)
+check("show: items marked", (blocks["list"]["done"], blocks["list"]["skipped"], blocks["list"]["failed"]),
+      ([0], [1], [2]))
+check("show: notes", (blocks["list"]["notes"][1], blocks["list"]["notes"][2]), ("In a game", "Sign in"))
+check("show: nothing running at the end", blocks["list"]["current"], None)
+check("show: count", (blocks["progress"]["value"], blocks["progress"]["label"]), (1.0, "3/3 · 1 ✗"))
+check("show: other blocks filled", blocks["text"], "for Kemal")
+check("show: a panel while running had a current item",
+      any(dict((next(iter(b)), b[next(iter(b))]) for b in x["blocks"])["list"]["current"] is not None for x in renders),
+      True)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "hub" / "app"))
+import panels  # noqa: E402
+check("show: the hub takes the panel", panels.check(last)[1], [])
+
+shown.clear()
+taskscripts.Runner(taskscripts.validate({**SHOWN, "steps": [*SHOWN["steps"][:1], {"do": "hide"}]}),
+                   {"accounts": ["a"], "who": "x"}, events.append, lambda n: None, None,
+                   show=shown.append, hide=hidden.append).run()
+check("hide: taken off", hidden[-1:], ["price-board-token.run"])
+
+out = taskscripts.Runner(taskscripts.validate(SHOWN), {"accounts": ["good"], "who": "x"}, events.append,
+                         lambda n: None, None, show=lambda panel: 1 / 0, hide=hidden.append).run()
+check("show: a broken screen never stops the run", out["ok"], True)
+
 # STOP ends a running child at once (an ai step, a program), not after it finishes
 import time  # noqa: E402
 t0 = time.time()

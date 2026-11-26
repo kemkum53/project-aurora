@@ -85,10 +85,12 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
     }
     case "list": {
       const v = b[1], Tag = v.numbered ? "ol" : "ul";
-      return <Tag className="b-list">{v.items.map((it, i) => {
-        const done = v.done.includes(i);
-        return <li key={i} className={done ? "done" : v.current === i ? "now" : ""}>
-          <span className="n">{done ? "✓" : v.numbered ? i + 1 : "•"}</span><span>{it}</span></li>;
+      const bad = v.failed || [], skip = v.skipped || [], notes = v.notes || [];
+      return <Tag className={`b-list${v.items.length > 8 ? " dense" : ""}`}>{v.items.map((it, i) => {
+        const st = v.done.includes(i) ? "done" : bad.includes(i) ? "bad" : skip.includes(i) ? "skip" : v.current === i ? "now" : "";
+        const mark = { done: "✓", bad: "✗", skip: "–", now: "▶" }[st as "done"] ?? (v.numbered ? i + 1 : "•");
+        return <li key={i} className={st}>
+          <span className="n">{mark}</span><span>{it}{notes[i] ? <small>{notes[i]}</small> : null}</span></li>;
       })}</Tag>;
     }
     case "progress": {

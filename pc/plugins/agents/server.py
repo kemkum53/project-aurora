@@ -1249,7 +1249,9 @@ def run_script(name, params=None):
     claude, why = _claude_argv()
     ai_env = {"claude": claude, "claude_error": why, "model": KINDS["do"][0], "desk_mcp": str(DESK_MCP), "settings": str(TASK_SETTINGS),
               "cwd": str(AI_WORK), "env": env, "lock": lambda s: _script_lock(s or owner)}
-    runner = task["runner"] = taskscripts.Runner(script, params, notify, secret, ai_env, call_plugin)
+    # show steps: the run's own panel on Aurora's screen, in this plugin's name (the plugin kit's p.show / p.hide)
+    runner = task["runner"] = taskscripts.Runner(script, params, notify, secret, ai_env, call_plugin,
+                                                 show=p.show, hide=p.hide)
 
     screen = taskscripts.uses_screen(script)
 
@@ -1594,7 +1596,13 @@ SCRIPT_FORMAT = (
     "plugin {plugin, tool, args?: {...}, save?: name, timeout? <=300} a tool an installed plugin offers to "
     "scripts (the list is under plugin_steps; args marked secret may take a _name value, no other field may); "
     "run {program, timeout?} runs a program the user listed in "
-    "script-programs.json in Aurora's folder (by its name; no other command). A script with no focus/tab/click/type/key/secret/tray/ai "
+    "script-programs.json in Aurora's folder (by its name; no other command). "
+    "On Aurora's screen while it runs (put it first; the runner updates it after every step by itself): "
+    "show {id?, title?, icon?, blocks: [1-6], stay?} a panel (docs/SCREEN.md blocks: text, stat, status, progress, "
+    "list, table, tiles, chart...; strings may use {input} and {saved}, never a _secret) plus "
+    "{items: '<list>'} every item of the each loop over that list with done / failed / skipped / now and a note, "
+    "and {count: '<list>'} a bar of how many are finished; it goes 2 minutes after the run (stay: true waits for "
+    "the user); hide {id?} takes it off. An item a check skipped is 'skipped', one another step failed is 'failed'. A script with no focus/tab/click/type/key/secret/tray/ai "
     "step runs without the input lock. ")
 
 
