@@ -81,9 +81,12 @@ OPS = {
 SHOW_BLOCKS = ("text", "stat", "gauge", "progress", "track", "list", "agenda", "table", "tiles", "status", "message",
                "chart", "qr", "items", "count")
 SHOW_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,15}$")
-SHOW_LINGER_S = 120             # a finished run's panel stays this long (stay: until the user closes it)
+SHOW_LINGER_S = 15              # a finished run's panel stays this long (stay: until the user closes it)
 SHOW_EVERY_S = 1.0              # the screen gets a panel at most once a second (docs/SCREEN.md rule 5)
-SHOW_ITEMS = 30                 # a list block's items (hub/app/panels.py LIMITS)
+# A panel is a tile on the home screen and shows only a few rows (2026-11-26: 3 of 14 accounts were seen, the rest
+# cut off with their reasons): while running, the rows around the one running now; when done, the ones renewed or
+# failed, and the skipped ones counted in a line, by reason.
+SHOW_ROWS = 4
 # Steps that use the mouse or the keyboard: a script with none of them does not take the input lock and leaves the
 # user at their own work (a hover with a tab goes through the browser extension; reading a window needs no lock).
 SCREEN_OPS = {"focus", "tab", "click", "type", "secret", "key", "tray", "ai"}
@@ -634,18 +637,45 @@ class Runner:
                 blocks.append({"progress": {"value": fin / n, "label": f"{fin}/{n}" + (f" · {bad} ✗" if bad else ""),
                                             "tone": "bad" if bad else "ok" if fin == n else None}})
                 continue
-            # more items than a list holds: the window that has the current one in it
-            start = 0 if n <= SHOW_ITEMS or lp["cur"] is None else max(0, min(lp["cur"] - 3, n - SHOW_ITEMS))
-            idx = range(start, min(n, start + SHOW_ITEMS))
-            blocks.append({"list": {
-                "items": [lp["items"][i] for i in idx],
-                "notes": [lp["note"][i] or (self.step_label if lp["cur"] == i else "") for i in idx],
-                **{k: [j for j, i in enumerate(idx) if lp["state"][i] == k] for k in ("done", "failed", "skipped")},
-                "current": lp["cur"] - start if lp["cur"] is not None and lp["cur"] in idx else None}})
+            blocks += self.rows(lp)
         if not blocks:
             return None
         return {"id": self.panel_id(sid), "title": self.fill(step.get("title") or "") or self.s.get("title"),
                 "icon": step.get("icon") or "pc", "keep": True, "blocks": blocks}
+
+    def rows(self, lp):
+        """The items block: a list of a few rows (SHOW_ROWS) and, at the end, a line for the skipped ones."""
+        n, state = len(lp["items"]), lp["state"]
+        running = lp["cur"] is not None or not all(state)
+        if n <= SHOW_ROWS:
+            idx, rest = list(range(n)), []
+        elif running:
+            # two finished ones above the one running now (their reasons stay readable a moment), the next below
+            at = lp["cur"] if lp["cur"] is not None else next((i for i, x in enumerate(state) if not x), n - 1)
+            start = max(0, min(at - 2, n - SHOW_ROWS))
+            idx, rest = list(range(start, start + SHOW_ROWS)), []
+        else:
+            shown = [i for i in range(n) if state[i] == "failed"] + [i for i in range(n) if state[i] == "done"]
+            idx = sorted(shown[:SHOW_ROWS])
+            rest = [i for i in range(n) if i not in idx]
+        out = []
+        if idx:
+            out.append({"list": {
+                "items": [lp["items"][i] for i in idx],
+                "notes": [lp["note"][i] or (self.step_label if lp["cur"] == i else "") for i in idx],
+                **{k: [j for j, i in enumerate(idx) if state[i] == k] for k in ("done", "failed", "skipped")},
+                "current": idx.index(lp["cur"]) if lp["cur"] in idx else None}})
+        if rest:
+            groups = {}
+            for i in rest:
+                why = lp["note"][i].split(":")[0] if state[i] == "skipped" else ""
+                groups.setdefault((state[i], why), []).append(i)
+            parts = []
+            for (st, why), ii in groups.items():
+                word = {"skipped": "–", "done": "✓", "failed": "✗"}.get(st, "")
+                parts.append(f"{word} {len(ii)} · {why}" if why else f"{word} {len(ii)}")
+            out.append({"text": {"value": "   ".join(parts), "size": "small"}})
+        return out
 
     def fill_deep(self, v):
         if isinstance(v, str):
@@ -875,7 +905,7 @@ class Runner:
                     self.skipped.append({"item": item if isinstance(item, str) else json.dumps(item, ensure_ascii=False),
                                          "label": e.label, "why": str(e)[:200]})
                     lp["state"][n - 1] = "skipped" if e.op == "check" else "failed"
-                    lp["note"][n - 1] = f"{e.short} · {e.label}" if e.short else e.label
+                    lp["note"][n - 1] = f"{e.label}: {e.short}" if e.short else e.label
                 except Stop:
                     lp["state"][n - 1], lp["note"][n - 1] = "failed", self.step_label
                     raise

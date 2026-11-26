@@ -126,6 +126,7 @@
     "{title} is done.": "{title} bitti.",
     "It took {secs} seconds.": "{secs} saniye sürdü.",
     "{item} skipped: {why}.": "{item} atlandı: {why}.",
+    "{n} items skipped: {why}.": "{n} tanesi atlandı: {why}.",
     "{title} stopped at step {step}: {label}.": "{title}, {step}. adımda durdu: {label}.",
     "{title} was stopped.": "{title} durduruldu.",
     "{title} did not finish.": "{title} yarıda kaldı.",

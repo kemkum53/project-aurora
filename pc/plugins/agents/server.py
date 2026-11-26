@@ -1283,8 +1283,13 @@ def run_script(name, params=None):
             text += " " + lang.t("It took {secs} seconds.", secs=secs)
             # Said by the runner, not by the script's own words: "the accounts in a game were skipped" was spoken
             # when none was (2026-11-16).
+            # One sentence per reason: one per item read 14 accounts aloud for 21 s (2026-11-26).
+            groups = {}
             for sk in out.get("skipped") or []:
-                text += " " + lang.t("{item} skipped: {why}.", item=sk["item"], why=sk["label"].rstrip("."))
+                groups.setdefault(sk["label"].rstrip("."), []).append(sk["item"])
+            for why, items in groups.items():
+                text += " " + (lang.t("{item} skipped: {why}.", item=", ".join(items), why=why) if len(items) <= 2
+                               else lang.t("{n} items skipped: {why}.", n=len(items), why=why))
         else:
             # Spoken: the step's own label and, from an ai step, its reason. The technical
             # details stay in the result for the history page (2026-11-16: a raw error was read aloud).

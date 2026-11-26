@@ -86,7 +86,7 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
     case "list": {
       const v = b[1], Tag = v.numbered ? "ol" : "ul";
       const bad = v.failed || [], skip = v.skipped || [], notes = v.notes || [];
-      return <Tag className={`b-list${v.items.length > 8 ? " dense" : ""}`}>{v.items.map((it, i) => {
+      return <Tag className={`b-list${v.items.length > 8 || notes.some(Boolean) ? " dense" : ""}`}>{v.items.map((it, i) => {
         const st = v.done.includes(i) ? "done" : bad.includes(i) ? "bad" : skip.includes(i) ? "skip" : v.current === i ? "now" : "";
         const mark = { done: "✓", bad: "✗", skip: "–", now: "▶" }[st as "done"] ?? (v.numbered ? i + 1 : "•");
         return <li key={i} className={st}>
