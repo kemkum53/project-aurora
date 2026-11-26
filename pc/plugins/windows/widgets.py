@@ -203,7 +203,9 @@ def media_panel(now):
         return {"id": MEDIA_ID, "title": lang.t("Now playing"), "icon": "music", "widget": True, "blocks": blocks,
                 "sizes": {"s": [0], "m": [0], "l": [0], "xl": [0]}}
     sub = " · ".join(x for x in (now["artist"], now["app"]) if x)
-    blocks = [{"text": {"value": now["title"], "size": "big"}}, {"text": {"value": sub or " ", "size": "small"}}]
+    # the title at its normal size and cut: a video's long title in big type pushed the buttons out of a small tile
+    title = now["title"] if len(now["title"]) <= 70 else now["title"][:69] + "…"
+    blocks = [{"text": title}, {"text": {"value": sub or " ", "size": "small"}}]
     if now["end"] > 1:
         blocks.append({"progress": {"value": min(1, now["pos"] / now["end"]),
                                     "label": f"{_mmss(now['pos'])} / {_mmss(now['end'])}"}})
