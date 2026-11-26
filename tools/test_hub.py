@@ -204,6 +204,26 @@ def main():
     time.sleep(2)
     check("spoken once it stops", brain.said[-1:], ["Tokens renewed."])
 
+    # 2026-11-26: a background job's last steps on the home screen while it runs, then how it ended
+    h.board.panels.clear()
+    h.agent_update({"task": "j1", "kind": "do", "state": "running", "label": "Modem araştırması", "started": time.time(),
+                    "events": [{"label": "Note", "detail": "I search the shops."},
+                               {"label": "Searching the web", "detail": "4g modem"},
+                               {"label": "Reading a page", "detail": "hepsiburada.com"}]})
+    card = h.board.panels.get("aurora:job-j1")
+    check("a running job has a card", (card or {}).get("title"), "Modem araştırması")
+    lst = next((b for k, b in (card or {}).get("blocks", []) if k == "list"), {})
+    check("its steps, the newest running", (len(lst.get("items", [])), lst.get("done"), lst.get("current")), (2, [0], 1))
+    check("its own words above them", next((b["value"] for k, b in card["blocks"] if k == "text"), ""), "I search the shops.")
+    h.agent_update({"task": "s1", "kind": "script", "state": "running", "started": time.time(), "events": []})
+    check("a fast task has its own panel", "aurora:job-s1" in h.board.panels, False)
+    h.JOB_STAY_S = 0.3
+    h.agent_update({"task": "j1", "state": "done", "summary": "Three modems found."})
+    card = h.board.panels.get("aurora:job-j1")
+    check("ended: how it ended", (card or {}).get("tone"), "ok")
+    time.sleep(0.6)
+    check("then it goes", "aurora:job-j1" in h.board.panels, False)
+
     # 2026-11-26: the screen lists a turn's steps, each marked when it ends, under the assistant's own words
     h.live.note("pc", "  I open a new chat " + chr(10) + " in Gemini.  ")
     h.live.tool("pc", "pc__browser_web", {"op": "open", "url": "https://gemini.google.com/app"})

@@ -115,6 +115,7 @@ class Hub:
         self.presence = None          # presence.Presence (phone location, notifications), set by main
         self.push = None              # webpush.Push: notifications from the Aurora app, set by main
         self.last_user_at = 0.0       # the user's last request (any satellite)
+        self._job_shown = {}          # task -> when its card was last shown (-1: its end is shown)
         self.untold = None            # a task result that finished while the user was talking
         # announcements for the phone app while it is not connected and the user is away: an iPhone without push
         # connects only when it moves or is opened (phone/lib/app.dart _keepAliveIos); sent then (2026-11-20)
@@ -920,6 +921,49 @@ class Hub:
             a["updated"] = time.time()
             for old in sorted(self.agents, key=lambda k: self.agents[k].get("started") or 0)[:-6]:
                 del self.agents[old]
+        self._job_card(tid)
+
+    JOB_STEPS = 3                  # a running job's card shows its last steps
+    JOB_STAY_S = 15                # and stays this long after it ended
+
+    def _job_card(self, tid):
+        """A job an agent does in the background, on the home screen while it runs: its last steps, the newest
+        running, its own words above them; then how it ended, for JOB_STAY_S. Its steps were only on the Jobs page
+        (2026-11-26). A fast task has its own panel (taskscripts.py), so not those."""
+        board = getattr(self, "board", None)
+        with self.lock:
+            a = self.agents.get(tid)
+            if board is None or a is None or a.get("kind") in (None, "script"):
+                return
+            a = {**a, "events": list(a["events"])}
+            last = self._job_shown.get(tid, 0.0)
+        now, state = time.time(), a.get("state") or "running"
+        ended = state != "running"
+        if (not ended and now - last < 1.0) or (ended and last < 0):
+            return                      # at most once a second (docs/SCREEN.md); an ended one once
+        with self.lock:
+            self._job_shown[tid] = -1.0 if ended else now
+        title = (a.get("label") or " ".join(str(a.get("goal") or "").split()[:6]) or lang.t("Background job"))[:40]
+        steps = [e for e in a["events"] if e.get("label") != "Note"][-self.JOB_STEPS:]
+        note = next((e.get("detail") for e in reversed(a["events"]) if e.get("label") == "Note"), "")
+        items = [lang.t(str(e.get("label") or "")) + (f": {e['detail']}" if e.get("detail") else "") for e in steps]
+        blocks = []
+        if ended:
+            blocks.append({"text": (a.get("summary") or lang.t("Done.") if state == "done" else
+                                    a.get("summary") or lang.t("It stopped."))[:280]})
+        elif note:
+            blocks.append({"text": " ".join(note.split())[:200]})
+        if items:
+            blocks.append({"list": {"items": items, "done": list(range(len(items) - (0 if ended else 1))),
+                                    "current": None if ended else len(items) - 1}})
+        if not blocks:
+            blocks.append({"text": lang.t("Starting…")})
+        panel = {"id": f"job-{tid}", "title": title, "icon": "pc", "keep": True, "blocks": blocks}
+        if ended:
+            panel["tone"] = "ok" if state == "done" else "bad"
+        board.show(panel)
+        if ended:
+            threading.Timer(self.JOB_STAY_S, lambda: board.hide(board.key("aurora", f"job-{tid}"))).start()
 
     def tasks_note(self, within_s=6 * 3600):
         now = time.time()
