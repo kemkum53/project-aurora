@@ -1135,7 +1135,9 @@ class Hub:
             log.info("task result held while the user talks: %s", text[:100])
             threading.Thread(target=self._deliver_untold, args=(item,), daemon=True).start()
             return
-        if not sid and self.announce_to:
+        # where the user asked to hear a result: kept for a result, not used up by a timer or a device's message
+        # in between (2026-11-26: "notify my phone when it is done" was spent before the job ended)
+        if not sid and self.announce_to and task:
             sid, self.announce_to = self.announce_to, None
         sid = self._speaker_for(sid or self.last_sat)
         text = vault.spoken(vault.redact(text)[0])

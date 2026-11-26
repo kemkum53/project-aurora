@@ -218,10 +218,14 @@ def _voice_tools():
     names = "; ".join(f"{sid} = {label}" for sid, label in spk.items()) or "no device can speak now"
     return [
         {"type": "function", "function": {
-            "name": "announce_on", "description": "Choose where the next announcement is spoken, e.g. the result of a "
-                                                  "running task when the user says 'tell me in the living room when it is done' or "
-                                                  f"'notify my phone'. Devices: {names}; notify = a notification on "
-                                                  "the user's phone.",
+            "name": "announce_on", "description": "Choose where the result of work you run is said, when the user "
+                                                  "says 'tell me in the living room when it is done' or 'notify my "
+                                                  "phone'. It only routes a result something reports by itself: your "
+                                                  "own task, a fast task, a chat you started. It watches nothing: for "
+                                                  "work you did not start (a chat the user runs elsewhere) say you "
+                                                  "cannot follow it, unless a tool of yours can, and never promise "
+                                                  f"to tell them. Devices: {names}; notify = a notification on the "
+                                                  "user's phone.",
             "parameters": {"type": "object", "properties": {
                 "where": {"type": "string", "enum": [*spk, "notify"]}}, "required": ["where"]}}},
         {"type": "function", "function": {

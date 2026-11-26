@@ -128,8 +128,11 @@ def main():
     check("task result kept for the prompt", "08-print-tracker" in h.tasks_note(), True)
     check("task result in the conversation", "08-print-tracker" in h.recent()[-1]["assistant"], True)
     h.announce_to = "camera"
-    h.last_sat = "pc"
-    h.announce("The second task is done.")
+    h.last_sat, h.last_user_at = "pc", 0.0
+    h.live.phases.clear()               # no talk going on: a result is said at once
+    h.announce("Timer: pasta.")             # 2026-11-26: something else said in between does not use it up
+    check("a timer in between keeps it", h.announce_to, "camera")
+    h.announce("The second task is done.", task=True)
     check("'tell me on the camera when it is done' is honoured once", (brain.said[-1], h.announce_to), ("The second task is done.", None))
 
     # 2026-11-13: three tasks ran at once and each result was filed under another one.
