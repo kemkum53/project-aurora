@@ -315,8 +315,6 @@
     "Browser to use": "Kullanılacak tarayıcı",
     "When more than one browser has the extension; empty: the one you are in": "Eklenti birden fazla tarayıcıdaysa; boş: o an kullandığın",
     "Browser (in the background)": "Tarayıcı (arka planda)",
-    "Show its work in the browser on Aurora's screen": "Tarayıcıda yaptığını Aurora'nın ekranında göster",
-    "A picture of the tab it works in, renewed every few seconds while it works": "Çalıştığı sekmenin resmi, çalışırken birkaç saniyede bir yenilenir",
     "Click without bringing the browser to the front": "Tarayıcıyı öne getirmeden tıklama",
     "An MCP server": "Bir MCP sunucusu",
     "Paste the settings from the MCP's page, or its command": "MCP'nin sayfasındaki ayar metnini ya da komutunu yapıştır",
