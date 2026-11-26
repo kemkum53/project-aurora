@@ -206,6 +206,17 @@ pkg.mkdir(parents=True)
 (npm / "claude.cmd").write_text("@node %~dp0\\node_modules\\@anthropic-ai\\claude-code\\cli.js %*")
 (npm / "node.exe").write_text("")
 server._exe = lambda a: str(npm / "claude.cmd") if a == "claude" else None
+# a fast task (script) says how it ended: a run that went well is "done", a trial says so too
+import taskscripts  # noqa: E402
+taskscripts.save(taskscripts.validate({"name": "tiny", "title": "Tiny", "steps": [{"do": "pause", "seconds": 1}]}))
+for dry, want in ((False, "Tiny is done."), (True, "Tiny is done.")):
+    time.sleep(1.1)
+    r = server.run_script("tiny", dry=dry)
+    t = wait_done(r["task"])
+    check(f"script {'trial' if dry else 'run'} said done", (t["state"], said[-1][1]["text"].startswith(want),
+                                                             ("trial" in said[-1][1]["text"]) == dry),
+          ("done", True, True))
+
 was_windows, server.system.WINDOWS = server.system.WINDOWS, True
 check("a claude.cmd without its program: refused", (server._claude_argv()[0],
                                                       "error" in server.run_task("say hi & echo x", "do")),

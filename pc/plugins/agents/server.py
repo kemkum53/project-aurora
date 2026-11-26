@@ -1290,9 +1290,6 @@ def run_script(name, params=None, dry=False):
             for why, items in groups.items():
                 text += " " + (lang.t("{item} skipped: {why}.", item=", ".join(items), why=why) if len(items) <= 2
                                else lang.t("{n} items skipped: {why}.", n=len(items), why=why))
-        if dry:
-            text += " " + lang.t("It was a trial: {n} steps that would change something were not done.",
-                                 n=out.get("not_done") or 0)
         else:
             # Spoken: the step's own label and, from an ai step, its reason. The technical
             # details stay in the result for the history page (2026-11-16: a raw error was read aloud).
@@ -1306,6 +1303,11 @@ def run_script(name, params=None, dry=False):
                 text = lang.t("{title} was stopped.", title=script["title"])
             else:
                 text = lang.t("{title} did not finish.", title=script["title"])
+        # after the outcome, not in its place: as an else of it, every real run was said to have not finished
+        # (2026-11-26)
+        if dry:
+            text += " " + lang.t("It was a trial: {n} steps that would change something were not done.",
+                                 n=out.get("not_done") or 0)
         task.update(state="done" if out["ok"] else "error", summary=text[:300],
                     result=json.dumps(out, ensure_ascii=False)[:4000])
         log.info("script %s %s in %s s: %s", tid, "done" if out["ok"] else "stopped", secs, out.get("error") or "")
