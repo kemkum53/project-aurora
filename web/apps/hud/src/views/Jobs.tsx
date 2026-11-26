@@ -246,10 +246,10 @@ function Scripts({ active }: { active: boolean }) {
   };
   const list = data?.scripts || [];
   return (
-    <Frame style={{ flex: 1.2 }} title={<>{t("Scripts")} <small>{data?.online && list.length ? list.length : ""}</small></>}>
+    <Frame style={{ flex: 1.2 }} title={<>{t("Fast tasks")} <small>{data?.online && list.length ? list.length : ""}</small></>}>
       <div className="scroll">
         {!data ? <div className="empty">{t("Loading")}</div> : !data.online ? <div className="empty">{t("The PC is not connected")}</div>
-          : !list.length ? <div className="empty">{t("No scripts")}</div> : list.map((s) => {
+          : !list.length ? <div className="empty">{t("No fast tasks")}</div> : list.map((s) => {
             const lr = s.last_run, inputs = Object.entries(s.inputs || {});
             const sk = lr?.skipped || [];
             return (

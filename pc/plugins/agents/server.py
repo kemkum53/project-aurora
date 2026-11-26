@@ -1202,7 +1202,7 @@ def _script_lock(owner):
                                                      encoding="utf-8"))
 
 
-def run_script(name, params=None):
+def run_script(name, params=None, dry=False):
     import taskscripts
     import ui_lock
     try:
@@ -1227,7 +1227,7 @@ def run_script(name, params=None):
             return {"error": f"input {k!r} must be a {spec['type']}"}
     tid = time.strftime("%Y%m%d-%H%M%S")
     owner = f"script-{tid}"
-    task = _tasks[tid] = {"goal": f"Script: {script['title']}", "kind": "script", "state": "running",
+    task = _tasks[tid] = {"goal": ("Trial: " if dry else "Script: ") + script["title"], "kind": "script", "state": "running",
                           "started": time.time(), "folder": None, "script": script["name"]}
     py = PY
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC", "CLAUDE"))}
@@ -1251,7 +1251,7 @@ def run_script(name, params=None):
               "cwd": str(AI_WORK), "env": env, "lock": lambda s: _script_lock(s or owner)}
     # show steps: the run's own panel on Aurora's screen, in this plugin's name (the plugin kit's p.show / p.hide)
     runner = task["runner"] = taskscripts.Runner(script, params, notify, secret, ai_env, call_plugin,
-                                                 show=p.show, hide=p.hide)
+                                                 show=p.show, hide=p.hide, dry=bool(dry))
 
     screen = taskscripts.uses_screen(script)
 
@@ -1290,6 +1290,9 @@ def run_script(name, params=None):
             for why, items in groups.items():
                 text += " " + (lang.t("{item} skipped: {why}.", item=", ".join(items), why=why) if len(items) <= 2
                                else lang.t("{n} items skipped: {why}.", n=len(items), why=why))
+        if dry:
+            text += " " + lang.t("It was a trial: {n} steps that would change something were not done.",
+                                 n=out.get("not_done") or 0)
         else:
             # Spoken: the step's own label and, from an ai step, its reason. The technical
             # details stay in the result for the history page (2026-11-16: a raw error was read aloud).
@@ -1602,7 +1605,8 @@ SCRIPT_FORMAT = (
     "scripts (the list is under plugin_steps; args marked secret may take a _name value, no other field may); "
     "run {program, timeout?} runs a program the user listed in "
     "script-programs.json in Aurora's folder (by its name; no other command). "
-    "On Aurora's screen while it runs (put it first; the runner updates it after every step by itself): "
+    "On Aurora's screen while it runs: a loop's progress is shown by itself; for a panel of your own (put it first; "
+    "the runner updates it after every step by itself): "
     "show {id?, title?, icon?, blocks: [1-6], stay?} a panel (docs/SCREEN.md blocks: text, stat, status, progress, "
     "list, table, tiles, chart...; strings may use {input} and {saved}, never a _secret) plus "
     "{items: '<list>'} every item of the each loop over that list with done / failed / skipped / now and a note, "
@@ -1613,13 +1617,15 @@ SCRIPT_FORMAT = (
 
 # Tool descriptions reach the model cut at 1024 characters (hub mcphost), so the format is given by
 # script_list and with every error instead (2026-11-16: the model probed the format with 6 saves).
-@p.tool("Turn a saved task (Tasks note) into a script that runs without the model: fixed steps, much faster, "
-        "and it never does anything outside its steps. When the user asks ('turn this into a script'): FIRST call "
-        "script_list, its answer has the exact script format; read the task's Tasks note and its last good run "
-        "(task_steps). Then write the whole script in one go with the window names, texts and URLs from that run; "
-        "an ai step only where judgement is needed, small, with may listing the actions it must do. Do not save "
-        "drafts or probes. A script that script_list marks needs_fix must be rewritten, not reported as done. "
-        "Then add '- [script] <name>' to the note (memory op=rewrite).",
+@p.tool("Make a saved task fast ('make it fast', 'speed it up'): fixed steps that run without the model, far "
+        "faster, never doing anything outside them. To the user it is the task's fast way, never a 'script'. "
+        "1) script_list: the exact format, the plugins' steps, the programs. 2) Read the task's Tasks note and its "
+        "last good run (task_steps): take window names, texts, URLs and order from it; with no good run, do the "
+        "task with do first. 3) Write it whole in one go: background steps (hover with tab, copy, plugin) before "
+        "screen ones; an ai step only where judgement is needed, small, with may; short labels (said and shown as "
+        "the reason). A loop's progress shows on the screen by itself. 4) Fix every error and warning, save again. "
+        "5) Run it with dry true (a trial, nothing changes), read its trace (task_steps), fix it. 6) Add "
+        "'- [script] <name>' to the note (memory op=rewrite); tell the user it is ready.",
         {"script": {"type": "object", "description": "the whole script, in the format script_list gives"}},
         required=["script"])
 def script_save(script):
@@ -1628,20 +1634,23 @@ def script_save(script):
         s = taskscripts.save(script)
     except taskscripts.ScriptError as e:
         return {"error": str(e), "format": SCRIPT_FORMAT}
-    return {"ok": True, "name": s["name"], "version": s["version"], "steps": len(s["steps"]),
-            "warnings": taskscripts.warnings(s),
-            "note": "Saved. Tell the user in one or two sentences; run it only when they ask."}
+    warn = taskscripts.warnings(s, {(x["plugin"], x["tool"]) for x in plugin_steps()})
+    return {"ok": True, "name": s["name"], "version": s["version"], "steps": len(s["steps"]), "warnings": warn,
+            "note": ("It will not run until these warnings are fixed: fix them and save again." if warn else
+                     "Saved. Now a trial: script_run with dry true, then read its trace with task_steps.")}
 
 
-@p.tool("Run a saved task's script (see script_list): it runs its fixed steps on the PC without the model, "
-        "far faster than do, and reports by voice when done. Use it instead of do whenever the asked task has a "
-        "script. A step that fails stops it with the reason: then tell the user, do not retry it with do on your "
-        "own unless they ask.",
+@p.tool("Run a saved task's fast way (see script_list): its fixed steps on the PC without the model, far "
+        "faster than do; it reports by voice when done. Use it instead of do whenever the asked task has one. A "
+        "step that fails stops it with the reason: tell the user, do not retry with do on your own unless they ask. "
+        "dry: a trial after saving a new or changed one: the steps that read run, the ones that would change "
+        "something (click, type, sign in, programs, plugin steps) are only counted.",
         {"name": {"type": "string"},
-         "params": {"type": "object", "description": "the script's inputs, e.g. {accounts: ['player1']}"}},
+         "params": {"type": "object", "description": "the script's inputs, e.g. {accounts: ['player1']}"},
+         "dry": {"type": "boolean", "description": "a trial: nothing is changed"}},
         required=["name"])
-def script_run(name, params=None):
-    r = run_script(name, params)
+def script_run(name, params=None, dry=False):
+    r = run_script(name, params, dry)
     if r.get("ok"):
         r["note"] = "Under way. Answer in two to five words as if you are doing it yourself ('Starting.')."
     return r
@@ -1651,7 +1660,8 @@ def script_run(name, params=None):
         "script_save.")
 def script_list():
     import taskscripts
-    return {"scripts": taskscripts.all_scripts(), "format": SCRIPT_FORMAT, "plugin_steps": plugin_steps()}
+    return {"scripts": taskscripts.all_scripts(), "format": SCRIPT_FORMAT, "plugin_steps": plugin_steps(),
+            "programs": sorted(taskscripts.programs()), "reference": "docs/SCRIPTS.md in Aurora's repository"}
 
 
 def plugin_steps():

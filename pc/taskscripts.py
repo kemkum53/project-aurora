@@ -87,6 +87,13 @@ SHOW_EVERY_S = 1.0              # the screen gets a panel at most once a second 
 # cut off with their reasons): while running, the rows around the one running now; when done, the ones renewed or
 # failed, and the skipped ones counted in a line, by reason.
 SHOW_ROWS = 3
+# A trial run (dry) does the steps that read and only lists these, the ones that change something: nothing is clicked,
+# typed, signed in or run. A plugin step may change anything, so it is left out too (steam not_playing only reads).
+ACTS = {"focus", "tab", "click", "type", "secret", "key", "tray", "ai", "plugin", "run"}
+
+
+def acts(step):
+    return step["do"] in ACTS or step["do"] == "steam" and not step.get("not_playing")
 # Steps that use the mouse or the keyboard: a script with none of them does not take the input lock and leaves the
 # user at their own work (a hover with a tab goes through the browser extension; reading a window needs no lock).
 SCREEN_OPS = {"focus", "tab", "click", "type", "secret", "key", "tray", "ai"}
@@ -282,15 +289,26 @@ def action_words():
     return _ACTIONS[L.code]
 
 
-def warnings(script):
-    """Things that pass the checks but will most likely fail when run."""
+def warnings(script, plugin_tools=None):
+    """Things that pass the checks but will most likely fail when run. plugin_tools: {(plugin, tool)} the installed
+    plugins offer to scripts (None: not known here, not checked)."""
     out = []
+    progs = programs()
 
     def walk(steps, path):
         for i, s in enumerate(steps, 1):
             where = f"step {path}{i}"
             if s["do"] == "ai" and not s.get("may") and action_words().search(s.get("goal", "")):
                 out.append(f"{where} (ai): its goal acts (click, type...) but may is empty, so it can only look")
+            if s["do"] == "run" and s.get("program") not in progs:
+                out.append(f"{where} (run): no program {s.get('program')!r} in script-programs.json "
+                           f"(known: {sorted(progs)}); the user adds it there")
+            if plugin_tools is not None and s["do"] in ("plugin", "steam"):
+                tool = (s.get("plugin"), s.get("tool")) if s["do"] == "plugin" else \
+                    ("steam", "not_playing" if s.get("not_playing") else "open_page" if s.get("open") else "sign_in")
+                if tool not in plugin_tools:
+                    out.append(f"{where} ({s['do']}): no installed plugin offers {tool[0]}.{tool[1]} to scripts "
+                               f"(see plugin_steps in script_list); is the plugin installed and on?")
             if s["do"] in ("wait", "check") and not s.get("window") and not s.get("var"):
                 out.append(f"{where} ({s['do']}): no window, it reads whatever window is in front then")
             if s["do"] == "each":
@@ -564,8 +582,10 @@ class Runner:
     """One run of a script. notify(event) gets each step for the live view; secret(name) types a vault
     value into the focused field; lock(session) hands the mouse and keyboard lock to a session."""
 
-    def __init__(self, script, params, notify, secret, ai_env, call_plugin=None, show=None, hide=None):
+    def __init__(self, script, params, notify, secret, ai_env, call_plugin=None, show=None, hide=None, dry=False):
         self.s, self.notify, self.secret, self.ai_env = script, notify, secret, ai_env
+        self.dry = dry              # a trial: the steps that act are only listed (ACTS)
+        self.would = 0              # how many steps a trial left out
         # show(panel) / hide(panel id): Aurora's screen (the plugin kit's p.show / p.hide); None: no screen here
         self._show, self._hide = show, hide
         self.panels = {}            # show id -> its step (the blocks are filled again after every step)
@@ -600,6 +620,7 @@ class Runner:
         return VAR_RE.sub(sub, val)
 
     def run(self):
+        self.auto_panel()
         try:
             self.steps(self.s["steps"], "")
         except Stop as e:
@@ -609,6 +630,27 @@ class Runner:
         return {"ok": True, **self.summary()}
 
     # the screen ------------------------------------------------------------------------------------------------
+
+    def auto_panel(self):
+        """A script with loops and no show step of its own shows their progress anyway: every fast task shows what
+        it does without the one who wrote it having to remember."""
+        lists = []
+
+        def walk(steps):
+            for s in steps:
+                if s["do"] in ("show", "hide"):
+                    return True
+                if s["do"] == "each":
+                    if s["list"] not in lists:
+                        lists.append(s["list"])
+                    if walk(s["steps"]):
+                        return True
+            return False
+        if self._show is None or walk(self.s["steps"]) or not lists:
+            return
+        blocks = [b for name in lists[:3] for b in ({"count": name}, {"items": name})]
+        self.panels["run"] = {"do": "show", "blocks": blocks}
+        self.refresh()
 
     def panel_id(self, sid):
         return f"{self.s['name'][:23]}.{sid}"
@@ -742,7 +784,7 @@ class Runner:
 
     def summary(self):
         return {"steps_done": self.done, "seconds": round(time.time() - self.started), "skipped": self.skipped,
-                "say": self.said, "failed": self.failed}
+                "say": self.said, "failed": self.failed, **({"dry": True, "not_done": self.would} if self.dry else {})}
 
     def steps(self, steps, path):
         for i, s in enumerate(steps, 1):
@@ -808,6 +850,11 @@ class Runner:
         return present != bool(w.get("not"))
 
     def one(self, s, where):
+        if self.dry and acts(s):
+            self.would += 1
+            if s.get("save"):
+                self.vars[s["save"]] = None
+            return "trial: not done"
         op, f = s["do"], {k: self.fill(v) for k, v in s.items()}
         if op == "focus":
             return desk.focus(f["app"])["title"]

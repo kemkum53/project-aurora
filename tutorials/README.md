@@ -10,6 +10,7 @@ through them.
 | [Your own wake word](wake-word) | a phrase of your choice ("Hey Nova") for the PC, cameras and ESP32 satellites, added on Settings > Voice | Docker, an NVIDIA GPU, a few hours |
 | [Your own voice](voice) | Aurora speaking in a voice you choose: a recording for the PC, or a trained Piper voice for the hub | a recording; for Piper an NVIDIA GPU and an evening |
 | [Your own device](devices) | a satellite, camera, sensor or button that pairs with Aurora, with its tools and its microphone; how it gets the wake word's model | Python, or a microcontroller and the spec |
+| [Saved tasks, made fast](tasks) | a job Aurora learns once, does again when you ask, and runs in seconds without the model | Aurora PC; no code |
 | [Plugins](plugins) | new tools for the hub or the PC: one folder, `plugin.json` and a Python file | Python |
 | [Aurora PC plugins](../pc/PLUGINS.md) | new tools on the PC | Python |
 

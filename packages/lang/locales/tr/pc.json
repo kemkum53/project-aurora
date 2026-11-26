@@ -127,6 +127,7 @@
     "It took {secs} seconds.": "{secs} saniye sürdü.",
     "{item} skipped: {why}.": "{item} atlandı: {why}.",
     "{n} items skipped: {why}.": "{n} tanesi atlandı: {why}.",
+    "It was a trial: {n} steps that would change something were not done.": "Bu bir provaydı: bir şeyi değiştirecek {n} adım yapılmadı.",
     "{title} stopped at step {step}: {label}.": "{title}, {step}. adımda durdu: {label}.",
     "{title} was stopped.": "{title} durduruldu.",
     "{title} did not finish.": "{title} yarıda kaldı.",

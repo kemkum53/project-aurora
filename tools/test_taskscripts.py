@@ -378,6 +378,42 @@ out = taskscripts.Runner(taskscripts.validate(SHOWN), {"accounts": ["good"], "wh
                          lambda n: None, None, show=lambda panel: 1 / 0, hide=hidden.append).run()
 check("show: a broken screen never stops the run", out["ok"], True)
 
+# a loop with no show step of its own: its progress is on the screen anyway
+shown.clear()
+taskscripts.Runner(taskscripts.validate({**SHOWN, "steps": SHOWN["steps"][1:]}), {"accounts": ["good"], "who": "x"},
+                   events.append, lambda n: None, None, show=shown.append, hide=hidden.append).run()
+check("auto panel: shown for a loop", [next(iter(b)) for b in shown[-1]["blocks"]] if shown else None,
+      ["progress", "list"])
+shown.clear()
+taskscripts.Runner(taskscripts.validate({**SHOWN, "steps": [{"do": "say", "text": "hi"}]}), {"accounts": [], "who": "x"},
+                   events.append, lambda n: None, None, show=shown.append, hide=hidden.append).run()
+check("auto panel: none without a loop", shown, [])
+
+# a trial (dry): what reads runs, what acts is only counted
+calls.clear()
+desk.find = lambda text, window=None, limit=1, **k: {"found": []}
+r = taskscripts.Runner(taskscripts.validate(GOOD), {"accounts": ["good", "good2"]}, events.append, lambda n: None, None,
+                       dry=True)
+out = r.run()
+desk.find = real_find
+check("dry: nothing acted (only waits read)", [c for c in calls if c[0] != "wait"], [])
+check("dry: the acting steps counted", (out["ok"], out["dry"], out["not_done"]), (True, True, 2 + 2 * 4))
+check("dry: reads ran (wait)", any(e.get("detail", "").startswith("LIBRARY") for e in r.log), True)
+check("dry: an ai value is None", r.vars["rows"], None)
+
+# warnings: a program not listed, a plugin tool not installed
+w = taskscripts.warnings(taskscripts.validate({**GOOD, "steps": [{"do": "run", "program": "nope"}]}))
+check("warning: unknown program", "no program 'nope'" in " ".join(w), True)
+PLS = {**GOOD, "steps": [{"do": "plugin", "plugin": "steam", "tool": "sign_in"}, {"do": "steam", "not_playing": True}]}
+check("warning: plugin tools not installed", len(taskscripts.warnings(taskscripts.validate(PLS), set())), 2)
+check("no warning: plugin tools installed",
+      taskscripts.warnings(taskscripts.validate(PLS), {("steam", "sign_in"), ("steam", "not_playing")}), [])
+check("no plugin check when not known", taskscripts.warnings(taskscripts.validate(PLS)), [])
+
+# the reference names every step
+doc = (pathlib.Path(__file__).resolve().parents[1] / "docs" / "SCRIPTS.md").read_text(encoding="utf-8")
+check("docs/SCRIPTS.md has every op", [op for op in taskscripts.OPS if f"`{op}`" not in doc], [])
+
 # STOP ends a running child at once (an ai step, a program), not after it finishes
 import time  # noqa: E402
 t0 = time.time()

@@ -36,10 +36,10 @@ export function describe(a: Pick<Activity, "tool" | "args">): [string, string] {
     case "stop": return ["Stop", s(g.task || "")];
     case "task_steps": return ["Agent's steps", s(g.query || g.task || "last job")];
     case "tasks": return ["Agent jobs", ""];
-    case "script_save": return ["Script saved", s((g.script && (g.script.title || g.script.name)) || "")];
-    case "script_run": return ["Script", s(g.name)];
-    case "script_list": return ["Scripts", ""];
-    case "script_show": return ["Script", s(g.name)];
+    case "script_save": return ["Fast task saved", s((g.script && (g.script.title || g.script.name)) || "")];
+    case "script_run": return ["Fast task", s(g.name)];
+    case "script_list": return ["Fast tasks", ""];
+    case "script_show": return ["Fast task", s(g.name)];
     case "control": return ["Home device", `${s(g.entity_id).split(".").pop()} · ${s(g.action)}`];
     case "search": return ["Web search", s(g.query)];
     case "read_page": return ["Page read", host(g.url)];
@@ -89,7 +89,7 @@ export const shortGoal = (g?: string) => {
   const w = String(g || "").replace(/\s+/g, " ").trim().split(" ");
   return w.slice(0, 7).join(" ") + (w.length > 7 ? "…" : "");
 };
-export const KIND: Record<string, string> = { do: "Do", project: "Project", research: "Research", script: "Script" };
+export const KIND: Record<string, string> = { do: "Do", project: "Project", research: "Research", script: "Fast task" };
 export const AST: Record<string, string> = { running: "Running", done: "Done", stopped: "Stopped", timeout: "Timed out", error: "Error" };
 export const WAITK: Record<string, string> = { question: "Question", secret: "Secret", approval: "Approval" };
 
