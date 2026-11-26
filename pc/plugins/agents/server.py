@@ -1315,7 +1315,8 @@ def run_script(name, params=None, dry=False):
         announce(text[:300], result=json.dumps(out, ensure_ascii=False)[:1500], tid=tid)
 
     threading.Thread(target=work, name=f"script-{tid}", daemon=True).start()
-    p.task_started(tid, "script", f"script {script['name']}: {params}")
+    # its title, as the user calls it: the name and the raw inputs showed in the chat (2026-11-26)
+    p.task_started(tid, "script", ("Trial: " if dry else "") + script["title"])
     return {"ok": True, "task": tid, "script": script["name"]}
 
 

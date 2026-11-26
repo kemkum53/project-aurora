@@ -79,7 +79,8 @@ export function fullReply(s?: string): string {
 export function taskNote(u?: string): string | null {
   const m = /^\(Background task finished:?\s*([\s\S]*?)\)?$/.exec(String(u || "").trim());
   if (!m) return null;
-  let l = m[1].split(" — ")[0].split(" - do:")[0].trim();
+  // a fast task started by an older Aurora PC: "script <name>: {inputs}" -> its name
+  let l = m[1].split(" — ")[0].split(" - do:")[0].replace(/^script\s+(\S+):\s*\{[\s\S]*$/, "$1").trim();
   if (l.length > 50) l = l.slice(0, 47) + "…";
   return l;
 }
