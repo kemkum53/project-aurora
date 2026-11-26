@@ -1,5 +1,5 @@
-// JOBS: every task in its own card (its steps as they come), the user's schedules, and the main PC's saved-task
-// scripts.
+// JOBS: every job in its own card (its steps as they come), the user's schedules, and the saved tasks (memory
+// folder Tasks), each with its fast way when the main PC has one (⚡).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Modal, NumberInput, Select, useToast } from "@ui/components";
@@ -19,7 +19,7 @@ export default function Jobs({ active }: { active: boolean }) {
       <JobGrid />
       <div className="stack">
         <Schedules />
-        <Scripts active={active} />
+        <Tasks active={active} />
       </div>
     </div>
   );
@@ -185,10 +185,10 @@ function Schedules() {
   );
 }
 
-// ------------------------------------------------------------------------------------------- scripts (the main PC's)
+// ------------------------------------------------------------------------------------------- saved tasks and their fast ways
 
 type Input = { type?: string; default?: unknown };
-type Script = { name: string; title?: string; version?: number; steps: number; background?: boolean; needs_fix?: boolean;
+type Fast = { name: string; title?: string; version?: number; steps: number; background?: boolean; needs_fix?: boolean;
   inputs?: Record<string, Input>; last_run?: { ok: boolean; at: number; seconds?: number | null; skipped?: string[]; error?: string; params?: Record<string, unknown> } };
 type StepSpec = { do: string; label?: string; list?: string; steps?: StepSpec[] };
 
@@ -199,17 +199,19 @@ function stepLabels(steps?: StepSpec[], path = ""): string[] {
   });
 }
 
-function Scripts({ active }: { active: boolean }) {
+type SavedTask = { title: string; path?: string | null; fast?: Fast | null };
+
+function Tasks({ active }: { active: boolean }) {
   const { t } = useTx();
   const toast = useToast();
-  const [data, setData] = useState<{ online?: boolean; scripts?: Script[] } | null>(null);
+  const [data, setData] = useState<{ online?: boolean; tasks?: SavedTask[] } | null>(null);
   const [openS, setOpenS] = useState<string | null>(null);
   const [runS, setRunS] = useState<string | null>(null);
   const [steps, setSteps] = useState<Record<string, string[]>>({});
   const [going, setGoing] = useState(false);
   const at = useRef(0), runRef = useRef(runS); runRef.current = runS;
   const load = useCallback(async () => {
-    try { setData(await api("scripts")); at.current = Date.now(); } catch { /* next time */ }
+    try { setData(await api("tasks")); at.current = Date.now(); } catch { /* next time */ }
   }, []);
   useEffect(() => {
     if (!active) return;
@@ -226,37 +228,48 @@ function Scripts({ active }: { active: boolean }) {
     setOpenS(on);
     if (on && !steps[n]) {
       let l: string[];
-      try { l = stepLabels((await api("script?name=" + encodeURIComponent(n))).steps); } catch { l = ["?"]; }
+      try { l = stepLabels((await api("fast?name=" + encodeURIComponent(n))).steps); } catch { l = ["?"]; }
       setSteps((s) => ({ ...s, [n]: l }));
     }
   };
-  const go = async (s: Script, form: HTMLElement) => {
+  // a task with a fast way runs it (with its inputs); one without is done by the agent from its note
+  const go = async (task: SavedTask, form: HTMLElement | null) => {
     const params: Record<string, unknown> = {};
-    form.querySelectorAll<HTMLInputElement>("[data-in]").forEach((i) => {
+    form?.querySelectorAll<HTMLInputElement>("[data-in]").forEach((i) => {
       const v = i.value.trim(); if (!v) return;
       params[i.dataset.in!] = i.dataset.type === "list" ? v.split(",").map((x) => x.trim()).filter(Boolean)
         : i.dataset.type === "number" ? +v : v;
     });
     setGoing(true);
     let r: { error?: string } = {};
-    try { r = await api("script_run", { name: s.name, params }); } catch { /* offline */ }
+    try { r = await api("task_run", { name: task.fast?.name || task.title, ...(task.fast ? { params } : {}) }); } catch { /* offline */ }
     setGoing(false); setRunS(null);
-    if (r.error) toast(r.error, true);
+    if (r.error) toast(r.error, true); else toast(t("Started: {x}", { x: task.title }));
     setTimeout(load, 3000);
   };
-  const list = data?.scripts || [];
+  const list = data?.tasks || [];
   return (
-    <Frame style={{ flex: 1.2 }} title={<>{t("Fast tasks")} <small>{data?.online && list.length ? list.length : ""}</small></>}>
+    <Frame style={{ flex: 1.2 }} title={<>{t("Tasks")} <small>{list.length || ""}</small></>}>
       <div className="scroll">
-        {!data ? <div className="empty">{t("Loading")}</div> : !data.online ? <div className="empty">{t("The PC is not connected")}</div>
-          : !list.length ? <div className="empty">{t("No fast tasks")}</div> : list.map((s) => {
+        {!data ? <div className="empty">{t("Loading")}</div>
+          : !list.length ? <div className="empty">{t("No saved tasks yet: do a job with Aurora once, then say “save this as a task”.")}</div> : list.map((task) => {
+            const s = task.fast;
+            if (!s) return (
+              <div className="scr" key={task.title}>
+                <div className="head2">
+                  <div><div className="t">{task.title}</div><div className="w">{t("Done by the agent from its note")}</div></div>
+                  <span className="memtools"><button className="mini" disabled={going || !data.online} title={data.online ? "" : t("The PC is not connected")}
+                    onClick={() => void go(task, null)}>{t("Run")}</button></span>
+                </div>
+              </div>
+            );
             const lr = s.last_run, inputs = Object.entries(s.inputs || {});
             const sk = lr?.skipped || [];
             return (
-              <div className="scr" key={s.name}>
+              <div className="scr" key={task.title}>
                 <div className="head2">
-                  <div><div className="t">{s.title || s.name}</div>
-                    <div className="w">{s.name} · V{s.version || 1} · {t("{x} steps", { x: s.steps })} · {s.background ? t("Background") : t("Uses the screen")}{s.needs_fix ? ` · ${t("Needs fix")}` : ""}</div></div>
+                  <div><div className="t"><span className="fastb" title={t("Has a fast way: fixed steps, in seconds")}>⚡</span>{task.title}</div>
+                    <div className="w">{t("Fast")} · {t("{x} steps", { x: s.steps })} · {s.background ? t("Background") : t("Uses the screen")}{s.needs_fix ? ` · ${t("Needs fix")}` : ""}</div></div>
                   <span className="memtools"><button className="mini" onClick={() => setRunS(runS === s.name ? null : s.name)}>{t("Run")}</button>
                     <button className="mini muted" onClick={() => void showSteps(s.name)}>{openS === s.name ? t("Close") : t("Steps")}</button></span>
                 </div>
@@ -272,7 +285,7 @@ function Scripts({ active }: { active: boolean }) {
                       return <label key={k}>{i.type === "list" ? t("{x} (comma separated)", { x: k }) : k}
                         <input type="text" data-in={k} data-type={i.type || ""} defaultValue={val} /></label>;
                     })}
-                    <div><button className="mini" disabled={going} onClick={(e) => void go(s, (e.currentTarget.closest(".run") as HTMLElement))}>{t("Start")}</button>{" "}
+                    <div><button className="mini" disabled={going} onClick={(e) => void go(task, (e.currentTarget.closest(".run") as HTMLElement))}>{t("Start")}</button>{" "}
                       <button className="mini muted" onClick={() => setRunS(null)}>{t("Cancel")}</button></div>
                   </div>
                 ) : null}

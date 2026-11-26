@@ -488,16 +488,14 @@ def serve(port):
                 self._json({"templates": schedule_mod.templates()})
             elif method == "GET" and path == "/api/hub/status":
                 self._json(h.status())
-            elif method == "GET" and path in ("/api/hub/scripts", "/api/hub/script"):
-                # the saved-task scripts of the main PC (JOBS page); a PC that is off is not woken for a list
+            elif method == "GET" and path == "/api/hub/tasks":
+                # the saved tasks (memory folder Tasks) with their fast ways on the main PC, one list (JOBS page);
+                # a PC that is off is not woken for it: the tasks show without their fast ways
+                self._json(h.saved_tasks())
+            elif method == "GET" and path == "/api/hub/fast":
                 pc = h.main_pc()
-                if not pc or not h.online(pc):
-                    self._json({"online": False, "scripts": []})
-                elif path == "/api/hub/scripts":
-                    r = h.pc_tool("agents_script_list", pc)
-                    self._json({"online": True, "pc": pc, "scripts": r.get("scripts") or [], "error": r.get("error")})
-                else:
-                    self._json(h.pc_tool("agents_script_show", pc, name=str(self.query.get("name") or "")))
+                self._json(h.pc_tool("agents_fast_show", pc, name=str(self.query.get("name") or ""))
+                           if pc and h.online(pc) else {"error": "the PC is not connected"})
             elif method == "GET" and path == "/api/hub/features":
                 self._json({"cards": h.features()})
             elif path == "/api/hub/home":
@@ -872,10 +870,10 @@ def serve(port):
                     self._json({"ok": True})
                 elif path == "/api/hub/agent_stop":
                     self._json(h.stop_task(body.get("task")))
-                elif path == "/api/hub/script_run":
+                elif path == "/api/hub/task_run":
                     pc = h.main_pc()
-                    params = body.get("params") if isinstance(body.get("params"), dict) else {}
-                    self._json(h.pc_tool("agents_script_run", pc, name=str(body.get("name") or ""), params=params)
+                    params = body.get("params") if isinstance(body.get("params"), dict) else None
+                    self._json(h.pc_tool("agents_task_run", pc, name=str(body.get("name") or ""), params=params)
                                if pc and h.online(pc) else {"error": "the PC is not connected"})
                 elif path == "/api/hub/task":
                     # A PC plugin started work in the background (aurora/task): listed until its announce.

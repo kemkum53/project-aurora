@@ -188,7 +188,7 @@ Aurora additions, all optional:
 
 ## Steps for saved-task scripts
 
-A saved-task script (the agents plugin's `script_save`, `pc/taskscripts.py`) runs fixed steps without the model.
+A saved-task script (the agents plugin's `fast_save`, `pc/taskscripts.py`) runs fixed steps without the model.
 A plugin can add steps of its own: list the tools in `script_tools` and a script calls them with
 
 ```json

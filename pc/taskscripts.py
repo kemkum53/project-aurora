@@ -1,7 +1,7 @@
 """Saved-task scripts: a repeatable job as a fixed list of steps that runs without the model.
 
 A saved task (memory folder Tasks) that works the same way every time is turned into a script by
-the main assistant (agents plugin: script_save). The runner does exactly the listed steps with the
+the main assistant (agents plugin: fast_save). The runner does exactly the listed steps with the
 desk helpers and nothing else: there is no step for a shell, a file or code, a template can only use
 the script's declared inputs and the values earlier steps saved, and any step that does not succeed
 stops the run (or, where the script says so, skips the current item of a loop). Only an "ai" step
@@ -308,7 +308,7 @@ def warnings(script, plugin_tools=None):
                     ("steam", "not_playing" if s.get("not_playing") else "open_page" if s.get("open") else "sign_in")
                 if tool not in plugin_tools:
                     out.append(f"{where} ({s['do']}): no installed plugin offers {tool[0]}.{tool[1]} to scripts "
-                               f"(see plugin_steps in script_list); is the plugin installed and on?")
+                               f"(see plugin_steps in fast_list); is the plugin installed and on?")
             if s["do"] in ("wait", "check") and not s.get("window") and not s.get("var"):
                 out.append(f"{where} ({s['do']}): no window, it reads whatever window is in front then")
             if s["do"] == "each":

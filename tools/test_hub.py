@@ -204,6 +204,25 @@ def main():
     time.sleep(2)
     check("spoken once it stops", brain.said[-1:], ["Tokens renewed."])
 
+    # 2026-11-26: one list of saved tasks, each with its fast way (⚡) when the PC has one
+    import memory
+    real_notes = memory.notes
+    memory.notes = lambda *a, **k: [{"title": "Arc Vault token", "path": "Tasks/Arc Vault token.md", "folder": "Tasks", "modified": 5},
+                                    {"title": "Weekly report", "path": "Tasks/Weekly report.md", "folder": "Tasks", "modified": 9},
+                                    {"title": "Shopping", "path": "HowTo/Shopping.md", "folder": "HowTo", "modified": 7}]
+    h2 = hub.Hub(lambda: brain)
+    h2.main_pc, h2.online = lambda: "pc", lambda d: True
+    h2.pc_tool = lambda tool, pc, **k: {"scripts": [{"name": "arc-vault-token", "title": "Arc Vault hesap token",
+                                                     "note": "Tasks/Arc Vault token"},
+                                                    {"name": "lone", "title": "Lone fast way"}]}
+    st = h2.saved_tasks()["tasks"]
+    check("tasks: fast ones first, matched by their note", [(t["title"], (t["fast"] or {}).get("name")) for t in st],
+          [("Arc Vault token", "arc-vault-token"), ("Lone fast way", "lone"), ("Weekly report", None)])
+    h2.online = lambda d: False
+    check("PC off: the tasks without fast ways", [(t["title"], t["fast"]) for t in h2.saved_tasks()["tasks"]],
+          [("Weekly report", None), ("Arc Vault token", None)])
+    memory.notes = real_notes
+
     # 2026-11-26: a background job's last steps on the home screen while it runs, then how it ended
     h.board.panels.clear()
     h.agent_update({"task": "j1", "kind": "do", "state": "running", "label": "Modem araştırması", "started": time.time(),

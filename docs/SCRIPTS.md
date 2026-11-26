@@ -7,13 +7,14 @@ recipe.
 
 A saved task can also have a **fast way**: the same job as a fixed list of steps that runs without the model. It is
 far faster (seconds instead of minutes), costs nothing, and can never do anything that is not in its steps. To the
-user it is the task's fast way ("Fast tasks" on the Jobs page); in the code and in this document it is a *script*
+user it is the task's fast way (⚡ in the Tasks list on the Jobs page); in the code and in this document it is a *script*
 (`pc/taskscripts.py`).
 
 | | Saved task | Its fast way (script) |
 |---|---|---|
 | Where | a memory note, `Tasks/<name>` | `<Aurora PC data>/scripts/<name>.json`, every version kept |
-| Runs with | an agent and the model (`agents_task` kind `do`) | the runner, without the model (`script_run`) |
+| Runs with | an agent and the model | the runner, without the model |
+| Started by | `task_run` (the agents plugin): the fast way when there is one, else the agent from the note; `slow: true` for the agent anyway | |
 | Speed | minutes | seconds |
 | When the page changes | finds its way | stops at the step that no longer fits, with the reason |
 | Made by | the agent, when the user says "save this as a task" | Aurora, when the user says "make it fast" |
@@ -77,7 +78,7 @@ Every step may also have:
 |---|---|---|
 | `hover` | `text`, `tab`, `window?`, `save?` | reads the card that appears when the mouse rests on `text` in a browser tab, through the browser extension (without `tab`: the real mouse, on the screen) |
 | `copy` | `tab`, `button`, `near?`, `save: _name` | presses a page's copy button in a background tab and keeps what it would have copied, as a secret; the clipboard is untouched |
-| `plugin` | `plugin`, `tool`, `args?`, `save?`, `timeout? <=300` | a tool an installed plugin offers to scripts (its manifest's `script_tools`, [pc/PLUGINS.md](../pc/PLUGINS.md)); `script_list` lists them under `plugin_steps` |
+| `plugin` | `plugin`, `tool`, `args?`, `save?`, `timeout? <=300` | a tool an installed plugin offers to scripts (its manifest's `script_tools`, [pc/PLUGINS.md](../pc/PLUGINS.md)); `fast_list` lists them under `plugin_steps` |
 | `steam` | `login` + `password`, or `open`, or `not_playing` | the older form of the Steam plugin's steps (sign in, open a page, stop if the account is in a game elsewhere) |
 | `run` | `program`, `timeout? <=300` | a program the user listed in `script-programs.json`, by its name |
 | `check` | `var`, `text?`, `after?`, `max_minutes?`, `expect?` | checks a saved value: contains `text`, or the duration after `after` ("22 h 39 min") is at most `max_minutes` |
@@ -131,10 +132,10 @@ Only the user edits this file.
 
 ## Saving, a trial, and the trace
 
-- `script_save` checks the script against the rules above and lists **warnings**: what passes but will fail when
+- `fast_save` checks the script against the rules above and lists **warnings**: what passes but will fail when
   run (a program that is not listed, a plugin tool that is not installed, an `ai` step that must click but has no
   `may`). A script with warnings does not run until it is saved again without them.
-- `script_run` with `dry: true` is a **trial**: the steps that read run, the ones that would change something
+- `task_run` with `dry: true` is a **trial**: the steps that read run, the ones that would change something
   (`focus`, `tab`, `click`, `type`, `secret`, `key`, `tray`, `ai`, `plugin`, `run`, a Steam sign-in) are only
   counted. Make one after saving a new or changed script.
 - Every run writes its trace (each step, its time and result; no screen content, no secrets) to
@@ -142,13 +143,13 @@ Only the user edits this file.
 
 ## How Aurora makes one
 
-The steps are in the `script_save` tool's description (`pc/plugins/agents/server.py`):
+The steps are in the `fast_save` tool's description (`pc/plugins/agents/server.py`):
 
-1. `script_list` for the format, the plugins' steps and the programs.
+1. `fast_list` for the format, the plugins' steps and the programs.
 2. The saved task's note and its last good run (`task_steps`): window names, texts, URLs and the order come from
    there. With no good run, the task is done once with the agent first.
 3. The whole script in one go: background steps before screen ones, an `ai` step only where judgement is needed,
    short labels.
 4. Every error and warning fixed, saved again.
 5. A trial (`dry`), its trace read, fixed.
-6. `- [script] <name>` added to the note, and the user told it is ready.
+6. `- fast: <name>` added to the note, and the user told it is ready.

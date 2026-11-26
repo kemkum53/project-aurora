@@ -11,7 +11,7 @@ No code. You talk to Aurora; it needs Aurora PC on the computer where the job is
 |---|---|---|
 | **Job** | something being done right now | the Jobs page, the Jobs widget |
 | **Saved task** | a job Aurora knows how to do again: a note in its memory | Memory > Tasks |
-| **Fast** | a saved task's fixed steps, run without the model | Jobs > Fast tasks |
+| **Fast** (⚡) | a saved task's fixed steps, run without the model | Jobs > Tasks, marked ⚡ |
 
 The reference (every step, the rules, the file format) is [docs/SCRIPTS.md](../../docs/SCRIPTS.md).
 
@@ -50,8 +50,8 @@ Aurora:
    typing, signing in, programs), so nothing happens yet;
 5. tells you it is ready.
 
-From then on "do the Price Board token" runs the fast way. On the Jobs page, under Fast tasks, you can see each one,
-its steps and its last run, and start it with its inputs.
+From then on "do the Price Board token" runs the fast way. On the Jobs page, under Tasks, the ones with a fast way have a
+⚡; you can see each one's steps and its last run, and start it with its inputs.
 
 ## 4. Watch it
 

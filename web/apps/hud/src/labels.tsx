@@ -42,10 +42,10 @@ export function describe(a: Pick<Activity, "tool" | "args">): [string, string] {
     case "stop": return ["Stop", s(g.task || "")];
     case "task_steps": return ["Agent's steps", s(g.query || g.task || "last job")];
     case "tasks": return ["Agent jobs", ""];
-    case "script_save": return ["Fast task saved", s((g.script && (g.script.title || g.script.name)) || "")];
-    case "script_run": return ["Fast task", s(g.name)];
-    case "script_list": return ["Fast tasks", ""];
-    case "script_show": return ["Fast task", s(g.name)];
+    case "fast_save": return ["Fast way saved", s((g.script && (g.script.title || g.script.name)) || "")];
+    case "task_run": return [g.dry ? "Trial of a saved task" : "Saved task", s(g.name)];
+    case "fast_list": return ["Saved tasks", ""];
+    case "fast_show": return ["Fast way", s(g.name)];
     case "control": return ["Home device", `${s(g.entity_id).split(".").pop()} · ${s(g.action)}`];
     case "search": return ["Web search", s(g.query)];
     case "read_page": return ["Page read", host(g.url)];

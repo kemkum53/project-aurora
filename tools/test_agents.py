@@ -217,6 +217,28 @@ for dry, want in ((False, "Tiny is done."), (True, "Tiny is done.")):
                                                              ("trial" in said[-1][1]["text"]) == dry),
           ("done", True, True))
 
+# one run tool: a saved task's fast way when it has one, else the agent from its note (2026-11-26)
+taskscripts.save(taskscripts.validate({"name": "modem-check", "title": "Modem kontrolü", "note": "Tasks/Modem Kontrolü",
+                                       "steps": [{"do": "pause", "seconds": 1}]}))
+check("fast way by its name", (server.fast_way("modem-check") or {}).get("name"), "modem-check")
+check("by its title, folded", (server.fast_way("modem kontrolu") or {}).get("name"), "modem-check")
+check("by its task note", (server.fast_way("Modem Kontrolü") or {}).get("name"), "modem-check")
+check("none for another task", server.fast_way("Weekly report"), None)
+started = []
+real_task, server.task = server.task, lambda kind, goal, **k: (started.append((kind, goal, k.get("label"))), {"ok": True})[1]
+time.sleep(1.1)
+r = server.task_run("Modem kontrolü")
+wait_done(r["task"])
+check("a task with a fast way runs it", (r.get("script"), started), ("modem-check", []))
+server.task_run("Weekly report", wish="add the new shop")
+check("one without: the agent, from its note", (started[-1][0], "saved task \"Weekly report\"" in started[-1][1],
+                                                "add the new shop" in started[-1][1], started[-1][2]),
+      ("do", True, True, "Weekly report"))
+server.task_run("Modem kontrolü", slow=True)
+check("slow: the agent even with a fast way", started[-1][0], "do")
+check("no trial without a fast way", "error" in server.task_run("Weekly report", dry=True), True)
+server.task = real_task
+
 was_windows, server.system.WINDOWS = server.system.WINDOWS, True
 check("a claude.cmd without its program: refused", (server._claude_argv()[0],
                                                       "error" in server.run_task("say hi & echo x", "do")),

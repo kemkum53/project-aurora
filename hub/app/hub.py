@@ -923,6 +923,33 @@ class Hub:
                 del self.agents[old]
         self._job_card(tid)
 
+    def saved_tasks(self):
+        """The user's saved tasks (memory folder Tasks) and, from the main PC, their fast ways, matched by the fast
+        way's note ("Tasks/<title>") or its title; a fast way with no note is listed on its own. One list for the
+        JOBS page: a saved task and its fast way were two lists with two names (2026-11-26)."""
+        import memory
+        tasks = [{"title": n["title"], "path": n["path"], "modified": n["modified"], "fast": None}
+                 for n in memory.notes() if n["folder"].split("/")[0] == "Tasks"]
+        pc = self.main_pc()
+        online = bool(pc and self.online(pc))
+        fast, error = [], None
+        if online:
+            r = self.pc_tool("agents_fast_list", pc)
+            fast, error = r.get("scripts") or [], r.get("error")
+
+        def fold(x):
+            return re.sub(r"[^a-z0-9]+", " ", str(x or "").casefold().translate(str.maketrans("çğıöşü", "cgiosu"))).strip()
+        by = {fold(t["title"]): t for t in tasks}
+        for f in fast:
+            t = by.get(fold(str(f.get("note") or "").split("/", 1)[-1])) or by.get(fold(f.get("title")))
+            if t is None:
+                t = {"title": f.get("title") or f["name"], "path": None, "modified": 0, "fast": None}
+                tasks.append(t)
+                by[fold(t["title"])] = t
+            t["fast"] = f
+        tasks.sort(key=lambda t: (t["fast"] is None, -(t["modified"] or 0)))
+        return {"tasks": tasks, "online": online, "pc": pc, "error": error}
+
     JOB_STEPS = 3                  # a running job's card shows its last steps
     JOB_STAY_S = 15                # and stays this long after it ended
 

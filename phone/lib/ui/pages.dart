@@ -245,7 +245,7 @@ class Pill extends StatelessWidget {
 
 const waitLabel = {'question': 'QUESTION', 'secret': 'SECRET', 'approval': 'APPROVAL'};
 const stateLabel = {'running': 'RUNNING', 'done': 'DONE', 'stopped': 'STOPPED', 'timeout': 'TIMED OUT', 'error': 'ERROR'};
-const kindLabel = {'do': 'DO', 'project': 'PROJECT', 'research': 'RESEARCH', 'script': 'SCRIPT'};
+const kindLabel = {'do': 'DO', 'project': 'PROJECT', 'research': 'RESEARCH', 'script': 'FAST TASK'};
 
 String shortGoal(Object? g) {
   final w = (g ?? '').toString().replaceAll(RegExp(r'\s+'), ' ').trim().split(' ');

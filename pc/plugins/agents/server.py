@@ -940,7 +940,7 @@ def _known_tasks(limit=15):
                     "goal": goal, "state": "done", "kind": "do", "started": started, "folder": str(WORK), "path": f})
     for tid, r in runs.items():
         res = r.get("result") or {}
-        out.append({"task": tid, "goal": f"Script: {r.get('title')} {json.dumps(r.get('params'), ensure_ascii=False)}",
+        out.append({"task": tid, "goal": f"{r.get('title')} {json.dumps(r.get('params'), ensure_ascii=False)}",
                     "state": "done" if res.get("ok") else "error", "kind": "script", "folder": None, "path": None,
                     "started": r.get("started") or time.mktime(time.strptime(tid, "%Y%m%d-%H%M%S")), "run": r})
     out.sort(key=lambda t: -t["started"])
@@ -969,7 +969,7 @@ def _script_trace(task, start=None, count=None):
     """A script run from its own log: each step with how long it took, what failed, what was skipped."""
     run = task.get("run")
     if not run:
-        return {"error": "this script is still running or has no record; look again when it ends", "task": task["task"]}
+        return {"error": "this fast way is still running or has no record; look again when it ends", "task": task["task"]}
     steps, res = run.get("steps") or [], run.get("result") or {}
     head = {"ok": True, "task": task["task"], "kind": "script", "script": run.get("script"),
             "version": run.get("version"), "params": run.get("params"), "total_s": res.get("seconds"),
@@ -987,7 +987,7 @@ def _script_trace(task, start=None, count=None):
             "failed_steps": [x for x in steps if not x.get("ok")][:10],
             "seconds_by_step_type": dict(sorted(by_op.items(), key=lambda kv: -kv[1])),
             "more": "Every step in order: call again with start=<n> and count (up to 60). Step numbers like 4.1.9 are "
-                    "the script's own (step 9 inside step 4, first item). ai steps are the model working; their "
+                    "the fast way's own (step 9 inside step 4, first item). ai steps are the model working; their "
                     "time is the cost to cut first."}
 
 
@@ -1213,8 +1213,8 @@ def run_script(name, params=None, dry=False):
     if warn:
         # Known to fail: rewrite it first (2026-11-16: a script whose ai steps had no click permission
         # was run and stopped at the first account).
-        return {"error": "this script needs fixing before it can run: " + "; ".join(warn),
-                "do": "rewrite it with script_save (format in script_list), then run it"}
+        return {"error": "this fast way needs fixing before it can run: " + "; ".join(warn),
+                "do": "rewrite it with fast_save (format in fast_list), then run it, or run the task with slow true"}
     params = dict(params or {})
     for k, spec in (script.get("params") or {}).items():
         if k not in params and "default" in spec:
@@ -1227,7 +1227,7 @@ def run_script(name, params=None, dry=False):
             return {"error": f"input {k!r} must be a {spec['type']}"}
     tid = time.strftime("%Y%m%d-%H%M%S")
     owner = f"script-{tid}"
-    task = _tasks[tid] = {"goal": ("Trial: " if dry else "Script: ") + script["title"], "kind": "script", "state": "running",
+    task = _tasks[tid] = {"goal": ("Trial: " if dry else "") + script["title"], "kind": "script", "state": "running",
                           "started": time.time(), "folder": None, "script": script["name"]}
     py = PY
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC", "CLAUDE"))}
@@ -1605,7 +1605,7 @@ SCRIPT_FORMAT = (
     "copy {tab, button, near?, save: _name} presses a page's copy button in a background tab and keeps the value "
     "as a secret (_name: only a plugin step's secret args may use it; never said, never logged); "
     "plugin {plugin, tool, args?: {...}, save?: name, timeout? <=300} a tool an installed plugin offers to "
-    "scripts (the list is under plugin_steps; args marked secret may take a _name value, no other field may); "
+    "fast ways (the list is under plugin_steps; args marked secret may take a _name value, no other field may); "
     "run {program, timeout?} runs a program the user listed in "
     "script-programs.json in Aurora's folder (by its name; no other command). "
     "On Aurora's screen while it runs: a loop's progress is shown by itself; for a panel of your own (put it first; "
@@ -1614,24 +1614,25 @@ SCRIPT_FORMAT = (
     "list, table, tiles, chart...; strings may use {input} and {saved}, never a _secret) plus "
     "{items: '<list>'} every item of the each loop over that list with done / failed / skipped / now and a note, "
     "and {count: '<list>'} a bar of how many are finished; it goes 2 minutes after the run (stay: true waits for "
-    "the user); hide {id?} takes it off. An item a check skipped is 'skipped', one another step failed is 'failed'. A script with no focus/tab/click/type/key/secret/tray/ai "
+    "the user); hide {id?} takes it off. An item a check skipped is 'skipped', one another step failed is 'failed'. A fast way with no focus/tab/click/type/key/secret/tray/ai "
     "step runs without the input lock. ")
 
 
 # Tool descriptions reach the model cut at 1024 characters (hub mcphost), so the format is given by
-# script_list and with every error instead (2026-11-16: the model probed the format with 6 saves).
+# fast_list and with every error instead (2026-11-16: the model probed the format with 6 saves).
 @p.tool("Make a saved task fast ('make it fast', 'speed it up'): fixed steps that run without the model, far "
-        "faster, never doing anything outside them. To the user it is the task's fast way, never a 'script'. "
-        "1) script_list: the exact format, the plugins' steps, the programs. 2) Read the task's Tasks note and its "
+        "faster, never doing anything outside them. To the user it is the task's fast way. "
+        "1) fast_list: the exact format, the plugins' steps, the programs. 2) Read the task's Tasks note and its "
         "last good run (task_steps): take window names, texts, URLs and order from it; with no good run, do the "
         "task with do first. 3) Write it whole in one go: background steps (hover with tab, copy, plugin) before "
         "screen ones; an ai step only where judgement is needed, small, with may; short labels (said and shown as "
         "the reason). A loop's progress shows on the screen by itself. 4) Fix every error and warning, save again. "
-        "5) Run it with dry true (a trial, nothing changes), read its trace (task_steps), fix it. 6) Add "
-        "'- [script] <name>' to the note (memory op=rewrite); tell the user it is ready.",
-        {"script": {"type": "object", "description": "the whole script, in the format script_list gives"}},
+        "5) task_run with dry true (a trial, nothing changes), read its trace (task_steps), fix it. 6) Set its note "
+        "field to the task's note (Tasks/<title>) and add '- fast: <name>' to the note (memory op=rewrite); tell the "
+        "user it is ready.",
+        {"script": {"type": "object", "description": "the whole fast way, in the format fast_list gives"}},
         required=["script"])
-def script_save(script):
+def fast_save(script):
     import taskscripts
     try:
         s = taskscripts.save(script)
@@ -1640,28 +1641,62 @@ def script_save(script):
     warn = taskscripts.warnings(s, {(x["plugin"], x["tool"]) for x in plugin_steps()})
     return {"ok": True, "name": s["name"], "version": s["version"], "steps": len(s["steps"]), "warnings": warn,
             "note": ("It will not run until these warnings are fixed: fix them and save again." if warn else
-                     "Saved. Now a trial: script_run with dry true, then read its trace with task_steps.")}
+                     "Saved. Now a trial: task_run with dry true, then read its trace with task_steps.")}
 
 
-@p.tool("Run a saved task's fast way (see script_list): its fixed steps on the PC without the model, far "
-        "faster than do; it reports by voice when done. Use it instead of do whenever the asked task has one. A "
-        "step that fails stops it with the reason: tell the user, do not retry with do on your own unless they ask. "
-        "dry: a trial after saving a new or changed one: the steps that read run, the ones that would change "
-        "something (click, type, sign in, programs, plugin steps) are only counted.",
-        {"name": {"type": "string"},
-         "params": {"type": "object", "description": "the script's inputs, e.g. {accounts: ['player1']}"},
-         "dry": {"type": "boolean", "description": "a trial: nothing is changed"}},
+@p.tool("Run a saved task (a note in the memory folder Tasks) by its name: its fast way when it has one (fixed "
+        "steps without the model, seconds), otherwise it is done with do from its note. Use it whenever the user "
+        "asks for a saved task. A fast way that fails stops with the reason: tell the user, run it again with "
+        "slow true only if they ask. dry: a trial of a new or changed fast way: the steps that read run, the ones "
+        "that would change something (click, type, sign in, programs, plugin steps) are only counted.",
+        {"name": {"type": "string", "description": "the saved task's title, or its fast way's name"},
+         "params": {"type": "object", "description": "the fast way's inputs, e.g. {accounts: ['player1']} (see "
+                                                     "fast_list); for a task without one: left out"},
+         "wish": {"type": "string", "description": "for a task without a fast way: what the user added this time"},
+         "slow": {"type": "boolean", "description": "do it with do even though it has a fast way (the user asked)"},
+         "dry": {"type": "boolean", "description": "a trial of the fast way: nothing is changed"}},
         required=["name"])
-def script_run(name, params=None, dry=False):
-    r = run_script(name, params, dry)
-    if r.get("ok"):
-        r["note"] = "Under way. Answer in two to five words as if you are doing it yourself ('Starting.')."
-    return r
+def task_run(name, params=None, wish=None, slow=False, dry=False):
+    fast = None if slow else fast_way(name)
+    if fast:
+        r = run_script(fast["name"], params, dry)
+        if r.get("ok"):
+            r["note"] = "Under way. Answer in two to five words as if you are doing it yourself ('Starting.')."
+        return r
+    if dry:
+        return {"error": f"{name!r} has no fast way to try", "fast": [s["name"] for s in _all_fast()]}
+    goal = (f"Do the saved task \"{name}\": its note in the memory folder Tasks has the steps that worked."
+            + (f" This time also: {wish}" if wish else ""))
+    return task("do", goal, label=" ".join(str(name).split()[:4])[:40])
 
 
-@p.tool("The saved-task scripts on this PC (name, title, when to use, inputs) and the script format for "
-        "script_save.")
-def script_list():
+def _all_fast():
+    import taskscripts
+    try:
+        return taskscripts.all_scripts()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _fold_name(x):
+    return re.sub(r"[^a-z0-9]+", " ", str(x or "").casefold().translate(str.maketrans("çğıöşü", "cgiosu"))).strip()
+
+
+def fast_way(name):
+    """The fast way of a saved task, found by its name, its title or its task note ("Tasks/<title>"), or None."""
+    want = _fold_name(name)
+    if not want:
+        return None
+    for s in _all_fast():
+        note = str(s.get("note") or "").split("/", 1)[-1]
+        if want in (_fold_name(s.get("name")), _fold_name(s.get("title")), _fold_name(note)):
+            return s
+    return None
+
+
+@p.tool("The saved tasks' fast ways on this PC (name, title, the task note it belongs to, when to use, inputs) "
+        "and the format for fast_save.")
+def fast_list():
     import taskscripts
     return {"scripts": taskscripts.all_scripts(), "format": SCRIPT_FORMAT, "plugin_steps": plugin_steps(),
             "programs": sorted(taskscripts.programs()), "reference": "docs/SCRIPTS.md in Aurora's repository"}
@@ -1692,9 +1727,9 @@ def call_plugin(plugin, tool, args, timeout, secret_args):
     return p.call_tool(plugin, tool, args, timeout, secret_args=secret_args)
 
 
-@p.tool("One script in full (its steps), to check or change it before script_save.",
+@p.tool("One fast way in full (its steps), to check or change it before fast_save.",
         {"name": {"type": "string"}}, required=["name"])
-def script_show(name):
+def fast_show(name):
     import taskscripts
     try:
         return taskscripts.load(str(name or ""))

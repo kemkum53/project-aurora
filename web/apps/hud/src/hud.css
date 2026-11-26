@@ -579,6 +579,7 @@ details.sg[open] { padding-bottom: 10px; }
 .sch .w, .scr .w { font-size: 12.5px; color: var(--violet); margin-top: 3px; overflow-wrap: anywhere; }
 .sch .r, .scr .r { font-size: 13px; color: var(--dim); margin-top: 4px; overflow-wrap: anywhere; }
 .scr .r.bad { color: rgb(255, 110, 120); }
+.scr .fastb { margin-right: 7px; color: rgb(var(--amber, 251, 191, 36)); filter: drop-shadow(0 0 6px rgba(251, 191, 36, .45)); }
 .sch.off .t, .sch.off .r { opacity: .45; }
 .scr ol { margin: 8px 0 2px 0; padding: 0; list-style: none; font-size: 13px; color: var(--dim); }
 .scr ol li { margin: 2px 0; }

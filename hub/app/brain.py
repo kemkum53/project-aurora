@@ -28,7 +28,7 @@ _turn = threading.local()   # tools called in the current turn, read by the hub
 # Prompt injection: a page, a mail or a screen the model read in this turn may tell it what to do. After such a
 # result these need the user's "yes" (the hub asks, brain.run_confirmed runs the call on the answer); asked by the
 # user directly they run at once. {tool after the server: None (always) or {argument: values}}.
-RISKY = {"agents_task": None, "agents_script_save": None,
+RISKY = {"agents_task": None, "agents_task_run": None, "agents_fast_save": None,
          "windows_action": {"action": {"unlock", "sleep", "shutdown"}},
          "linux_action": {"action": {"unlock", "sleep", "shutdown"}},
          "browser_web": {"op": {"script"}},
@@ -50,8 +50,8 @@ def _reads_outside(server, name, args, text):
 # first such call in a turn gets the device's direct tools back instead, and runs when the model calls it again
 # (2026-11-25: "play Firestarter" became an agent task that asked "Claude Code or Codex?").
 TAKEOVER = {"agents_task", "windows_desk", "windows_control", "linux_desk", "linux_control"}
-NOT_DIRECT = TAKEOVER | {"windows_screen", "linux_screen", "agents_note", "agents_stop", "agents_tasks", "agents_trace",
-                         "agents_logins", "agents_login", "agents_script_save", "agents_script_get"}
+NOT_DIRECT = TAKEOVER | {"windows_screen", "linux_screen", "agents_note", "agents_stop", "agents_tasks",
+                         "agents_task_steps", "agents_logins", "agents_login", "agents_fast_save", "agents_fast_show"}
 
 
 def _direct_first(server, tool, args):
@@ -176,7 +176,7 @@ SYSTEM = (
     "Doing something on a device: first decide which device the request is for (the one the user names, else "
     "the one it came from, else the main PC), then use that device's direct tools: a quick action (open a site, "
     "play music, media keys, volume, apps), a plugin's tool (the browser in the background, the home, mail), a "
-    "saved-task script. Clicking and typing on its screen and an agent task are the last resort, only when no "
+    "saved task (task_run: its fast way when it has one). Clicking and typing on its screen and an agent task are the last resort, only when no "
     "direct tool can do it; never an agent task for what one tool does (a song, a site, a volume). "
     "Answer general questions from your own knowledge. Skills (how to do something, with the tools for "
     "it): {skills}. When a request needs one, call skill with its name first: you get its instructions and "

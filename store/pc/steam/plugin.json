@@ -5,8 +5,8 @@
   "runs_on": [
     "pc"
   ],
-  "summary": "Steps for saved-task scripts: sign Steam in as another account, skip an account in a game, open a Steam page.",
-  "description": "Saved-task scripts (the agents plugin's scripts) use these as plugin steps: sign the Steam client in as another account in the background, check that the signed-in account is not in a game, and open a page of the Steam client behind your own window. The assistant itself does not get these tools.",
+  "summary": "Steps for saved tasks' fast ways: sign Steam in as another account, skip an account in a game, open a Steam page.",
+  "description": "Saved tasks' fast ways (the agents plugin) use these as plugin steps: sign the Steam client in as another account in the background, check that the signed-in account is not in a game, and open a page of the Steam client behind your own window. The assistant itself does not get these tools.",
   "server": {
     "command": "python",
     "args": [
