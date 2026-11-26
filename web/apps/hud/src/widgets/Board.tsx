@@ -44,7 +44,11 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
     if (!el) return;
     const fit = () => {
       const cs = getComputedStyle(el);
-      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = el.clientHeight - parseFloat(cs.paddingTop);
+      // while editing, room at the foot for the controls that stand out of the lowest tiles (size, resize) and the
+      // edit bar: they were cut off at the area's edge or lay under the bar (2026-11-26)
+      const bar = editing ? document.querySelector<HTMLElement>(".editbar") : null;
+      const foot = editing ? 14 + (bar ? Math.max(0, el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8) : 0) : 0;
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = el.clientHeight - parseFloat(cs.paddingTop) - foot;
       if (!w || !h) return;
       const g = cols >= 12 ? 16 : cols <= 4 ? 10 : 14;
       // the phone view's tall grid (grid.ts phoneView) has cells as tall as a 4x6 grid's; it scrolls
@@ -52,14 +56,16 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
       let cw = (w - g * (cols - 1)) / cols, ch = (h - g * (fitRows - 1)) / fitRows;
       if (ch > cw * 1.15) ch = cw * 1.15;
       if (ch < cw * 0.62) cw = ch / 0.62;
-      ch = Math.max(ch, Math.min(cw, 84));
+      // a low cell scrolls (readable widgets), except while editing: then the whole grid is in view with its controls
+      if (!editing || cols === 4) ch = Math.max(ch, Math.min(cw, 84));
       setCell([Math.floor(cw), Math.floor(ch)]);
     };
     fit();
+    const raf = requestAnimationFrame(fit);         // the edit bar is laid out after this
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [cols, rows]);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  }, [cols, rows, editing]);
 
   // a long press ends in a click on what was under the finger: that one click is swallowed
   const swallow = useRef(false);

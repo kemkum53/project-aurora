@@ -34,9 +34,9 @@ function useNow(ms: number): Date {
   return now;
 }
 
-export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing, setEditing }: {
+export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing, setEditing, editAsk = 0 }: {
   brand: string; openSheet: (tab?: string) => void; closeSheet: () => void; setTab: (tab: string) => void; sheetOpen: boolean;
-  editing: boolean; setEditing: (on: boolean) => void;
+  editing: boolean; setEditing: (on: boolean) => void; editAsk?: number;
 }) {
   const { t } = useTx();
   const toast = useToast();
@@ -133,6 +133,8 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
     }
     setEditing(true);
   };
+  // "Edit home screen" in the sheet: the same start (it set editing alone, so a phone got the TV's 12x6 grid squeezed)
+  useEffect(() => { if (editAsk && !editing) startEdit(); }, [editAsk]);  // eslint-disable-line react-hooks/exhaustive-deps
   const finish = async (everywhere = false) => {
     setGallery(false);
     setEditing(false);

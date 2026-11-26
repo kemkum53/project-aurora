@@ -27,6 +27,8 @@ export default function App() {
   const [open, setOpen] = useState(() => TABS.some(([id]) => id === first));
   const [brand, setBrand] = useState("Aurora");
   const [editing, setEditing] = useState(false);
+  // the sheet asks Home to start editing, the way a long press does (a phone first gets its 4x6 grid)
+  const [editAsk, setEditAsk] = useState(0);
   live.view = open ? tab : "home";
 
   useEffect(() => {
@@ -51,9 +53,9 @@ export default function App() {
   return (
     <div className="hud">
       <Home brand={brand} sheetOpen={open} openSheet={(t) => { if (t) setTab(t); setOpen(true); }} closeSheet={() => setOpen(false)}
-        setTab={setTab} editing={editing} setEditing={setEditing} />
+        setTab={setTab} editing={editing} setEditing={setEditing} editAsk={editAsk} />
       <Sheet open={open} tab={tab} setTab={setTab} onClose={() => setOpen(false)}
-        onEditHome={() => { setOpen(false); setEditing(true); }} />
+        onEditHome={() => { setOpen(false); setEditAsk((n) => n + 1); }} />
       <Gate />
       <ScreenRequests />
     </div>
