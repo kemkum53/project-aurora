@@ -508,11 +508,14 @@ class Device:
             raise PermissionError(reply.get("message") or reply.get("code"))
         return reply if full else (reply.get("text") or "")
 
-    async def wake_async(self, score, level=0.0, active=False, timeout=5):
+    async def wake_async(self, score, level=0.0, active=False, timeout=5, barge=False):
         """The wake word was heard here (needs listen). Returns {"go": bool, "session"}: go only on the device
-        that heard it best."""
-        reply = await self._round_trip({"t": "wake", "score": round(float(score), 3), "level": round(float(level), 1),
-                                        "active": bool(active)}, timeout)
+        that heard it best. barge: it was heard while this device was speaking, and the device stopped its own
+        speech at once (audio.in.barge_in, adp-v1.md §6.3); the hub hushes the others."""
+        msg = {"t": "wake", "score": round(float(score), 3), "level": round(float(level), 1), "active": bool(active)}
+        if barge:
+            msg["barge"] = True
+        reply = await self._round_trip(msg, timeout)
         if reply.get("t") == "error":
             raise PermissionError(reply.get("message") or reply.get("code"))
         return {"go": bool(reply.get("go")), "session": reply.get("session")}
@@ -607,8 +610,8 @@ class Device:
     def ask(self, text, via="typed", timeout=120, **kw):
         return self._sync(self.ask_async(text, via, timeout, **kw), timeout + 5)
 
-    def wake(self, score, level=0.0, active=False, timeout=5):
-        return self._sync(self.wake_async(score, level, active, timeout), timeout + 2)
+    def wake(self, score, level=0.0, active=False, timeout=5, barge=False):
+        return self._sync(self.wake_async(score, level, active, timeout, barge), timeout + 2)
 
     def phase(self, phase):
         return self._sync(self.phase_async(phase), 5)

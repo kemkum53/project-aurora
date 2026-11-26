@@ -61,10 +61,10 @@ def manifest_hash(manifest):
     return hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-async def _maybe(fn, *args):
+async def _maybe(fn, *args, **kw):
     if fn is None:
         return None
-    r = fn(*args)
+    r = fn(*args, **kw)
     return await r if inspect.isawaitable(r) else r
 
 
@@ -93,6 +93,7 @@ class Hub:
         # on_phase(device_id, phase); on_settings(device_id, values); on_request(device_id, op, args) -> data;
         # on_task(device_id, msg)
         self.on_wake = self.on_phase = self.on_settings = self.on_request = self.on_task = None
+        self._hushes = {}           # id(connection) -> hushes so far: a speech being sent in parts stops at one
 
     # storage ----------------------------------------------------------------------------------
 
@@ -412,9 +413,11 @@ class Hub:
 
     async def _audio_parts(self, ws, re_id, parts):
         """`audio` messages for the answer or say `re_id`, one per part as each is ready, then one with end."""
-        seq = 0
+        seq, gen = 0, self._hushes.get(id(ws), 0)
         try:
             async for audio in parts:
+                if self._hushes.get(id(ws), 0) != gen:
+                    break                   # hushed: the rest of this speech is not sent (it played on before)
                 if audio:
                     await self._send(ws, {"t": "audio", "re": re_id, "seq": seq, "audio": audio})
                     seq += 1
@@ -424,8 +427,9 @@ class Hub:
 
     async def _granted(self, device_id, ws, msg):
         try:
+            extra = {"barge": True} if msg.get("barge") else {}
             r = await _maybe(self.on_wake, device_id, float(msg.get("score") or 0), float(msg.get("level") or 0),
-                             bool(msg.get("active"))) if self.on_wake else {"go": True, "session": None}
+                             bool(msg.get("active")), **extra) if self.on_wake else {"go": True, "session": None}
         except Exception as e:      # noqa: BLE001
             log.warning("wake from %s failed: %s", device_id, e)
             r = {"go": False}
@@ -616,7 +620,12 @@ class Hub:
             return False
 
     async def hush(self, device_id=None):
+        """Stop speaking: the device drops what it plays and what it queued, and the parts of a speech still
+        being made for it are not sent."""
         for d in ([device_id] if device_id else list(self._conns)):
+            ws = self._conns.get(d)
+            if ws is not None:
+                self._hushes[id(ws)] = self._hushes.get(id(ws), 0) + 1
             if self.audio(d)["out"]:
                 await self.send(d, {"t": "hush"})
 

@@ -194,7 +194,7 @@ Unknown fields are ignored. Unknown types are answered with `error` code `unsupp
 | `event` | `event:<name>` | `name`, `data` (as declared in the manifest) |
 | `ask` | `ask` (typed), `listen` (`via: voice`) | `text`, optional `lang`, `via` (`voice`, `typed`), `followup` (heard without the wake word right after a reply), `session` (from `granted`), `speak` (wants the answer as audio), `audio` (only `via: voice` on a device with `stt: hub`: the recorded request, 16 kHz mono pcm16, base64, instead of `text`; it needs the `session` of a granted `wake`, and the `answer` then carries `heard`, what the hub recognised). A user request (a satellite's speech, a phone's typed question). The hub answers with `answer`. Aurora has one user: the request needs no person, and where it came from is the device id of the channel (from its certificate, never from the message). |
 | `notify` | `notify` | `title`, `text`; something the device wants the user told (Aurora decides where and whether) |
-| `wake` | `listen` | `score` (0–1), `level` (dB), `active` (the user is at this device now). The hub arbitrates between devices that heard the same wake word and answers `granted` (§7.4). |
+| `wake` | `listen` | `score` (0–1), `level` (dB), `active` (the user is at this device now), `barge` (optional, `true`: heard while this device was speaking; it has stopped its own speech already, §7.4). The hub arbitrates between devices that heard the same wake word and answers `granted` (§7.4). |
 | `phase` | `listen` | `phase`: `listening`, `thinking`, `speaking`, `idle`; shown on Aurora's HUD |
 | `settings` | none | `values`: the device's settings after a change on its own page or after a `config` (§7.5) |
 
@@ -206,7 +206,7 @@ Unknown fields are ignored. Unknown types are answered with `error` code `unsupp
 | `audio` | `re` (the `ask` of an `answer`, or the `id` of a `say`, that had `audio_follows`), `seq`, `audio` (one part, base64); the last one has `end: true` and no `audio`. Only to a device with `audio.out.queue`; it plays the parts one after another. |
 | `granted` | `re` (the `wake`), `go: bool`, `session` (for the `ask` that follows) |
 | `say` | `text`, optional `audio` or `audio_follows: true` (then `audio` messages with `re` = this message's `id`), `interim` (a few words while a request is still being worked on), `show` (a URL, if the device has a screen). Only to a device whose speaker is on and that the user lets Aurora speak on. |
-| `hush` | stop speaking now and drop what was queued (the SUSTUR button, "sus") |
+| `hush` | stop speaking now and drop what was queued (the SUSTUR button, "sus", or the user interrupting by the wake word, §7.4). After it the hub sends no more `audio` parts of the speech that was playing; one with `end` may still come. |
 | `phase` | `phase` as above: the hub's state for the device's lights (`thinking` while the brain works) |
 | `config` | `values`: settings the user changed on Aurora's device card (§7.5) |
 | `update` | an update offer (§13) |
@@ -334,6 +334,8 @@ are all just devices with `audio`.
 - `codecs`: what it can stream when `stt` is `hub`.
 - `wake_formats` (optional): the wake word model formats it runs, best first (§7.4.1).
 - `wake_words` (optional): the wake words it has built in and needs no file for (`hey_jarvis`, ...).
+- `barge_in` (optional, `true`): it keeps listening for the wake word while it speaks, and the wake word stops its
+  speech (see "Interrupting" below).
 
 **`audio.out`** (a speaker):
 - `plays`: the formats it can play (`wav` for a whole file, `pcm16/<rate>`, `opus`). The hub picks the
@@ -387,6 +389,16 @@ switch on the card decides whether Aurora uses it.
    - Each is named by id, name and place ("camera: Living room camera, Living room").
    - A new device with a speaker becomes choosable without a code change.
 5. **`hush`** goes to every device that can speak.
+6. **Interrupting (barge-in).** The user may cut Aurora off by saying the wake word while it speaks, as with a
+   person.
+   - A device with `audio.in.barge_in` keeps its wake word running while it plays. Its own voice reaches its
+     microphone, so it uses a higher bar then (Aurora PC: the wake threshold + 0.15) or echo cancellation.
+   - When it hears the wake word while speaking, it stops its own sound at once (it does not wait for the hub),
+     sends `wake` with `barge: true`, and listens as after any wake word once `granted` says `go`.
+   - A `wake` that wins while any device speaks (or that says `barge`) makes the hub send `hush` to every device
+     and stop the speech still being made in parts. A task result held for later is kept.
+   - A device without a wake word (a phone's talk button, a web page) interrupts the same way when the user
+     starts talking: it stops its own sound and asks the hub to hush (Aurora's page: the hush route).
 
 ### 7.4.1 Wake word models
 

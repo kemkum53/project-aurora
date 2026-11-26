@@ -347,6 +347,47 @@ def test_voice_after_text(tmp_path):
     asyncio.run(main())
 
 
+def test_barge_in(tmp_path):
+    """§6.3: a wake heard while the device spoke says so (barge), the hub learns it; a hush stops the parts of a
+    speech still being sent, the rest of it never arrives."""
+    async def main():
+        rig = Rig(tmp_path)
+        barged = []
+
+        async def wake(device_id, score, level, active, barge=False):
+            barged.append(barge)
+            return {"go": True, "session": "s1"}
+        rig.hub.on_wake = wake
+        await rig.hub.start()
+        dev = adp.Device(kind="phone", name="Phone", sw="t 1", store=store.MemoryStore(), wants=["ask", "listen"],
+                         audio={"in": {"wake": "local", "stt": "local", "barge_in": True},
+                                "out": {"plays": ["wav"], "queue": True}})
+        got = []
+        dev.on_audio = lambda msg: got.append((msg.get("seq"), msg.get("audio"), bool(msg.get("end"))))
+        dev.on_hush = lambda: None
+        task = await paired(rig, dev)
+        assert (await dev.wake_async(0.9, barge=True))["go"] and (await dev.wake_async(0.9))["go"]
+        assert barged == [True, False]
+
+        second = asyncio.Event()
+
+        async def parts():
+            yield "UA=="
+            await second.wait()
+            yield "UB=="               # made after the hush: never sent
+            yield "UC=="
+        sending = asyncio.ensure_future(rig.hub.say_parts("phone", "A long answer", parts()))
+        await until(lambda: got)
+        await rig.hub.hush("phone")
+        second.set()
+        await sending
+        await until(lambda: got and got[-1][2])
+        assert [g[1] for g in got] == ["UA==", None] and got[-1][2] is True
+        await finish(dev, task)
+        await rig.hub.stop()
+    asyncio.run(main())
+
+
 def test_no_queue_keeps_whole_audio(tmp_path):
     async def main():
         rig = Rig(tmp_path)

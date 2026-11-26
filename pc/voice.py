@@ -35,6 +35,9 @@ log = logging.getLogger("voice")
 RATE = 16000
 FRAME = 1280                  # 80 ms, what openWakeWord expects
 THRESHOLD = float(os.environ.get("AURORA_WAKE_THRESHOLD", "0.5"))
+# Barge-in: the wake word heard while Aurora speaks here stops it and listens (adp-v1.md §6.3). The mic hears the
+# speakers too, so the bar is this much higher then (Aurora's own voice must not wake it).
+BARGE_EXTRA = 0.15
 WAKE_MODEL = os.environ.get("AURORA_WAKE_MODEL", "hey_jarvis")
 
 
@@ -194,6 +197,8 @@ class Voice:
         self.muted_until = 0.0
         self.busy = False
         self.playing = False
+        self.detector = None              # the wake word model of the listening loop, for barge-in during a reply
+        self.barged = False               # the reply that just played was cut by the wake word
         self.hushed_at = 0.0              # "sus" from the hub: sounds started before it are not played
         self._turns = threading.Lock()
         self.chime = tone()
@@ -245,7 +250,7 @@ class Voice:
         eid = self.cfg.get("wake_engine") or WAKE_ENGINE
         engine = wake_engine(eid)
         wanted = self.cfg["wake_word"] if _known(self.cfg["wake_word"], eid) else WAKE_MODEL
-        model = engine.Detector(wanted)
+        model = self.detector = engine.Detector(wanted)
         name = model.name
         with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=getattr(engine, "FRAME", FRAME),
                             device=self._device(),
@@ -259,8 +264,10 @@ class Voice:
                 if not self.playing and time.monotonic() >= self.muted_until:
                     self.levels.append(db(frame))    # our own voice is not the room's noise
                 score = model.predict(frame)
-                if not self.can("mic") or score < self.cfg["wake_threshold"] \
-                        or time.monotonic() < self.muted_until or self.busy:
+                # an announcement playing: the wake word interrupts it, at a higher bar (the speakers are heard)
+                bar = self.cfg["wake_threshold"] + (BARGE_EXTRA if self.playing else 0.0)
+                if not self.can("mic") or score < bar or self.busy \
+                        or (time.monotonic() < self.muted_until and not self.playing):
                     continue
                 model.reset()
                 floor = sorted(self.levels)[len(self.levels) // 2]
@@ -272,9 +279,15 @@ class Voice:
     def _wake(self, score, level, floor):
         active = self.idle_seconds() < 60
         t0 = time.monotonic()
+        barge = self.playing and self._barge_on()
+        if barge:
+            self.hush()                   # stop at once; the hub hushes the other devices
+            log.info("announcement interrupted by the wake word (%.2f)", score)
         try:
-            r = self.hub_call("wake", {"sat": self.sat, "score": round(float(score), 3), "level": round(level, 1),
-                                       "active": active}, 5)
+            body = {"sat": self.sat, "score": round(float(score), 3), "level": round(level, 1), "active": active}
+            if barge:
+                body["barge"] = True
+            r = self.hub_call("wake", body, 5)
         except Exception as e:
             log.warning("hub unreachable for wake: %s", e)
             return
@@ -311,6 +324,11 @@ class Voice:
                     return
                 self._phase("thinking")
                 heard, reply = self._ask(pcm, t0, turn)
+                if self.barged:
+                    # the wake word cut the reply: listen again now, like after the wake word
+                    self.barged = False
+                    sound, wait, t0 = self.chime, WAIT_SPEECH_S, time.monotonic()
+                    continue
                 followup = float(self.cfg["followup_s"])
                 # No reply: the hub dropped a Whisper hallucination ("Subtitles by ..." from a video);
                 # those kept the follow-up window open again and again.
@@ -387,10 +405,14 @@ class Voice:
                  r.get("reply"), t_rec - t0, (t_stt - t_rec) * 1000, (t_hub - t_stt) * 1000)
         if not self.can("speaker") and r.get("reply"):
             self.notify(self.name, r["reply"])        # no sound from this PC: the reply as a notification
-        self._play(r.get("audio"))
+        self._play(r.get("audio"), listen=True)
         return heard, r.get("reply")
 
-    def _play(self, audio_b64, since=None):
+    def _barge_on(self):
+        return self.cfg.get("barge_in", True) is not False and self.can("mic")
+
+    def _play(self, audio_b64, since=None, listen=False):
+        """listen: this loop's own reply; the mic is read meanwhile and the wake word stops it (barge-in)."""
         if since is not None and since < self.hushed_at:
             return
         if not (audio_b64 and self.can("speaker")):
@@ -407,14 +429,32 @@ class Voice:
         path.write_bytes(data)
         start = time.monotonic()
         self.playing = True
+        det = self.detector if listen and self._barge_on() else None
+        cut = False                       # stopped by the wake word (not a hush: that time is the hub's)
+        if det is not None:
+            det.reset()
+            with self.new_frame:
+                self.frames.clear()
         try:
             system.play_wav(path, wait=False)
             end = start + seconds + 0.15
             while time.monotonic() < end and self.hushed_at < start:
-                time.sleep(0.05)
+                if det is None:
+                    time.sleep(0.05)
+                    continue
+                try:
+                    score = det.predict(self._next())
+                except TimeoutError:
+                    det = None              # no microphone now: wait for the end as before
+                    continue
+                if score >= self.cfg["wake_threshold"] + BARGE_EXTRA:
+                    log.info("reply interrupted by the wake word (%.2f)", score)
+                    det.reset()
+                    self.barged = cut = True
+                    break
         finally:
             self.playing = False
-            if self.hushed_at >= start:
+            if cut or self.hushed_at >= start:
                 system.stop_sound()
             try:
                 path.unlink()

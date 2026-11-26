@@ -199,8 +199,10 @@ class Hub:
 
     # wake arbitration -----------------------------------------------------------
 
-    def wake(self, sid, score=1.0, level=0.0, active=False):
-        """Blocks for the arbitration window; returns a session id for the winner, else None."""
+    def wake(self, sid, score=1.0, level=0.0, active=False, barge=False):
+        """Blocks for the arbitration window; returns a session id for the winner, else None. A wake that wins
+        while Aurora speaks (barge: the device says it stopped its own speech for it) hushes every device: the user
+        interrupts, as with a person (2026-11-26)."""
         self.sat(sid)
         try:
             level, score = min(MAX_LEVEL_DB, max(0.0, float(level or 0))), max(0.0, float(score or 0))
@@ -230,7 +232,15 @@ class Hub:
             self.sessions = {k: v for k, v in self.sessions.items() if v[1] > now}
             self.sessions[session] = (sid, now + SESSION_S)
         log.info("wake on %s won (%s)", sid, ", ".join(f"{k}={v[0]:.1f}dB/{v[1]:.2f}" for k, v in r["bids"].items()))
+        if barge or self.speaking():
+            self.hush(by=f"wake on {sid}", keep_untold=True)
         return session
+
+    def speaking(self):
+        """Aurora is speaking on some device now."""
+        now = time.time()
+        with self.live.lock:
+            return any(p.get("phase") == "speaking" and (p.get("until") or 0) > now for p in self.live.phases.values())
 
     def _close(self, r):
         with self.lock:
@@ -1194,7 +1204,7 @@ class Hub:
                             (time.monotonic() - t0) * 1000, engine)
         return out
 
-    def hush(self, by=None):
+    def hush(self, by=None, keep_untold=False):
         """Stop speaking on every device now (the QUIET button, "quiet"): what each device still had to
         say is dropped and the one speaking stops mid-sentence. A held task result is dropped too."""
         with self.lock:
@@ -1213,7 +1223,8 @@ class Hub:
             if self.polling(s.id):
                 s.push({"hush": True})
             self.live.phase(s.id, "idle")
-        self.untold = None
+        if not keep_untold:
+            self.untold = None          # an interruption keeps a held result: it is still to be said
         self.live.hush()
         log.info("hushed by %s", by or "?")
 

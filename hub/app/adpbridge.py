@@ -487,8 +487,8 @@ class Bridge:
         log.info("say on %s: text now, voice after it", device_id)
         self.soon(self.hub.say_parts(device_id, text, self._parts(make), show))
 
-    async def _wake(self, device_id, score, level, active):
-        session = await self._off_loop(self.state.wake, device_id, score, level, active)
+    async def _wake(self, device_id, score, level, active, barge=False):
+        session = await self._off_loop(self.state.wake, device_id, score, level, active, barge)
         return {"go": bool(session), "session": session}
 
     def _phase(self, device_id, phase):

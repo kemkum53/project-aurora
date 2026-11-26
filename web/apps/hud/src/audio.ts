@@ -1,6 +1,9 @@
 // This page's own sound: the spoken reply to a typed or spoken request, the microphone, hush.
 import { api, auth, MY_SAT } from "./api";
-import { changed } from "./store";
+import { changed, live } from "./store";
+
+/** Aurora speaks on some device now (the hub's phases). */
+const speakingNow = () => Object.values(live.S?.phases || {}).some((p) => p.phase === "speaking");
 
 type AC = typeof AudioContext;
 let actx: AudioContext | null = null;
@@ -39,6 +42,9 @@ let rec: Rec | null = null;
 export function recording(): boolean { return !!rec; }
 
 export async function startRec(set: (s: MicState) => void): Promise<void> {
+  // Talking while Aurora speaks interrupts it (barge-in, adp-v1.md §6.3): its voice stops here and on every
+  // device, then this page listens. It went on speaking into the recording before.
+  if (playing || speakingNow()) void hush();
   // The AudioContext is made inside the tap: iOS plays the reply later only from an unlocked one.
   const ctx = unlockAudio();
   await ctx.resume();

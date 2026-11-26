@@ -99,7 +99,8 @@ class Link:
         self.dev = adp.Device(
             kind="pc", name=cfg["name"], ui=f"http://127.0.0.1:{cfg['port']}/", sw=f"aurora-pc {agent.VERSION}",
             store=adp.store.FileStore(agent.HOME / "adp"), wants=WANTS, level=2, place=cfg.get("place") or "",
-            audio={"in": {"wake": "local", "stt": "local", **self._wake_in(cfg)}, "out": {"plays": ["wav"]}}
+            audio={"in": {"wake": "local", "stt": "local", "barge_in": True, **self._wake_in(cfg)},
+                   "out": {"plays": ["wav"]}}
             if voice else None)
         d = self.dev
         d.event("state", "The desk: idle seconds, MAC, Wake-on-LAN, plugins")
@@ -541,7 +542,8 @@ class Link:
         """voice.py's hub_call over the channel."""
         body = body or {}
         if path == "wake":
-            return self.dev.wake(body.get("score", 1.0), body.get("level", 0.0), bool(body.get("active")), timeout)
+            return self.dev.wake(body.get("score", 1.0), body.get("level", 0.0), bool(body.get("active")), timeout,
+                                 bool(body.get("barge")))
         if path == "phase":
             self.dev.phase(str(body.get("phase") or "idle"))
             return {}

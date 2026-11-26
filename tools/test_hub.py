@@ -204,6 +204,24 @@ def main():
     time.sleep(2)
     check("spoken once it stops", brain.said[-1:], ["Tokens renewed."])
 
+    # 2026-11-26: barge-in: a wake that wins while Aurora speaks hushes every device, and keeps a held result
+    hb = hub.Hub(lambda: brain)
+    hushes = []
+    real_hush = hb.hush
+    hb.hush = lambda by=None, keep_untold=False: (hushes.append((by, keep_untold)), real_hush(by, keep_untold))
+    hb.untold = {"text": "Job done.", "sid": None, "show": None, "at": time.time()}
+    hb.sat("camera")                    # a device that speaks is one the hub knows
+    hb.live.phases["camera"] = {"phase": "speaking", "at": time.time(), "until": time.time() + 5}
+    check("a wake while speaking wins", bool(hb.wake("satellite", 0.9, 30)), True)
+    check("and hushes, keeping the held result", (hushes, (hb.untold or {}).get("text")),
+          ([("wake on satellite", True)], "Job done."))
+    time.sleep(hub.SAME_WAKE_S + 0.1)
+    hushes.clear()
+    check("a wake in quiet does not hush", (bool(hb.wake("satellite", 0.9, 30)), hushes), (True, []))
+    time.sleep(hub.SAME_WAKE_S + 0.1)
+    hb.wake("satellite", 0.9, 30, barge=True)
+    check("a device that says it interrupted: hushed", len(hushes), 1)
+
     # 2026-11-26: one list of saved tasks, each with its fast way (⚡) when the PC has one
     import memory
     real_notes = memory.notes

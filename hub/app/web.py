@@ -784,7 +784,8 @@ def serve(port):
                 # was "unreachable" until its next heartbeat).
                 h.seen(sat, self.client_address[0], {})
                 if path == "/api/hub/wake":
-                    session = h.wake(sat, body.get("score", 1.0), body.get("level", 0), bool(body.get("active")))
+                    session = h.wake(sat, body.get("score", 1.0), body.get("level", 0), bool(body.get("active")),
+                                     bool(body.get("barge")))
                     self._json({"go": bool(session), "session": session})
                 elif path == "/api/hub/ask":
                     text = str(body.get("text") or "")[:500]
