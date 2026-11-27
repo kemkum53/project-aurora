@@ -31,8 +31,9 @@ ICONS = ("music", "package", "bolt", "home", "light", "thermo", "door", "camera"
 WHERE = ("reply", "side", "full")
 REPLY_S = 60            # the reply's panel, after the talk
 ID = re.compile(r"^[\w.-]{1,40}$")
-FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks", "widget", "sizes"}
-WIDGET_SIZES = ("s", "m", "l", "xl")       # home.py: 2x2, 4x2, 4x4, 6x4 cells
+FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks", "widget", "sizes", "parts"}
+WIDGET_SIZES = ("xs", "s", "w", "m", "l", "xl")   # home.py: 2x1, 2x2, 4x1, 4x2, 4x4, 6x4 cells
+PARTS = 12               # a widget's parts the user may hide
 ALIASES = {"camera": "video"}       # what a model writes for the camera's live picture
 
 
@@ -315,7 +316,7 @@ def check(p):
     # A widget: a kept panel the user places on the home screen's grid; "sizes" lists, per widget size, the
     # blocks it shows there (by their place in "blocks"); a size not listed is not offered.
     out["widget"] = bool(p.get("widget"))
-    out["sizes"] = None
+    out["sizes"] = out["parts"] = None
     if out["widget"]:
         out["keep"], out["pop"] = True, None
         sizes = p.get("sizes") if isinstance(p.get("sizes"), dict) else {}
@@ -329,7 +330,31 @@ def check(p):
             if idx:
                 clean[k] = idx
         out["sizes"] = clean or {"m": list(range(n)), "l": list(range(n))}
+        out["parts"] = _parts(p.get("parts"), out["blocks"], errors)
     return out, errors
+
+
+def _parts(raw, blocks, errors):
+    """A widget's parts the user may hide on a screen (its content menu while editing the home screen): [{id, label,
+    block, item?}], item is one tile or row of that block. None: the page offers each block (and each tile)."""
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        errors.append("parts: a list of {id, label, block, item?}")
+        return None
+    out, seen = [], set()
+    for i, x in enumerate(raw[:PARTS]):
+        pid = str(x.get("id") or "") if isinstance(x, dict) else ""
+        b = x.get("block") if isinstance(x, dict) else None
+        if not ID.match(pid) or pid in seen or isinstance(b, bool) or not isinstance(b, int) or not 0 <= b < len(blocks):
+            errors.append(f"parts[{i}]: {{id, label, block (a block's place), item?}}, ids differ")
+            continue
+        seen.add(pid)
+        part = {"id": pid, "label": _s(x.get("label") or pid, LIMITS["label"]), "block": b}
+        if isinstance(x.get("item"), int) and not isinstance(x.get("item"), bool) and x["item"] >= 0:
+            part["item"] = x["item"]
+        out.append(part)
+    return out or None
 
 
 class Board:

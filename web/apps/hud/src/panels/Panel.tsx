@@ -57,8 +57,12 @@ export function PanelView({ p, className = "", life, onTap, onPin, onClose }: {
 
 /** A panel's blocks (only those at the places in `only`, for a widget's size); stats and gauges that follow each
  *  other stand side by side. */
-export function Blocks({ p, only }: { p: Panel; only?: number[] }) {
-  const blocks = only ? only.filter((i) => p.blocks[i]).map((i) => p.blocks[i]) : p.blocks;
+/** A panel's blocks (only: these, by place); skip: tiles left out, per block (a widget's hidden parts). */
+export function Blocks({ p, only, skip }: { p: Panel; only?: number[]; skip?: Record<number, number[]> }) {
+  const blocks = (only ? only.filter((i) => p.blocks[i]) : p.blocks.map((_, i) => i)).map((i): Block => {
+    const b = p.blocks[i], gone = skip?.[i];
+    return gone && b[0] === "tiles" ? ["tiles", { ...b[1], items: b[1].items.filter((_, j) => !gone.includes(j)) }] : b;
+  }).filter((b) => b[0] !== "tiles" || b[1].items.length);
   const ctx: Ctx = { p, hasButtons: blocks.some(([k]) => k === "buttons") };
   const rows: ReactNode[] = [];
   let run: { kind: string; items: ReactNode[] } | null = null;

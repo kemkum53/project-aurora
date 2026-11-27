@@ -152,5 +152,7 @@ export type Panel = {
   tone: Tone | null; kind: "keep" | "pop" | "reply" | "widget"; where: "side" | "reply" | "full"; pinned: boolean;
   left_s: number | null; pop: number | null; seq: number; at: number; blocks: Block[];
   // a widget panel (kind "widget"): the blocks it shows per widget size; only these sizes are offered
-  sizes?: Partial<Record<"s" | "m" | "l" | "xl", number[]>> | null;
+  sizes?: Partial<Record<"xs" | "s" | "w" | "m" | "l" | "xl", number[]>> | null;
+  // the parts the user may hide on a screen (none: each block, each tile)
+  parts?: { id: string; label: string; block: number; item?: number }[] | null;
 };

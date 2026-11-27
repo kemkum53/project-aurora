@@ -2,7 +2,8 @@
 // (600 ms) on a widget or on empty space starts editing; then a widget is dragged to move it (a ghost shows where it
 // lands, red where it cannot), its corner handle drags it to the nearest size it has, (−) removes it and the size
 // button cycles its sizes. Pointer events with capture, so touch, mouse and pen work the same; the arrow keys move
-// the focused widget, + and - change its size, Delete removes it.
+// the focused widget, + and - change its size, Delete removes it. Its content button (top right) picks the parts it
+// shows on this screen (parts.ts).
 import { useEffect, useRef, useState } from "react";
 
 import { useToast } from "@ui/components";
@@ -13,7 +14,8 @@ import { PanelView } from "../panels/Panel";
 import { openOnStage, setTileSize } from "../stage/state";
 import { scale } from "../scale";
 import { useTx } from "../tx";
-import { cells, dims, fits, freePlace, SIZE_ORDER, sizesOf, type HomeLayout, type Item, type Size, type Temp } from "./grid";
+import { cells, dims, fits, freePlace, sizesOf, TEMP_SIZES, type HomeLayout, type Item, type Size, type Temp } from "./grid";
+import { partsOf } from "./parts";
 import { Widget, WidgetCtx } from "./Widgets";
 
 type Drag = {
@@ -31,6 +33,7 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
   const toast = useToast();
   const grid = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);      // the widget whose content menu is open
   const press = useRef<{ timer: number; x: number; y: number; pid: number; id: string | null } | null>(null);
   const [cols, rows] = cells(layout.grid);
   const items = layout.items;
@@ -129,7 +132,7 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
       };
       return;
     }
-    if (!id || act === "remove" || act === "size") return;
+    if (!id || act === "remove" || act === "size" || act === "parts") return;
     const it = items.find((w) => w.id === id);
     if (!it) return;
     e.preventDefault();
@@ -203,7 +206,7 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
         {/* kept panels in free places for now: not part of the layout, not moved */}
         {temps.map((tp) => {
           const [w, h] = dims(tp.size);
-          const next = SIZE_ORDER.filter((s) => dims(s)[0] <= cols)[(SIZE_ORDER.indexOf(tp.size) + 1) % SIZE_ORDER.filter((s) => dims(s)[0] <= cols).length];
+          const ok = TEMP_SIZES.filter((s) => dims(s)[0] <= cols), next = ok[(ok.indexOf(tp.size) + 1) % ok.length];
           return (
             <div key={"t" + tp.p.key} className={`wtile wtemp sz-${tp.size}${tp.p.pinned ? " pinned" : ""}`}
               style={{ gridColumn: `${tp.x + 1} / span ${w}`, gridRow: `${tp.y + 1} / span ${h}` }}
@@ -234,6 +237,7 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
               ["--i" as string]: i % 4 };
             if (d && d.mode === "move") style.transform = `translate(${d.dx / z}px, ${d.dy / z}px) scale(1.03)`;
             const many = sizesOf(it, layout.grid).length > 1;
+            const hasParts = editing && partsOf(it).parts.length > 0;
             return (
               <div key={it.id} data-wid={it.id} className={`wtile sz-${size}${d ? " held" : ""}`} style={style}
                 tabIndex={editing ? 0 : -1} onKeyDown={(e) => key(e, it)}
@@ -246,6 +250,8 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
                       onClick={() => remove(it.id)}><Icon name="minus" /></button>
                     {many ? <button type="button" data-act="size" className="wact wsz" title={t("Size")}
                       onClick={() => cycle(it)}>{size.toUpperCase()}</button> : null}
+                    {hasParts ? <button type="button" data-act="parts" className="wact wpart" aria-label={t("Content")} title={t("Content")}
+                      onClick={() => setMenu(it.id)}><Icon name="edit" /></button> : null}
                     {many ? <span data-act="resize" className="whandle" title={t("Drag to change the size")}><Icon name="resize" /></span> : null}
                   </>
                 ) : null}
@@ -255,6 +261,42 @@ export function Board({ layout, editing, onChange, onEdit, openSheet, temps = []
         </WidgetCtx.Provider>
       </div>
       {editing ? <div className="espace" aria-hidden="true" /> : null}
+      {editing && menu && items.some((w) => w.id === menu) ? (
+        <PartsMenu it={items.find((w) => w.id === menu)!} onClose={() => setMenu(null)}
+          onHide={(hide) => set(menu, { hide: hide.length ? hide : undefined })} />
+      ) : null}
+    </div>
+  );
+}
+
+/** A widget's content menu: a switch per part it has; what is off is hidden on this screen. */
+function PartsMenu({ it, onHide, onClose }: { it: Item; onHide: (hide: string[]) => void; onClose: () => void }) {
+  const { t } = useTx();
+  const { parts, own } = partsOf(it);
+  const hide = it.hide || [];
+  useEffect(() => {
+    // Escape closes the menu only (not editing too)
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
+    addEventListener("keydown", f, true);
+    return () => removeEventListener("keydown", f, true);
+  }, [onClose]);
+  return (
+    <div className="parts-wrap" onPointerDown={(e) => e.stopPropagation()} onClick={onClose}>
+      <section className="partsbox" role="dialog" aria-label={t("Content")} onClick={(e) => e.stopPropagation()}>
+        <header><b>{t("Content")}</b><small>{t("What this widget shows on this screen")}</small>
+          <button type="button" className="sclose" aria-label={t("Close")} onClick={onClose}><Icon name="close" /></button></header>
+        <div className="prows">
+          {parts.map((x) => {
+            const on = !hide.includes(x.id);
+            return (
+              <button type="button" key={x.id} role="switch" aria-checked={on} className={`prow${on ? " on" : ""}`}
+                onClick={() => onHide(on ? [...hide, x.id] : hide.filter((h) => h !== x.id))}>
+                <span>{own || x.tx ? t(x.label) : x.label}</span><i className="sw" /></button>
+            );
+          })}
+        </div>
+        {hide.length ? <button type="button" className="eb" onClick={() => onHide([])}>{t("Show all")}</button> : null}
+      </section>
     </div>
   );
 }

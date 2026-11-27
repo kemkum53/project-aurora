@@ -160,6 +160,12 @@
     "Nothing is playing": "Çalan bir şey yok",
     "Now playing": "Şimdi çalan",
     "Playing": "Çalıyor",
-    "Paused": "Duraklatıldı"
+    "Paused": "Duraklatıldı",
+    "Processor chart": "İşlemci grafiği",
+    "Title": "Başlık",
+    "Artist and app": "Sanatçı ve uygulama",
+    "Progress": "İlerleme",
+    "Buttons": "Düğmeler",
+    "Cover": "Kapak"
   }
 }

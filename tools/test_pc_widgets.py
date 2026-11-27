@@ -28,7 +28,8 @@ for _ in range(3):
     st = widgets.status_panel()
 p, errors = panels.check(st)
 check("PC status passes the screen's rules", errors, [])
-check("a widget with its sizes", (p["widget"], sorted(p["sizes"])), (True, ["l", "m", "s", "xl"]))
+check("a widget with its sizes", (p["widget"], sorted(p["sizes"])), (True, ["l", "m", "s", "w", "xl", "xs"]))
+check("its parts: a tile each, the chart", [x["id"] for x in p["parts"]][-1], "chart")
 check("processor, memory and disk at least", len(st["blocks"][0]["tiles"]) >= 3, True)
 check("the CPU chart once there are values", [list(b)[0] for b in st["blocks"]], ["tiles", "chart"])
 

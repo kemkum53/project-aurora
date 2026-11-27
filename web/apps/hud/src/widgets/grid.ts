@@ -6,23 +6,26 @@ import { api, auth, type Panel } from "../api";
 import { scale } from "../scale";
 import { live } from "../store";
 
-export type Size = "s" | "m" | "l" | "xl";
+export type Size = "xs" | "s" | "w" | "m" | "l" | "xl";
 export type Kind = "clock" | "today" | "jobs" | "devices" | "camera" | "chat" | "panel";
-export type Item = { id: string; widget: Kind; size: Size; x: number; y: number; panel?: string; camera?: string };
+// hide: the parts of it the user hid on this screen (parts.ts)
+export type Item = { id: string; widget: Kind; size: Size; x: number; y: number; panel?: string; camera?: string; hide?: string[] };
 export type HomeLayout = { grid: string; theme: string; items: Item[] };
 
 // the hub's tables (GET /api/hub/home replaces them)
 export const meta = {
   grids: { "4x6": [4, 6], "8x5": [8, 5], "12x6": [12, 6] } as Record<string, [number, number]>,
-  sizes: { s: [2, 2], m: [4, 2], l: [4, 4], xl: [6, 4] } as Record<Size, [number, number]>,
+  sizes: { xs: [2, 1], s: [2, 2], w: [4, 1], m: [4, 2], l: [4, 4], xl: [6, 4] } as Record<Size, [number, number]>,
   themes: ["lava", "aurora", "stars", "mist", "dusk", "plain"],
 };
-export const SIZE_ORDER: Size[] = ["s", "m", "l", "xl"];
+export const SIZE_ORDER: Size[] = ["xs", "s", "w", "m", "l", "xl"];
+/** The sizes a kept panel shown for now gets (a timer's card needs two rows). */
+export const TEMP_SIZES: Size[] = ["s", "m", "l", "xl"];
 
 /** The sizes each of Aurora's own widgets comes in. */
 const OWN_SIZES: Record<Exclude<Kind, "panel">, Size[]> = {
-  clock: ["s", "m", "l", "xl"], today: ["s", "m", "l", "xl"], jobs: ["s", "m", "l"], devices: ["s", "m", "l"],
-  camera: ["s", "m", "l", "xl"], chat: ["m", "l"],
+  clock: ["xs", "s", "w", "m", "l", "xl"], today: ["xs", "s", "w", "m", "l", "xl"], jobs: ["xs", "s", "w", "m", "l"],
+  devices: ["xs", "s", "w", "m", "l"], camera: ["s", "m", "l", "xl"], chat: ["w", "m", "l"],
 };
 
 export const dims = (size: Size) => meta.sizes[size] || [2, 2];
@@ -120,8 +123,8 @@ export function placeTemps(L: HomeLayout, panels: Panel[], grow = false, pref: (
   const taken: Item[] = [...L.items], temps: Temp[] = [], more: Panel[] = [];
   for (const p of panels) {
     // the size it has (pinned: the one picked for it), else a smaller one
-    const n = SIZE_ORDER.indexOf(pref(p));
-    const size = SIZE_ORDER.slice(0, n + 1).reverse().find((s) => dims(s)[0] <= c && freePlace(taken, grid, s));
+    const n = TEMP_SIZES.indexOf(pref(p));
+    const size = TEMP_SIZES.slice(0, Math.max(0, n) + 1).reverse().find((s) => dims(s)[0] <= c && freePlace(taken, grid, s));
     if (!size) { more.push(p); continue; }
     const at = freePlace(taken, grid, size)!;
     taken.push({ id: "temp:" + p.key, widget: "panel", size, ...at });

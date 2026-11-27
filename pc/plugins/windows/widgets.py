@@ -100,25 +100,32 @@ def status_panel():
     cpu = cpu_percent()
     if cpu is not None:
         _cpu_hist.append(cpu)
-    tiles = []
+    tiles, parts = [], []
     if cpu is not None:
+        parts.append({"id": "cpu", "label": lang.t("Processor"), "block": 0, "item": len(tiles)})
         tiles.append({"icon": "chip", "label": lang.t("Processor"), "value": f"%{cpu}", "tone": _tone(cpu, 85, 97)})
     m = memory()
     if m:
+        parts.append({"id": "memory", "label": lang.t("Memory"), "block": 0, "item": len(tiles)})
         tiles.append({"icon": "memory", "label": lang.t("Memory"), "value": f"%{m[0]}", "tone": _tone(m[0], 85, 94)})
     g = gpu()
     if g:
+        parts.append({"id": "gpu", "label": lang.t("Graphics"), "block": 0, "item": len(tiles)})
         tiles.append({"icon": "pc", "label": lang.t("Graphics"), "value": f"%{g[0]} · {g[1]}°",
                       "tone": "bad" if g[1] >= 87 else "warn" if g[1] >= 80 else None})
     d = disk()
     if d:
+        parts.append({"id": "disk", "label": lang.t("Disk"), "block": 0, "item": len(tiles)})
         tiles.append({"icon": "disk", "label": lang.t("Disk"), "value": lang.t("{n} GB free", n=round(d[1])),
                       "tone": _tone(d[0], 90, 96)})
     blocks = [{"tiles": tiles}]
     if len(_cpu_hist) >= 3:
         blocks.append({"chart": {"kind": "line", "values": list(_cpu_hist), "unit": "%"}})
+        parts.append({"id": "chart", "label": lang.t("Processor chart"), "block": 1})
+    # every size but the smallest ones has the chart under the tiles; the user hides what they do not want
+    both = [0, 1] if len(blocks) > 1 else [0]
     return {"id": STATUS_ID, "title": lang.t("PC status"), "icon": "pc", "widget": True, "blocks": blocks,
-            "sizes": {"s": [0], "m": [0], "l": [0, 1], "xl": [0, 1]}}
+            "sizes": {"xs": [0], "s": [0], "w": [0], "m": both, "l": both, "xl": both}, "parts": parts}
 
 
 # ---------------------------------------------------------------------------------------------- what is playing
@@ -201,7 +208,7 @@ def media_panel(now):
     if not now or not now.get("title"):
         blocks = [{"text": lang.t("Nothing is playing")}]
         return {"id": MEDIA_ID, "title": lang.t("Now playing"), "icon": "music", "widget": True, "blocks": blocks,
-                "sizes": {"s": [0], "m": [0], "l": [0], "xl": [0]}}
+                "sizes": {k: [0] for k in ("xs", "s", "w", "m", "l", "xl")}}
     sub = " · ".join(x for x in (now["artist"], now["app"]) if x)
     # the title at its normal size and cut: a video's long title in big type pushed the buttons out of a small tile
     title = now["title"] if len(now["title"]) <= 70 else now["title"][:69] + "…"
@@ -219,8 +226,13 @@ def media_panel(now):
                                  "alt": now["title"]}})
     n = len(blocks)
     pic = [n - 1] if now.get("thumb") else []
+    parts = [{"id": "title", "label": lang.t("Title"), "block": 0}, {"id": "artist", "label": lang.t("Artist and app"), "block": 1},
+             {"id": "progress", "label": lang.t("Progress"), "block": 2}, {"id": "buttons", "label": lang.t("Buttons"), "block": 3}]
+    if pic:
+        parts.append({"id": "cover", "label": lang.t("Cover"), "block": n - 1})
     return {"id": MEDIA_ID, "title": lang.t("Now playing"), "icon": "music", "widget": True, "blocks": blocks,
-            "sizes": {"s": [0, 3], "m": [0, 1, 2, 3], "l": pic + [0, 1, 2, 3], "xl": pic + [0, 1, 2, 3]}}
+            "sizes": {"xs": [0, 3], "s": [0, 1, 3], "w": pic + [0, 3], "m": [0, 1, 2, 3],
+                      "l": pic + [0, 1, 2, 3], "xl": pic + [0, 1, 2, 3]}, "parts": parts}
 
 
 # ---------------------------------------------------------------------------------------------- the loop

@@ -2,7 +2,7 @@
 
 Every screen (a browser with its own key, screens.py) keeps its own layout, so the TV and the phone can differ;
 "default" is for screens that have none (and for the hub's own key). A widget sits on the grid at (x, y) in one of
-four sizes, like a phone's home screen: s 2x2, m 4x2, l 4x4, xl 6x4 cells. Aurora's own widgets (clock, today,
+six sizes, like a phone's home screen: xs 2x1, s 2x2, w 4x1 (a strip), m 4x2, l 4x4, xl 6x4 cells. Aurora's own widgets (clock, today,
 jobs, devices, camera, chat) are drawn by the page from the live state; a "panel" widget is a plugin's or a
 device's panel marked "widget" (panels.py), drawn with the blocks it lists for that size.
 """
@@ -16,7 +16,7 @@ import threading
 log = logging.getLogger("home")
 
 GRIDS = {"4x6": (4, 6), "8x5": (8, 5), "12x6": (12, 6)}
-SIZES = {"s": (2, 2), "m": (4, 2), "l": (4, 4), "xl": (6, 4)}
+SIZES = {"xs": (2, 1), "s": (2, 2), "w": (4, 1), "m": (4, 2), "l": (4, 4), "xl": (6, 4)}
 THEMES = ("lava", "aurora", "stars", "mist", "dusk", "plain")
 WIDGETS = ("clock", "today", "jobs", "devices", "camera", "chat", "panel")
 MAX_ITEMS = 24
@@ -59,6 +59,12 @@ def check(layout):
             item["panel"] = str(it.get("panel") or "")[:120]
         if kind == "camera":
             item["camera"] = str(it.get("camera") or "")[:60]
+        # the parts of it the user hid on this screen (its content menu): a part's id, a block "2" or a tile "0.3"
+        hide = it.get("hide")
+        if isinstance(hide, list):
+            hide = [str(h)[:40] for h in hide if isinstance(h, (str, int)) and not isinstance(h, bool)][:24]
+            if hide:
+                item["hide"] = hide
         items.append(item)
     return {"grid": grid, "theme": theme, "items": items}, errors
 

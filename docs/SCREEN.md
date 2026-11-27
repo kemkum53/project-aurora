@@ -95,12 +95,14 @@ read it out, and it opens no panel for what one sentence says.
 ## Widgets on the home screen
 
 The home screen is a grid the user divides (4x6 for a phone, 8x5, 12x6 for a TV) and fills with widgets, like a
-phone's home screen: drag to move, four sizes to choose from, a gallery to add more, a background theme (lava,
+phone's home screen: drag to move, six sizes to choose from, a gallery to add more, a background theme (lava,
 aurora, stars, mist, dusk, plain). Each screen keeps its own layout (`hub/app/home.py`, `/api/hub/home`).
 
 | Size | Cells |
 |---|---|
+| `xs` | 2 x 1 (one row: a line) |
 | `s` | 2 x 2 |
+| `w` | 4 x 1 (a strip: its blocks side by side) |
 | `m` | 4 x 2 |
 | `l` | 4 x 4 |
 | `xl` | 6 x 4 |
@@ -115,8 +117,23 @@ its own by sending a panel with `"widget": true` and, for each size it offers, t
             {"chart": [11, 12, 14, 13, 11]}]}
 ```
 
+In the one-row sizes (`xs`, `w`) the blocks stand side by side and text keeps to one line: list a few small ones
+there (a title and the buttons, a tiles block).
+
+**Content.** While editing the home screen each widget has a content button: a switch per part, and what is off is
+hidden on that screen (the layout item keeps `"hide": [part ids]`). A widget names its parts with `parts`, a part
+being a block or one tile of a tiles block:
+
+```json
+"parts": [{"id": "cpu", "label": "Processor", "block": 0, "item": 0}, {"id": "chart", "label": "Chart", "block": 1}]
+```
+
+Give stable ids (a tile that is not there now keeps its id): a part hidden once stays hidden when the blocks change.
+Without `parts` the page offers each block, and each tile, by its place. Aurora's own widgets have their own parts
+(the clock's date, finished jobs, devices that are off, ...).
+
 A widget panel is not shown by itself: it waits in the gallery until the user places it. Send it again with the same
-id to update it (at most once a second). In the plugin kit: `p.widget("weather", "Weather", blocks, sizes)`.
+id to update it (at most once a second). In the plugin kit: `p.widget("weather", "Weather", blocks, sizes, parts=...)`.
 
 ## A script's own panel
 

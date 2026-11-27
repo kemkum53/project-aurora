@@ -211,5 +211,22 @@ pc.hide("pc:agents.view")
 check("taken away by the sender: shows again", pc.show({"id": "agents.view", "keep": True, "blocks": [{"text": "4"}]},
                                                        source="pc")["ok"], True)
 
+# ---- a widget's parts the user may hide (2026-11-27), the one-row sizes
+p, errs = panels.check({"id": "pc", "widget": True, "blocks": [{"tiles": [["chip", "CPU", "%5"], ["disk", "Disk", "9 GB"]]},
+                                                               {"chart": [1, 2, 3]}],
+                        "sizes": {"xs": [0], "w": [0]},
+                        "parts": [{"id": "cpu", "label": "CPU", "block": 0, "item": 0}, {"id": "chart", "label": "Chart", "block": 1},
+                                  {"id": "bad", "block": 7}, {"id": "cpu", "block": 0}]})
+check("parts: kept, a wrong block and a second id told", ([x["id"] for x in p["parts"]], len(errs)), (["cpu", "chart"], 2))
+check("parts: the tile's place kept", p["parts"][0].get("item"), 0)
+check("the one-row sizes are widget sizes", sorted(p["sizes"]), ["w", "xs"])
+check("no parts: none (the page offers each block)", panels.check({"id": "w", "widget": True, "blocks": [{"text": "x"}]})[0]["parts"], None)
+lay, errs = home.check({"grid": "8x5", "items": [
+    {"id": "a", "widget": "panel", "panel": "pc:x:status", "size": "xs", "x": 0, "y": 0, "hide": ["cpu", "0.1", True, 3]},
+    {"id": "b", "widget": "clock", "size": "w", "x": 2, "y": 0, "hide": []},
+    {"id": "c", "widget": "clock", "size": "w", "x": 4, "y": 1}]})
+check("a 2x1 and two 4x1 widgets", ([it["size"] for it in lay["items"]], errs), (["xs", "w", "w"], []))
+check("hidden parts kept per item, as text", (lay["items"][0].get("hide"), "hide" in lay["items"][1]), (["cpu", "0.1", "3"], False))
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
