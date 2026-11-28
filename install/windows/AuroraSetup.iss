@@ -118,6 +118,8 @@ Type: filesandordirs; Name: "{autopf}\Aurora PC\venv"
 Type: filesandordirs; Name: "{autopf}\Aurora PC\app"
 Type: files; Name: "{autopf}\Aurora PC\uv.exe"
 Type: files; Name: "{autopf}\Aurora PC\install.json"
+; Aurora PC makes its own Start menu link (agent.py), the setup does not know it otherwise
+Type: files; Name: "{userprograms}\Aurora PC.url"
 ; the program folders once the scripts emptied them (the data is in ProgramData and LOCALAPPDATA)
 Type: dirifempty; Name: "{autopf}\Aurora PC"
 Type: dirifempty; Name: "{autopf}\Aurora Hub"
