@@ -137,5 +137,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privatel
 
 [MIT](LICENSE). `hub/app/static/marked.min.js` (MIT) keeps its own licence.
 
+The "Hey Aurora" wake word models in `packages/wakewords` are **CC BY-NC-SA 4.0**, not MIT: they learned from
+openWakeWord's and microWakeWord's non-commercial negative data. Using them at home is fine; a commercial
+product needs another wake word (any openWakeWord model can be chosen in the settings) or a model trained on
+openly licensed data. See [packages/wakewords/README.md](packages/wakewords/README.md#license).
+
 Sysinternals Autologon is not included. Aurora PC downloads it from Microsoft when the user turns on
 automatic sign-in, and checks its signature.

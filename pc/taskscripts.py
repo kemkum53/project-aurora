@@ -27,8 +27,28 @@ import threading
 import time
 import uuid
 
-import desk
 import lang
+
+if os.name == "nt":
+    import desk
+else:
+    class _NoDesk:
+        """desk drives Win32 and UI Automation: elsewhere a script still loads, saves and matches, and a step
+        that needs the desk fails as a step (a DeskError), not the whole PC part at import."""
+
+        class DeskError(Exception):
+            pass
+
+        @staticmethod
+        def fold(s):
+            return lang.L().fold(s or "")
+
+        def __getattr__(self, name):
+            def missing(*_a, **_k):
+                raise self.DeskError(f"desk.{name} needs Windows")
+            return missing
+
+    desk = _NoDesk()
 
 MAX_STEPS = 300                 # in the whole script, loops counted once
 MAX_RUN_S = 30 * 60
