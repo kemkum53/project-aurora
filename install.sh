@@ -76,6 +76,11 @@ choose() {     # choose <question> <default> <option>... -> the chosen option
 }
 sudo_() { if [[ $EUID == 0 ]]; then "$@"; else sudo "$@"; fi; }
 have() { command -v "$1" >/dev/null 2>&1; }
+free_port() {   # the first port from $1 up that nothing on this computer listens on
+  local p=$1
+  while (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; do p=$((p + 1)); done
+  echo "$p"
+}
 os_name() { uname -s; }
 
 ip_guess() {
@@ -177,6 +182,9 @@ docker_config() {
   [[ $SEARCH == y ]] && profiles+=(search)
   [[ $VOICE == y ]] && profiles+=(voice)
   p=$(IFS=,; echo "${profiles[*]-}")
+  local search_port=8080
+  # another SearXNG (or anything) may already have 8080: then the next free port, and the hub is told
+  [[ $SEARCH == y ]] && search_port=$(free_port 8080)
   if [[ -f aurora.conf ]]; then cp aurora.conf "aurora.conf.bak-$(date +%Y%m%d%H%M%S)"; fi
   cat > aurora.conf <<EOF
 # Aurora settings for docker compose (written by install.sh $(date -Iseconds)).
@@ -187,7 +195,8 @@ COMPOSE_PROFILES=${p}
 HUB_URL=$(web_address | sed 's#^https://#http://#')
 TZ=${TZ_NAME}
 LANGUAGE=${LANGUAGE}
-SEARCH_PORT=8080
+SEARCH_PORT=${search_port}
+SEARXNG=http://127.0.0.1:${search_port}
 PIPER_VOICE=$(voice_for "$LANGUAGE")
 # Optional fallback speech recognition (add whisper to COMPOSE_PROFILES): the hub has its own.
 WHISPER_MODEL=base-int8
