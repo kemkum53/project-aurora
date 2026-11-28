@@ -52,7 +52,8 @@
 .b-list li > span:last-child small { display: block; color: var(--faint); font-size: 12px; margin-top: 1px; }
 .b-list.dense li { padding: 4px 8px; gap: 8px; } .b-list.dense .n { width: 22px; height: 22px; font-size: 12px; }
 .b-list.dense li > span:last-child { padding-top: 1px; font-size: 14px; }
-.b-list.dense li > span:last-child small { display: inline; margin: 0 0 0 8px; }
+.b-list.inl li > span:last-child small { display: inline; margin: 0 0 0 8px; }
+.b-list li > span:last-child small { font-size: 12.5px; line-height: 1.35; color: var(--dim); }
 /* progress */
 .b-progress span { color: var(--dim); font-size: 13px; }
 .b-progress .bar { height: 6px; border-radius: 4px; background: rgba(181, 124, 255, .15); margin-top: 6px; overflow: hidden; }

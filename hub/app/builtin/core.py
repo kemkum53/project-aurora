@@ -212,11 +212,13 @@ def make_screen():
               "look tool (that one is for what it sees: 'who is in the room').\n"
               "A panel: {id, title, icon, tone, keep | pop, blocks}. id: a short name (the same id updates it). keep: "
               "true stays until removed (timers, recipes, lists); pop: seconds (5-120) for a short notice; neither: "
-              "beside this reply, gone a minute after the talk. where: full = big in the middle ('bigger', 'full "
+              "beside this reply, gone a minute after the talk. pin: true puts it on the home screen's grid, kept, in "
+              "the first free place from the top left ('pin it', 'sabitle', 'keep it in front of me'). where: full = big in the middle ('bigger', 'full "
               "screen'), side = small at the side, reply = beside the words: send the same id again to move or "
               "resize it. If the result lists errors, say what did not work. Up to 6 blocks, each one key: "
               "text \"words\" | {value, size: big|normal|small}; stat [label, value, note]; gauge [label, value, max, unit]; "
-              "progress 0..1; track {steps: [...], at}; list [\"a\", \"b\"] | {items, numbered, done: [i], current: i}; "
+              "progress 0..1; track {steps: [...], at}; list [\"a\", \"b\"] | {items, numbered, done: [i], current: i}, "
+              "an item with a detail line under it: [\"TP-Link router\", \"shipped · arrives 1 Dec\"]; "
               "agenda [[time, text, note]]; table {head, rows}; tiles [[icon, label, value]]; toggles [[label, on, icon]]; "
               "status [ok|warn|bad|info, text]; message [from, text, time]; media {title, artist, progress}; "
               "chart [numbers] | {kind: bar|line, values, compare, unit}; timer seconds; qr \"text\"; "
@@ -224,7 +226,9 @@ def make_screen():
               "buttons [\"label\"] (at most 3; pressing one is the user saying it). Icons by name: music, package, "
               "bolt, home, light, thermo, door, camera, calendar, mail, chat, pc, phone, check, alert, info, sun, "
               "cloud, rain, snow, wind, drop, battery, wifi, lock, timer, cart, car, person, star, fan, plug. "
-              "No colours or layout: tone is ok, warn, bad or info. Short texts.\n"
+              "No colours or layout: tone is ok, warn, bad or info. Short texts: a list line is the thing (a product, "
+              "a name), its detail goes under it, not in the line; numbers go in stat or tiles, a state in status. "
+              "Plain strings and numbers only, never objects of your own.\n"
               "op hide: remove panel id. op timer: action pause | resume | add (seconds) | stop for panel id.",
               {"op": {"type": "string", "enum": ["show", "hide", "timer"]},
                "panel": {"type": "object", "description": "show: the panel"},
@@ -243,7 +247,7 @@ def make_screen():
             panel = dict(panel or {})
             if "id" in panel:
                 panel["id"] = own(panel["id"])
-            r = board.show(panel, "aurora", "Aurora")
+            r = board.show(panel, "aurora", "Aurora", asked=True)
             if not r.get("ok"):
                 return r
             return {**r, "note": "It is on the screen; say so briefly." if not r.get("errors") else

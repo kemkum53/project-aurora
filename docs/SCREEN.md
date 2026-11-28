@@ -21,6 +21,7 @@ gives them (`web/apps/hud`).
 | `keep` | no | `true`: stays until it is removed (a timer, a recipe, a list, what is playing) |
 | `pop` | no | seconds (5-120): a popup that goes by itself (the doorbell, "your parcel came") |
 | `where` | no | `reply`, `side` or `full`; normally chosen from `keep` / `pop` |
+| `pin` | no | `true`: kept, on the home screen's grid in the first free place from the top left ("pin it") |
 | `blocks` | yes | 1 to 6 blocks, top to bottom |
 
 Without `keep` or `pop` a panel belongs to the reply: it sits beside the words and goes a minute after the talk.
@@ -36,7 +37,7 @@ Each block is an object with one key, the block's kind. The short form is accept
 | `gauge` | `["Humidity", 48, 100, "%"]` | `{"label", "value", "max", "unit", "tone"}` |
 | `progress` | `0.75` | `{"value", "label", "tone"}` |
 | `track` | `["Packed", "On the way", "Out for delivery", "Delivered"]` | `{"steps", "at"}` (2-6 steps) |
-| `list` | `["Milk", "Bread"]` | `{"items", "numbered", "done": [i], "failed": [i], "skipped": [i], "notes": [...], "current": i}` (30 items) |
+| `list` | `["Milk", "Bread"]`, an item with a detail line `["Router", "shipped · 1 Dec"]` | `{"items", "numbered", "done": [i], "failed": [i], "skipped": [i], "notes": [...], "current": i}` (30 items) |
 | `agenda` | `[["08:00", "Meeting", "reminder 07:45"]]` | `{"items": [{"time", "text", "note"}]}` |
 | `table` | `[["USD", "34.52", "34.61"]]` | `{"head", "rows"}` (8 rows, 4 columns) |
 | `tiles` | `[["sun", "Morning", "11°"]]` | `{"items": [{"icon", "label", "value", "tone"}]}` (at most 8) |
@@ -61,22 +62,25 @@ is `info`.
 ## Rules
 
 1. **Content only.** No colours, fonts, places, sizes or HTML. Unknown fields are ignored.
-2. **Short.** Title 40, text 280, a list item 120 characters; 12 list items, 60 chart values, 3 buttons (24
+2. **Words, not objects.** Where text goes, an object a sender made up (`{"title": .., "text": ..}`) is shown by its
+   words (title first, then the rest, joined by " · "), never as JSON; a list item object is its line and a detail
+   under it. A `where` that is not one is told back.
+3. **Short.** Title 40, text 280, a list item 120 characters; 12 list items, 60 chart values, 3 buttons (24
    characters each), an image of 2 MB.
-3. **In the user's language.** A device knows it from ADP (`aurora.language`).
-4. **One reply panel.** A new reply panel takes the old one's place. At most 3 kept panels at the side (the rest are
+4. **In the user's language.** A device knows it from ADP (`aurora.language`).
+5. **One reply panel.** A new reply panel takes the old one's place. At most 3 kept panels at the side (the rest are
    in the sheet); one popup at a time, the next ones wait; `warn` and `bad` popups go first and do not wait for
    Aurora to finish speaking.
-5. **Update, do not resend.** Send the same `id` again when something changes, at most once a second. A timer counts
+6. **Update, do not resend.** Send the same `id` again when something changes, at most once a second. A timer counts
    by itself.
-6. **Buttons are words.** On Aurora's own panel a button is the user saying its label. On another sender's panel a
+7. **Buttons are words.** On Aurora's own panel a button is the user saying its label. On another sender's panel a
    button or a toggle goes back to that sender as an action.
-7. **What is shown is not read back.** A panel's content never goes to the language model.
-8. **The sender is named.** Aurora's panels say "Aurora"; others carry the device's or the plugin's name. Nobody can
+8. **What is shown is not read back.** A panel's content never goes to the language model.
+9. **The sender is named.** Aurora's panels say "Aurora"; others carry the device's or the plugin's name. Nobody can
    look like Aurora.
-9. **Mistakes are told.** A block that breaks a rule is left out and the sender gets the reasons
+10. **Mistakes are told.** A block that breaks a rule is left out and the sender gets the reasons
    (`{"ok": true, "key": "...", "errors": ["blocks[2]: at most two big blocks per panel ..."]}`); the rest is shown.
-10. **The user decides.** Every panel can be closed (✕ or by voice) and pinned ("Pin" keeps it at the side). A panel
+11. **The user decides.** Every panel can be closed (✕ or by voice) and pinned ("Pin" keeps it at the side). A panel
    the user closed stays closed to its sender's updates (`{"ok": false, "closed": true}`) until the sender hides it
    itself, or for 10 minutes: then it may show it again.
 

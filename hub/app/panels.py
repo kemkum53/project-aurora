@@ -31,7 +31,7 @@ ICONS = ("music", "package", "bolt", "home", "light", "thermo", "door", "camera"
 WHERE = ("reply", "side", "full")
 REPLY_S = 60            # the reply's panel, after the talk
 ID = re.compile(r"^[\w.-]{1,40}$")
-FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks", "widget", "sizes", "parts"}
+FIELDS = {"id", "title", "icon", "tone", "keep", "pop", "where", "size", "blocks", "widget", "sizes", "parts", "pin"}
 WIDGET_SIZES = ("xs", "s", "w", "m", "l", "xl")   # home.py: 2x1, 2x2, 4x1, 4x2, 4x4, 6x4 cells
 PARTS = 12               # a widget's parts the user may hide
 ALIASES = {"camera": "video"}       # what a model writes for the camera's live picture
@@ -41,9 +41,37 @@ class Bad(ValueError):
     pass
 
 
+# The words of an object a model put where text goes ({"title": ..., "text": ...} in a list showed as JSON on the
+# screen, 2026-11-28): its fields in this order, then the rest; never its braces.
+WORD_KEYS = ("title", "name", "label", "text", "value", "status", "state", "note", "detail", "details", "when", "date",
+             "time", "info", "description")
+SKIP_KEYS = {"id", "icon", "tone", "url", "href", "image", "src"}
+
+
+def _flat(v):
+    if isinstance(v, dict):
+        keys = [k for k in WORD_KEYS if k in v] + [k for k in v if k not in WORD_KEYS and k not in SKIP_KEYS]
+        return " · ".join(w for w in (_flat(v[k]) for k in keys) if w)
+    if isinstance(v, (list, tuple)):
+        return ", ".join(w for w in (_flat(x) for x in v) if w)
+    return "" if v is None else str(v)
+
+
 def _s(v, n):
-    v = "" if v is None else str(v)
+    v = _flat(v)
     return v if len(v) <= n else v[:n - 1] + "…"
+
+
+def _head_note(x):
+    """A list item as (its line, its note): "a", ["a", "note"], {title, text|note|status...}."""
+    if isinstance(x, dict):
+        head = next((k for k in ("title", "name", "label", "text") if x.get(k)), None)
+        if head is None:
+            return _flat(x), ""
+        return _flat(x[head]), _flat({k: v for k, v in x.items() if k != head})
+    if isinstance(x, (list, tuple)):
+        return (_flat(x[0]) if x else ""), _flat(list(x[1:]))
+    return _flat(x), ""
 
 
 def _num(v, what):
@@ -90,10 +118,13 @@ def _list_block(v):
         return [i for i in (v.get(key) or []) if isinstance(i, int) and not isinstance(i, bool)]
     cur = v.get("current")
     notes = v.get("notes") if isinstance(v.get("notes"), list) else []
+    # an item may carry its own note: ["TP-Link router", "shipped, 1 Dec"] or {title, text}
+    pairs = [_head_note(x) for x in items]
+    notes = [_flat(notes[i]) if i < len(notes) and notes[i] else pairs[i][1] for i in range(len(items))]
     # done (✓), failed (✗) and skipped (–): a script's run, item by item (taskscripts.py); notes beside each item
-    return {"items": [_s(x, LIMITS["item"]) for x in items], "numbered": bool(v.get("numbered")), "done": marks("done"),
+    return {"items": [_s(h, LIMITS["item"]) for h, _ in pairs], "numbered": bool(v.get("numbered")), "done": marks("done"),
             "failed": marks("failed"), "skipped": marks("skipped"),
-            "notes": [_s(x, 60) if x else "" for x in notes[:len(items)]],
+            "notes": [_s(x, 90) if x else "" for x in notes],
             "current": cur if isinstance(cur, int) and not isinstance(cur, bool) else None}
 
 
@@ -308,6 +339,9 @@ def check(p):
            "pop": int(max(5, min(120, pop))) if isinstance(pop, (int, float)) and not isinstance(pop, bool) and pop else None,
            "where": p.get("where") if p.get("where") in WHERE else
            "full" if p.get("size") in ("big", "large", "full") else "side" if p.get("size") == "small" else None}
+    if p.get("where") and p.get("where") not in WHERE:
+        # "top-left" did nothing and nothing said so (2026-11-28)
+        errors.append(f"where: one of {', '.join(WHERE)}; a place on the home screen: pin: true (the first free place)")
     if out["keep"] and out["pop"]:
         out["pop"] = None
         errors.append("keep and pop: keep wins")
@@ -373,8 +407,10 @@ class Board:
     def key(source, pid):
         return f"{source}:{pid}"
 
-    def show(self, panel, source="aurora", name="Aurora"):
-        """{ok, key, errors}. The same id from the same source replaces (updates) its panel."""
+    def show(self, panel, source="aurora", name="Aurora", asked=False):
+        """{ok, key, errors}. The same id from the same source replaces (updates) its panel. asked: the user asked for
+        it now (Aurora's screen tool in a turn): a panel they closed before comes back."""
+        pin = bool(isinstance(panel, dict) and panel.get("pin"))
         p, errors = check(panel)
         if p is None:
             return {"ok": False, "errors": errors}
@@ -384,12 +420,15 @@ class Board:
             old = self.panels.get(k)
             # Closed by the user: a sender that updates every few seconds (a browser's live view, a fast task's
             # progress) brought it straight back. Back only once the sender took it away itself, or after a while.
-            if old is None and now - self.closed.get(k, -CLOSED_S) < CLOSED_S:
+            if old is None and not asked and now - self.closed.get(k, -CLOSED_S) < CLOSED_S:
                 return {"ok": False, "key": k, "closed": True, "errors": ["closed by the user"]}
             self.closed.pop(k, None)
             self.seq += 1
             p.update(key=k, source=source, own=source == "aurora", sender=_s(name, 40), at=old["at"] if old else now,
-                     seq=self.seq, pinned=bool(old and old.get("pinned")), talk_end=None)
+                     seq=self.seq, pinned=bool(old and old.get("pinned")) or pin, talk_end=None)
+            if pin and not p["widget"]:
+                # pinned ("sabitle", "keep it in front of me"): on the home screen's grid, kept, in the first free place
+                p.update(keep=True, pop=None)
             p["kind"] = "widget" if p["widget"] else "keep" if p["keep"] else "pop" if p["pop"] else "reply"
             p["where"] = p["where"] or ("side" if p["kind"] == "keep" else "reply")
             p["until"] = now + p["pop"] if p["kind"] == "pop" else None

@@ -1,5 +1,6 @@
 """The home screen's panels (hub/app/panels.py): the rules, short forms, lifetimes, timers, buttons.
 Run: python tools/test_panels.py"""
+import json
 import pathlib
 import sys
 import time
@@ -227,6 +228,22 @@ lay, errs = home.check({"grid": "8x5", "items": [
     {"id": "c", "widget": "clock", "size": "w", "x": 4, "y": 1}]})
 check("a 2x1 and two 4x1 widgets", ([it["size"] for it in lay["items"]], errs), (["xs", "w", "w"], []))
 check("hidden parts kept per item, as text", (lay["items"][0].get("hide"), "hide" in lay["items"][1]), (["cpu", "0.1", "3"], False))
+
+# ---- what a model writes its own way (2026-11-28: a list of objects showed as JSON)
+p, errs = panels.check({"id": "kargo", "keep": True, "where": "top-left", "pin": True, "blocks": [{"list": [
+    {"title": "TP-Link router", "text": "Kargoda · 1 Aralık"}, ["Teyp", "Henüz kargolanmadı"], "Kalem"]}]})
+lst = p["blocks"][0][1]
+check("list objects: the thing, its detail under it", (lst["items"], lst["notes"]),
+      (["TP-Link router", "Teyp", "Kalem"], ["Kargoda · 1 Aralık", "Henüz kargolanmadı", ""]))
+check("no braces anywhere", any("{" in x for x in lst["items"] + lst["notes"]), False)
+check("an object in a text block: its words", panels.check({"id": "t", "blocks": [{"text": {"value": {"name": "A", "status": "ok"}}}]})[0]["blocks"][0][1]["value"], "A · ok")
+check("a place that is not one is told", any("pin" in e for e in errs), True)
+pb = panels.Board()
+r = pb.show({"id": "kargo", "pin": True, "blocks": [{"text": "x"}]})
+check("pin: kept and pinned", (pb.snapshot()[0]["kind"], pb.snapshot()[0]["pinned"]), ("keep", True))
+pb.hide(r["key"], by_user=True)
+check("closed: an update does not bring it back", pb.show({"id": "kargo", "blocks": [{"text": "x"}]})["ok"], False)
+check("closed: the user asking again does", pb.show({"id": "kargo", "blocks": [{"text": "x"}]}, asked=True)["ok"], True)
 
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
