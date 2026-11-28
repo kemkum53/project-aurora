@@ -149,7 +149,7 @@ class Server(ThreadingHTTPServer):
 
 
 # Until the first-start wizard is done, anyone who can reach the hub could finish it and own the hub. The
-# wizard needs this code, printed at every start (docker compose logs hub) and kept in state/setup_code.txt
+# wizard needs this code, printed at every start (docker compose logs hub; the same one until setup is done) and kept in state/setup_code.txt
 # for an installer to show. It goes to stderr itself: the log's secret filter took it for a password and printed
 # «secret:password» instead (2026-11-24).
 SETUP_CODE = None
@@ -161,7 +161,13 @@ def setup_code():
     if SETUP_CODE is None and not config.get("setup_done"):
         import secrets
         import sys
-        SETUP_CODE = "-".join(secrets.token_hex(2).upper() for _ in range(3))
+        # the same code across restarts until setup is done: the one the installer showed stays right
+        try:
+            kept = SETUP_FILE.read_text(encoding="utf-8").strip().upper()
+        except OSError:
+            kept = ""
+        SETUP_CODE = kept if re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}", kept) else \
+            "-".join(secrets.token_hex(2).upper() for _ in range(3))
         print(f"Aurora: first start. Open the hub in a browser and enter the setup code {SETUP_CODE}",
               file=sys.stderr, flush=True)
         try:
