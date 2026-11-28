@@ -86,8 +86,10 @@ check("the CA certificate over plain HTTP (before the phone trusts it)", (st, bo
 st, loc, _ = get("/aurora", False, "text/html,application/xhtml+xml")
 check("a browser asking for a page over plain HTTP is sent to HTTPS", (st, loc),
       (301, f"https://127.0.0.1:{PORT}/aurora"))
-st, loc, _ = get("/aurora", True, "text/html")
+st, loc, _ = get("/setup", True, "text/html")
 check("the same page over HTTPS is served", (st, loc), (200, None))
+st, loc, _ = get("/aurora", True, "text/html")
+check("before setup the home screen sends to the wizard", (st, loc), (302, "/setup"))
 st, _, _ = get("/api/hub/live", False, "application/json")
 check("an API call over plain HTTP is not redirected", st != 301, True)
 
@@ -112,7 +114,7 @@ st, _, _ = get("/api/hub/live", False, host="evil.example.com", method="POST", b
 check("an API call by another name is refused", st, 421)
 st, _, _ = get("/hello", False, host="evil.example.com")
 check("/hello answers any name (a PC looking for the hub)", st, 200)
-st, _, _ = get("/aurora", True, "text/html", host=f"localhost:{PORT}")
+st, _, _ = get("/setup", True, "text/html", host=f"localhost:{PORT}")
 check("localhost is the hub's own", st, 200)
 
 # a JSON body over its cap is not read
