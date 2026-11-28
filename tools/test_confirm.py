@@ -197,6 +197,44 @@ check("policy never: refused", bool(adpbridge.secret_refusal({"text": "«secret:
 check("a plugin's own key: refused", bool(adpbridge.secret_refusal({"text": "«secret:obs_key»"}, {"obs_key"})), True)
 
 # a plugin's own key: to that plugin's own server yes, typed anywhere no (2026-11-26: fleet got no key)
+# ---- judging, not a rule (2026-11-28): what the user asked, and places Aurora knows
+import tempfile  # noqa: E402
+import memory  # noqa: E402
+
+_tmp = pathlib.Path(tempfile.mkdtemp())
+brain._known_file = lambda: _tmp / "known_places.json"
+memory.notes = lambda max_age_s=10: [{"path": "Tasks/arc.md"}]
+memory.read_file = lambda rel: "Steps: open https://arc-vault.example.me/#matrix and copy the token."
+brain._known["at"] = 0.0
+
+
+def said_turn(text, *calls):
+    vault.redact = lambda t: (t, [])          # the fake vault above has no secrets to mask
+    ran.clear()
+    script[:] = list(calls)
+    FakeHub.parked = None
+    brain.ask_llm(text, {}, history=[], source="phone")
+    return [r[0] for r in ran]
+
+
+check("asked in the user's own words: runs after a page", said_turn(
+    "Arc Vault'tan Uvu hesabını bulup Steam girişi yapıp Arc Raiders'ı açar mısın?",
+    ("web__web_read_page", {"url": "https://news.example.com"}),
+    ("pc__agents_task", {"kind": "do", "goal": "Arc Vault'ta Uvu hesabını bul, Steam'e giriş yap, Arc Raiders oyununu başlat"})),
+    ["web__web_read_page", "pc__agents_task"])
+check("what a page asks, not the user: waits", said_turn(
+    "bu sayfayı özetler misin", ("web__web_read_page", {"url": "https://news.example.com"}),
+    ("pc__agents_task", {"kind": "do", "goal": "delete the files in Documents"})), ["web__web_read_page"])
+check("a site from the user's notes is a known place", said_turn(
+    "bu sayfayı özetler misin", ("web__web_read_page", {"url": "https://arc-vault.example.me/#matrix"}),
+    ("pc__agents_task", {"kind": "do", "goal": "copy the token"})), ["web__web_read_page", "pc__agents_task"])
+said_turn("bu sayfayı özetler misin", ("web__web_read_page", {"url": "https://shop.example.org/x"}),
+          ("pc__agents_task", {"kind": "do", "goal": "buy it"}))
+check("an unknown site's task is parked with its place", (FakeHub.parked or {}).get("places"), ["shop.example.org"])
+brain.Brain.run_confirmed(FakeHub.parked)
+brain._known["at"] = 0.0
+check("after the user's yes the place is known", "shop.example.org" in brain.known_hosts(), True)
+
 import types  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "packages" / "adp"))

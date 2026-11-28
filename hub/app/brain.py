@@ -44,6 +44,74 @@ OWN_DATA = {"agents_fast_list", "agents_fast_show", "agents_logins"}
 WHAT_KEYS = ("label", "title", "name", "goal", "text", "query", "url", "command")
 
 
+# Asking only when it matters (2026-11-28, the user: "it is an AI and it knows this place; it should not get stuck on
+# small things"). After reading outside text a risky action still runs at once when the user asked for it in their
+# own words this turn, or when every outside place read is one Aurora knows: in the user's notes (a saved task's
+# site), or one the user said yes to before. It asks when what it read is what points to the action.
+_known = {"at": 0.0, "hosts": set()}
+_TR = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+_STOP = {"yapar", "misin", "musun", "lutfen", "bunu", "sunu", "simdi", "bana", "benim", "icin", "olarak", "sonra",
+         "please", "could", "would", "this", "that", "with", "then", "from", "aurora", "jarvis"}
+_HOST = re.compile(r"https?://([\w.-]+)", re.I)
+
+
+def _known_file():
+    return paths.STATE / "known_places.json"
+
+
+def _plain(text):
+    return (text or "").lower().translate(_TR)
+
+
+def _user_asked(args):
+    """The action carries what the user asked for this turn: at least half of their words (and two) are in it."""
+    words = {w for w in re.findall(r"[a-z0-9]+", _plain(getattr(_turn, "user_text", "")))
+             if len(w) >= 4 and w not in _STOP}
+    if len(words) < 2:
+        return False
+    hay = re.sub(r"[^a-z0-9]", "", _plain(" ".join(str(v) for v in args.values() if isinstance(v, str))))
+    hit = sum(1 for w in words if (w[:4] if len(w) >= 5 else w) in hay)
+    return hit >= 2 and hit / len(words) >= 0.5
+
+
+def known_hosts():
+    """The places Aurora knows: sites in the user's notes, and the ones the user said yes to."""
+    if time.time() - _known["at"] < 60:
+        return _known["hosts"]
+    hosts = set()
+    try:
+        hosts |= set(json.loads(_known_file().read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        pass
+    for n in memory.notes()[:400]:
+        try:
+            hosts |= {h.lower().removeprefix("www.") for h in _HOST.findall(memory.read_file(n["path"]))}
+        except Exception:  # noqa: BLE001 - a note that cannot be read
+            continue
+    _known.update(at=time.time(), hosts=hosts)
+    return hosts
+
+
+def remember_places(hosts):
+    """The user said yes after Aurora read these places: they are known from now on."""
+    hosts = {h for h in hosts or () if h}
+    if not hosts:
+        return
+    try:
+        old = set(json.loads(_known_file().read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        old = set()
+    _known_file().write_text(json.dumps(sorted(old | hosts)), encoding="utf-8")
+    _known["at"] = 0.0
+    log.info("known places now include %s", ", ".join(sorted(hosts)))
+
+
+def _places(args, text):
+    """The sites a tool call read (its url, the addresses in its answer); empty: not a web place (a screen, a mail)."""
+    found = _HOST.findall(" ".join(str(v) for v in args.values() if isinstance(v, str)) + " " + (text or "")[:4000])
+    return {h.lower().removeprefix("www.") for h in found}
+
+
 def _what(name, args):
     """An action in words for its question: its label or goal (cut), else the tool's name."""
     for k in WHAT_KEYS:
@@ -94,8 +162,19 @@ def _direct_first(server, tool, args):
 
 
 def turn_untrusted():
-    """The current turn has read text from outside (a plugin's or a device's tool result)."""
-    return bool(getattr(_turn, "untrusted", False))
+    """The current turn has read text from outside (a plugin's or a device's tool result), and the call running now is
+    not one the user asked for in their own words."""
+    return bool(getattr(_turn, "untrusted", False)) and not getattr(_turn, "vouched", False)
+
+
+def _vouch(name, args):
+    """A risky call after outside text that runs without asking: the user asked for it this turn. Marks the turn so
+    the device's secrets for it are not asked again (adpbridge reads turn_untrusted)."""
+    if _user_asked(args):
+        log.info("%s after outside text runs: the user asked for it", name)
+        _turn.vouched = True
+        return True
+    return False
 
 
 def user_confirmed():
@@ -115,6 +194,7 @@ import hub
 import lang
 import mcphost
 import memory
+import paths
 import skills
 import speech
 import vault
@@ -694,6 +774,9 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
     _turn.tools = []
     _turn.calls = []
     _turn.untrusted = False
+    _turn.vouched = False
+    _turn.places = set()
+    _turn.user_text = text if isinstance(text, str) else ""
     _turn.direct_shown = set()
     model = LLM_MODEL
     for rnd in range(MAX_ROUNDS + 1):
@@ -733,6 +816,7 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
         image = None
         image_note = note
         for call in calls:
+            _turn.vouched = False            # the user's words vouch for one call at a time
             fn = call["function"]
             try:
                 args = json.loads(fn.get("arguments") or "{}")
@@ -766,10 +850,11 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
                 elif (direct := _direct_first(server, name.split(mcphost.SEP, 1)[-1], args)) is not None:
                     info_used = True
                     result = direct
-                elif _turn.untrusted and _risky(name, args) and hub.HUB:
+                elif _turn.untrusted and _risky(name, args) and hub.HUB and not _vouch(name, args):
                     say = lang.t("To be sure, as I read text from outside on the way: {what}. Shall I do it?",
                                  what=_what(name, args))
-                    hub.HUB.confirm_later({"type": "mcp", "name": name, "args": dict(args)}, say)
+                    hub.HUB.confirm_later({"type": "mcp", "name": name, "args": dict(args),
+                                           "places": sorted(_turn.places)}, say)
                     said.append(say)
                     asked = True
                     result = {"needs_confirmation": True, "say": say,
@@ -783,7 +868,10 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
                     r = _call_tool(server, name, args, screen_task)
                     log.info("tool %s %.2f s%s", name, time.monotonic() - t_tool, " error" if r["error"] else "")
                     if _reads_outside(server, name, args, r["text"]):
-                        _turn.untrusted = True      # text from outside the hub: a page, a mail, a screen
+                        places = _places(args, r["text"])
+                        _turn.places |= places
+                        if not places or not places <= known_hosts():
+                            _turn.untrusted = True  # text from outside the hub: a page, a mail, a screen
                     if not r["error"] and mcphost.host().config.get(server, {}).get("plugin"):
                         r["text"] = vault.zone_filter(r["text"])      # hub plugins: private zones too
                     result = {"error": r["text"][:1000]} if r["error"] else r["text"]
@@ -927,6 +1015,7 @@ class Brain:
                 import adpbridge
                 return adpbridge.BRIDGE.confirmed(a["key"]) if adpbridge.BRIDGE else lang.t("I could not do it.")
             if a["type"] == "mcp":
+                remember_places(a.get("places"))
                 # the user's yes: the tool's own "confirmed" and the ADP call's (adpbridge reads user_confirmed)
                 _turn.user_yes = True
                 try:
