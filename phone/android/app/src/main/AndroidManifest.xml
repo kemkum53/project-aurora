@@ -42,6 +42,9 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Skia, not Impeller: Impeller's GLES path brought the Android emulator down on the first frame of the new
+             home screen (2026-11-28); Skia draws the same everywhere -->
+        <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />
         <!-- Aurora on the home screen (AuroraWidget.kt), and its buttons that work without opening the app -->
         <receiver android:name=".AuroraWidget" android:exported="true" android:label="Aurora">
             <intent-filter>

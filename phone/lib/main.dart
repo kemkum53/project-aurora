@@ -14,6 +14,7 @@ import 'adp/device.dart';
 import 'app.dart';
 import 'i18n.dart';
 import 'ui/hud.dart';
+import 'ui/panels.dart';
 import 'ui/pages.dart';
 import 'ui/waits.dart';
 import 'widget.dart';
@@ -178,120 +179,195 @@ class _HomeState extends State<Home> {
 
     // the last words: what was heard (or is being heard) and what Aurora answered or announced after it
     final turns = conversation();
-    // what started the last exchange: the user's words, or Aurora's own note that a task ended
     final opener = turns.lastWhere((t) => t.mine || t.system, orElse: () => Turn(true, '', null, ''));
     final lastAurora = turns.lastWhere((t) => !t.mine && !t.system, orElse: () => Turn(false, '', null, ''));
     final note = !app.listening && opener.system ? opener.text : '';
     final heard = app.listening ? app.heard : (opener.system ? '' : opener.text);
     var reply = lastAurora.pending ? '' : lastAurora.text;
     if (phase == 'speaking' && live.s['speech'] is Map) reply = (((live.s['speech'] as Map)['text']) ?? '') as String;
+    // a talk is "on" for two minutes after its last words: then the screen is home again (the clock, the kept cards)
+    final lastAt = lastAurora.at ?? opener.at;
+    final talking = phase != 'idle' || app.listening ||
+        (lastAt != null && DateTime.now().difference(lastAt).inSeconds < 120 && (heard.isNotEmpty || reply.isNotEmpty));
+
+    final panels = (live.s['panels'] as List? ?? const []).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    final replyPanel = panels.where((p) => p['kind'] == 'reply').lastOrNull;
+    final kept = panels.where((p) => p['kind'] == 'keep' || p['pinned'] == true).toList()
+      ..sort((a, b) => (b['pinned'] == true ? 1 : 0) - (a['pinned'] == true ? 1 : 0));
+    final pops = panels.where((p) => p['kind'] == 'pop').toList();
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: HudBackground(
+        animated: true,
+        phase: phase,
         child: SafeArea(
           child: Column(children: [
-            _topBar(context, running, waits.length),
+            _topBar(context, phase, sat, me, running, waits.length),
             if (d.state == LinkState.connected && !d.canManage) const _NeedsManage(),
             for (final w in waits.take(2)) WaitCard(w, key: ValueKey('${w['kind']}${w['requestId'] ?? w['text']}')),
+            for (final p in pops.take(2)) _Notice(p),
             Expanded(
-              child: LayoutBuilder(builder: (context, box) {
-                final orb = (box.maxHeight * .45).clamp(140.0, 230.0);
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      SizedBox(height: orb, child: Reactor(phase: phase, level: app.level, size: orb * .62)),
-                      SizedBox(
-                        height: 22,
-                        child: Text(
-                          phase == 'idle'
-                              ? (d.state == LinkState.connected ? '' : tx('Connecting…'))
-                              : '${tx(phaseSay[phase] ?? '')}${sat.isNotEmpty && sat != me ? ' · ${live.nameOf(sat)}' : ''}',
-                          style: TextStyle(color: phaseColor(phase), fontSize: 15, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 26),
-                        child: Column(children: [
-                          if (note.isNotEmpty)
-                            Row(mainAxisSize: MainAxisSize.min, children: [
-                              const Icon(Icons.check_circle_rounded, size: 16, color: accent),
-                              const SizedBox(width: 6),
-                              Flexible(child: Text(note, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: accent, fontSize: 14, fontWeight: FontWeight.w600))),
-                            ]),
-                          if (heard.isNotEmpty)
-                            Text('“$heard”', textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Color(0xFFC9B8E8), fontSize: 15.5, height: 1.4)),
-                          if (reply.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            // a short answer in the middle; a long report from the left, its start here and all of
-                            // it in Chat
-                            GestureDetector(
-                              onTap: () => _open(context, 'Chat'),
-                              child: Typewriter(reply,
-                                  maxLines: reply.length > 280 ? 7 : null,
-                                  align: reply.length > 160 ? TextAlign.start : TextAlign.center,
-                                  style: TextStyle(color: textC, fontSize: reply.length > 160 ? 16.5 : 19, height: 1.45,
-                                      fontWeight: FontWeight.w500)),
-                            ),
-                            if (reply.length > 280)
-                              TextButton(
-                                  onPressed: () => _open(context, 'Chat'),
-                                  child: Text(tx('See all ›'), style: TextStyle(color: accent, fontSize: 14.5))),
-                          ],
-                          if (heard.isEmpty && reply.isEmpty && note.isEmpty)
-                            Text(tx('Ask something'),
-                                textAlign: TextAlign.center, style: TextStyle(color: dim, fontSize: 15)),
-                        ]),
-                      ),
-                    ]),
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 16), children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 450),
+                  switchInCurve: Curves.easeOutCubic,
+                  transitionBuilder: (c, a) => FadeTransition(opacity: a,
+                      child: SlideTransition(position: Tween(begin: const Offset(0, .04), end: Offset.zero).animate(a), child: c)),
+                  child: talking
+                      ? _talk(context, phase, heard, reply, note, replyPanel)
+                      : _idle(context, phase, d.state == LinkState.connected),
+                ),
+                if (kept.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 22, 6, 10),
+                    child: Text(tx('On the screen'), style: const TextStyle(color: dim, fontSize: 13,
+                        fontWeight: FontWeight.w600, letterSpacing: .4)),
                   ),
-                );
-              }),
+                  for (final p in kept)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: PanelCard(p, key: ValueKey(p['key']), op: _panelOp, device: d, skew: live.skew),
+                    ),
+                ],
+              ]),
             ),
-            _inputBar(),
+            _inputBar(phase),
           ]),
         ),
       ),
     );
   }
 
-  Widget _topBar(BuildContext context, int running, int waiting) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 10, 6, 4),
-        child: Row(children: [
-          Image.asset('assets/logo-small.png', width: 30, height: 30),
-          const SizedBox(width: 10),
-          Text(tx('Aurora'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textC)),
-          const SizedBox(width: 8),
-          _Dot(app.device.state == LinkState.connected),
-          const Spacer(),
-          _IconBadge(Icons.chat_bubble_outline_rounded, null, () => _open(context, 'Chat')),
-          _IconBadge(Icons.bolt_rounded, waiting > 0 ? '$waiting' : (running > 0 ? '$running' : null),
-              () => _open(context, 'Jobs'), color: waiting > 0 ? amber : accent),
-          _IconBadge(Icons.devices_other_rounded, null, () => _open(context, 'Devices')),
-          _IconBadge(Icons.tune_rounded, null, () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const SettingsPage()))),
-        ]),
-      );
+  Future<Object?> _panelOp(Map<String, dynamic> body) async {
+    try {
+      final r = await app.device.request('panel', body);
+      await app.live.poll();
+      return r;
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      return null;
+    }
+  }
+
+  /// No talk going on: the clock and the date, big and light, and Aurora's face, quiet.
+  Widget _idle(BuildContext context, String phase, bool connected) {
+    final now = DateTime.now();
+    return Column(key: const ValueKey('idle'), children: [
+      const SizedBox(height: 18),
+      SizedBox(height: 150, child: Reactor(phase: phase, level: app.level, size: 96)),
+      Text(hm(now), style: const TextStyle(color: textC, fontSize: 64, fontWeight: FontWeight.w200, height: 1.05,
+          fontFeatures: [FontFeature.tabularFigures()])),
+      Text(_date(context, now), style: const TextStyle(color: dim, fontSize: 17, fontWeight: FontWeight.w300)),
+      const SizedBox(height: 18),
+      Text(connected ? tx('Ask something') : tx('Connecting…'), style: const TextStyle(color: dim, fontSize: 15)),
+      const SizedBox(height: 6),
+    ]);
+  }
+
+  /// A talk: Aurora's face, the user's words small, Aurora's answer big and light, and the panel it brought.
+  Widget _talk(BuildContext context, String phase, String heard, String reply, String note, Map<String, dynamic>? panel) =>
+      Column(key: const ValueKey('talk'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(height: 132, child: Reactor(phase: phase, level: app.level, size: 84)),
+        if (note.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              const Icon(Icons.check_circle_rounded, size: 16, color: accent),
+              const SizedBox(width: 6),
+              Flexible(child: Text(note, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: accent, fontSize: 14, fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        if (heard.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text('“$heard”', maxLines: 3, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFB9A6DA), fontSize: 15, height: 1.4)),
+          ),
+        if (reply.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: () => _open(context, 'Chat'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Typewriter(reply,
+                  maxLines: reply.length > 280 ? 7 : null,
+                  align: TextAlign.start,
+                  style: TextStyle(color: textC, fontSize: reply.length > 160 ? 18 : 24, height: 1.35,
+                      fontWeight: FontWeight.w300)),
+            ),
+          ),
+          if (reply.length > 280)
+            Align(alignment: Alignment.centerLeft, child: TextButton(
+                onPressed: () => _open(context, 'Chat'),
+                child: Text(tx('See all ›'), style: const TextStyle(color: accent, fontSize: 14.5)))),
+        ],
+        if (panel != null) ...[
+          const SizedBox(height: 16),
+          PanelCard(panel, key: ValueKey(panel['key']), op: _panelOp, device: app.device, skew: app.live.skew),
+        ],
+      ]);
+
+  static String _date(BuildContext context, DateTime d) {
+    const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+    const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim',
+      'Kasım', 'Aralık'];
+    return I18n.instance.language == 'tr'
+        ? '${d.day} ${months[d.month - 1]} ${days[d.weekday - 1]}'
+        : MaterialLocalizations.of(context).formatFullDate(d);
+  }
+
+  Widget _topBar(BuildContext context, String phase, String sat, String me, int running, int waiting) {
+    final connected = app.device.state == LinkState.connected;
+    final say = phase == 'idle' ? (connected ? tx('Waiting') : tx('Connecting…')) : tx(phaseSay[phase] ?? '');
+    final where = sat.isNotEmpty && sat != me && phase != 'idle' ? ' · ${app.live.nameOf(sat)}' : '';
+    final col = connected ? phaseColor(phase) : red;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 4),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+          decoration: BoxDecoration(color: const Color(0xB3170E26), borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0x24D7B8FF))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset('assets/logo-small.png', width: 20, height: 20),
+            const SizedBox(width: 8),
+            Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: col,
+                boxShadow: [BoxShadow(color: col.withValues(alpha: .7), blurRadius: 6)])),
+            const SizedBox(width: 7),
+            Text('$say$where', style: const TextStyle(color: textC, fontSize: 13.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        const Spacer(),
+        _IconBadge(Icons.chat_bubble_outline_rounded, null, () => _open(context, 'Chat')),
+        _IconBadge(Icons.bolt_rounded, waiting > 0 ? '$waiting' : (running > 0 ? '$running' : null),
+            () => _open(context, 'Jobs'), color: waiting > 0 ? amber : accent),
+        _IconBadge(Icons.devices_other_rounded, null, () => _open(context, 'Devices')),
+        _IconBadge(Icons.tune_rounded, null, () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const SettingsPage()))),
+      ]),
+    );
+  }
 
   void _open(BuildContext context, String which) => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(which), backgroundColor: bg, surfaceTintColor: Colors.transparent),
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(title: Text(tx(which)), backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent),
           body: HudBackground(
-            child: switch (which) {
-              'Jobs' => const JobsPage(),
-              'Devices' => const DevicesPage(),
-              _ => const ConversationPage(),
-            },
+            child: SafeArea(
+              child: switch (which) {
+                'Jobs' => const JobsPage(),
+                'Devices' => const DevicesPage(),
+                _ => const ConversationPage(),
+              },
+            ),
           ),
         ),
       ));
 
-  Widget _inputBar() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+  Widget _inputBar(String phase) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (_image != null)
             Align(
@@ -308,68 +384,118 @@ class _HomeState extends State<Home> {
               ),
             ),
           Row(children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: line)),
-              child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _text,
-                    textInputAction: TextInputAction.send,
-                    style: const TextStyle(color: textC, fontSize: 16),
-                    decoration: InputDecoration(
-                        hintText: tx(app.listening ? 'Listening…' : 'Write to Aurora'),
-                        hintStyle: const TextStyle(color: dim),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16)),
-                    onSubmitted: (_) => _submit(),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(color: const Color(0xD9170E26), borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: const Color(0x33D7B8FF)),
+                    boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24, offset: Offset(0, 8))]),
+                child: Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _text,
+                      textInputAction: TextInputAction.send,
+                      style: const TextStyle(color: textC, fontSize: 16),
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                          hintText: tx(app.listening ? 'Listening…' : 'Write to Aurora'),
+                          hintStyle: const TextStyle(color: dim),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16)),
+                      onSubmitted: (_) => _submit(),
+                    ),
                   ),
-                ),
-                PopupMenuButton<ImageSource>(
-                  tooltip: tx('Image'),
-                  icon: const Icon(Icons.add_photo_alternate_outlined, color: dim, size: 22),
-                  color: surface,
-                  onSelected: _pick,
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: ImageSource.gallery, child: Text(tx('Gallery'))),
-                    PopupMenuItem(value: ImageSource.camera, child: Text(tx('Camera'))),
+                  PopupMenuButton<ImageSource>(
+                    tooltip: tx('Image'),
+                    icon: const Icon(Icons.add_photo_alternate_outlined, color: dim, size: 22),
+                    color: surface,
+                    onSelected: _pick,
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: ImageSource.gallery, child: Text(tx('Gallery'))),
+                      PopupMenuItem(value: ImageSource.camera, child: Text(tx('Camera'))),
+                    ],
+                  ),
+                  if (_text.text.trim().isNotEmpty || _image != null)
+                    IconButton(tooltip: tx('Send'), onPressed: _submit,
+                        icon: const Icon(Icons.send_rounded, color: accent, size: 22))
+                  else if (phase == 'speaking')
+                    IconButton(tooltip: tx('Hush'), onPressed: app.hush,
+                        icon: const Icon(Icons.volume_off_rounded, color: dim, size: 22)),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // push-to-talk: hold to speak and release to send, or tap to start and tap to send
+            GestureDetector(
+              onLongPressStart: (_) => app.startListening(),
+              onLongPressEnd: (_) => app.stopListening(),
+              onTap: () => app.listening ? app.stopListening() : app.startListening(),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: app.listening || !app.mic ? null : brandGradient,
+                  color: app.listening ? sky : (app.mic ? null : line),
+                  boxShadow: [
+                    BoxShadow(color: (app.listening ? sky : violet).withValues(alpha: .55),
+                        blurRadius: app.listening ? 22 + 20 * app.level : 18),
                   ],
                 ),
-                IconButton(
-                    tooltip: tx(_image != null ? 'Send' : 'Hush'),
-                    icon: Icon(_image != null ? Icons.send_rounded : Icons.volume_off_rounded,
-                        color: _image != null ? accent : dim, size: 22),
-                    onPressed: _image != null ? _submit : app.hush),
+                child: Icon(app.listening ? Icons.graphic_eq_rounded : Icons.mic_rounded, size: 28,
+                    color: app.listening ? bg : Colors.white),
+              ),
+            ),
+          ]),
+        ]),
+      );
+}
+
+/// A popup Aurora or a device sent (a doorbell, a finished job): one line at the top, ✕ closes it.
+class _Notice extends StatelessWidget {
+  final Map<String, dynamic> p;
+  const _Notice(this.p);
+  @override
+  Widget build(BuildContext context) {
+    final blocks = ((p['blocks'] as List?) ?? const []).whereType<List>();
+    String text = '';
+    for (final b in blocks) {
+      final m = (b.length > 1 ? b[1] : null) as Map?;
+      text = '${m?['text'] ?? m?['value'] ?? ''}';
+      if (text.isNotEmpty) break;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+      child: Glass(
+        tone: toneColor(p['tone']),
+        child: Row(children: [
+          const SizedBox(width: 12),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: const Color(0x26B57CFF), borderRadius: BorderRadius.circular(12)),
+            child: Icon(panelIcon(p['icon']), color: accent, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${p['title'] ?? ''}', style: const TextStyle(color: textC, fontWeight: FontWeight.w600, fontSize: 15)),
+                if (text.isNotEmpty)
+                  Text('${p['sender'] ?? ''} · $text', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: dim, fontSize: 13)),
               ]),
             ),
           ),
-          const SizedBox(width: 12),
-          // push-to-talk: hold to speak and release to send, or tap to start and tap to send
-          GestureDetector(
-            onLongPressStart: (_) => app.startListening(),
-            onLongPressEnd: (_) => app.stopListening(),
-            onTap: () => app.listening ? app.stopListening() : app.startListening(),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: app.listening || !app.mic ? null : brandGradient,
-                color: app.listening ? sky : (app.mic ? null : line),
-                boxShadow: [
-                  BoxShadow(color: (app.listening ? sky : violet).withValues(alpha: .55),
-                      blurRadius: app.listening ? 22 + 20 * app.level : 16),
-                ],
-              ),
-              child: Icon(app.listening ? Icons.graphic_eq_rounded : Icons.mic_rounded, size: 30,
-                  color: app.listening ? bg : Colors.white),
-            ),
+          IconButton(
+            onPressed: () => app.device.request('panel', {'op': 'hide', 'key': p['key']}).then((_) => app.live.poll()),
+            icon: const Icon(Icons.close_rounded, color: dim, size: 19),
           ),
         ]),
-        ]),
-      );
+      ),
+    );
+  }
 }
 
 // settings: a page of its own, in sections, room for more ------------------------------------------------------
@@ -501,20 +627,12 @@ class _Section extends StatelessWidget {
           Padding(padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
               child: Text(tx(title), style: const TextStyle(color: accent, fontSize: 13.5, fontWeight: FontWeight.w700))),
           Container(
-            decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+            decoration: BoxDecoration(color: glassFill, borderRadius: BorderRadius.circular(20), border: Border.all(color: glassEdge), boxShadow: glassShadow),
             clipBehavior: Clip.antiAlias,
             child: Column(children: children),
           ),
         ]),
       );
-}
-
-class _Dot extends StatelessWidget {
-  final bool on;
-  const _Dot(this.on);
-  @override
-  Widget build(BuildContext context) => Container(width: 8, height: 8,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF6FE3B0) : red));
 }
 
 class _IconBadge extends StatelessWidget {

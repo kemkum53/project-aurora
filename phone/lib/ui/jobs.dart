@@ -45,7 +45,7 @@ class _Group extends StatelessWidget {
           Padding(padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
               child: Text(tx(title), style: const TextStyle(color: accent, fontSize: 13.5, fontWeight: FontWeight.w700))),
           Container(
-            decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+            decoration: BoxDecoration(color: glassFill, borderRadius: BorderRadius.circular(20), border: Border.all(color: glassEdge), boxShadow: glassShadow),
             clipBehavior: Clip.antiAlias,
             child: Column(children: children),
           ),

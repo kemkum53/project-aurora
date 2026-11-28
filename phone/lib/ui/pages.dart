@@ -359,7 +359,7 @@ class _DeviceRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text((d['name'] ?? id).toString(), style: const TextStyle(fontSize: 14.5, color: Colors.white)),
               const SizedBox(height: 2),
-              Text(sub.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: monoStyle(9, spacing: 1.6, weight: FontWeight.w400)),
+              Text(tx(sub.toUpperCase()), maxLines: 1, overflow: TextOverflow.ellipsis, style: monoStyle(9, spacing: 1.6, weight: FontWeight.w400)),
             ]),
           ),
           Container(
@@ -367,7 +367,7 @@ class _DeviceRow extends StatelessWidget {
             decoration: BoxDecoration(
                 color: (ph == 'speaking' || ph == 'listening') ? cyan.withValues(alpha: .15) : null,
                 border: Border.all(color: phaseColor(ph).withValues(alpha: .4))),
-            child: Text(chip, style: monoStyle(9, color: ph == 'thinking' ? amber : cyan, spacing: 1.8)),
+            child: Text(tx(chip), style: monoStyle(9, color: ph == 'thinking' ? amber : cyan, spacing: 1.8)),
           ),
           const SizedBox(width: 8),
           if (hasMic)

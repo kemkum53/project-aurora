@@ -21,6 +21,10 @@ const line = Color(0xFF2E1D4A);
 const textC = Color(0xFFEEE4FF);        // the banner's lavender
 const dim = Color(0xFF9A88B8);
 const panel = surface;
+// the HUD's glass: a translucent night over the sky, a soft lilac edge, a deep shadow
+const glassFill = Color(0xD9170E26);
+const glassEdge = Color(0x29D7B8FF);
+const glassShadow = [BoxShadow(color: Color(0x55000000), blurRadius: 30, offset: Offset(0, 12))];
 const cyan = accent;                    // old name, the pages still use it
 
 const brandGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
@@ -69,7 +73,7 @@ class Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: margin,
-        decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+        decoration: BoxDecoration(color: glassFill, borderRadius: BorderRadius.circular(22), border: Border.all(color: glassEdge), boxShadow: glassShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
             children: [
           Padding(
@@ -213,19 +217,75 @@ class _Halo extends CustomPainter {
   bool shouldRepaint(_Halo old) => true;
 }
 
-/// The background: the night of the logo, a little lighter at the top.
-class HudBackground extends StatelessWidget {
+/// The background: the HUD's sky (web/apps/hud/src/sky): the night of the logo with stars, a violet glow rising
+/// from below and a blue one to the side. animated: the glows drift slowly (the home screen); the pages keep it still.
+class HudBackground extends StatefulWidget {
   final Widget child;
-  const HudBackground({super.key, required this.child});
+  final bool animated;
+  final String phase;
+  const HudBackground({super.key, required this.child, this.animated = false, this.phase = 'idle'});
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          // opaque stops: a translucent violet over the night made a dark ring
-          gradient: RadialGradient(center: Alignment(0, -.35), radius: 1.0,
-              colors: [Color(0xFF26123E), Color(0xFF160B26), bg], stops: [0, .55, 1]),
+  State<HudBackground> createState() => _HudBackgroundState();
+}
+
+class _HudBackgroundState extends State<HudBackground> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 40));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animated) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, _) => CustomPaint(painter: _Sky(_c.value, widget.phase)),
+          ),
         ),
-        child: child,
-      );
+        widget.child,
+      ]);
+}
+
+class _Sky extends CustomPainter {
+  final double t;
+  final String phase;
+  _Sky(this.t, this.phase);
+  static final _stars = () {
+    final r = Random(7);
+    return [for (var i = 0; i < 90; i++) (r.nextDouble(), r.nextDouble(), .5 + r.nextDouble() * 1.1, .15 + r.nextDouble() * .5)];
+  }();
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final full = Offset.zero & s;
+    canvas.drawRect(full, Paint()..color = bg);
+    final a = t * 2 * pi;
+    final warm = switch (phase) { 'listening' => sky, 'thinking' => amber, _ => const Color(0xFF7C3AED) };
+    void blob(Offset c, double r, Color col, double alpha) => canvas.drawCircle(c, r, Paint()
+      ..shader = RadialGradient(colors: [col.withValues(alpha: alpha), col.withValues(alpha: 0)])
+          .createShader(Rect.fromCircle(center: c, radius: r)));
+    blob(Offset(s.width * (.3 + .08 * sin(a)), s.height * (1.02 + .02 * cos(a))), s.width * 1.0, warm,
+        phase == 'idle' ? .42 : .5);
+    blob(Offset(s.width * (.95 + .06 * cos(a * 2)), s.height * (.78 + .04 * sin(a))), s.width * .7, const Color(0xFF6078FF), .22);
+    blob(Offset(s.width * (.1 + .05 * sin(a * 3)), s.height * .12), s.width * .55, const Color(0xFF4A1878), .35);
+    final star = Paint()..color = const Color(0xFFE9DDFF);
+    for (final (x, y, r, o) in _stars) {
+      canvas.drawCircle(Offset(x * s.width, y * s.height * .85), r,
+          star..color = const Color(0xFFE9DDFF).withValues(alpha: o * (.75 + .25 * sin(a * 6 + x * 40))));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Sky o) => o.t != t || o.phase != phase;
 }
 
 IconData deviceIcon(String? kind) => switch (kind) {

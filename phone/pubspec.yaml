@@ -46,6 +46,7 @@ dependencies:
   battery_plus: ^7.1.2
   home_widget: ^0.10.0
   image_picker: ^1.2.4
+  flutter_svg: ^2.3.4
 
 dev_dependencies:
   flutter_test:
