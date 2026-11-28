@@ -7,7 +7,6 @@
     "Connect": "Bağlan",
     "Connecting…": "Bağlanıyor…",
     "Approve when Aurora's Settings › Devices page shows the same code:": "Aurora'nın Ayarlar › Cihazlar sayfası aynı kodu gösterince onayla:",
-
     "Ask something": "Bir şey sor",
     "See all ›": "Tümünü gör ›",
     "Write to Aurora": "Aurora'ya yaz",
@@ -23,7 +22,6 @@
     "Speech recognition could not start on this phone (microphone permission?)": "Bu telefonda ses tanıma başlatılamadı (mikrofon izni?)",
     "announcement": "duyuru",
     "Reply": "Cevapla",
-
     "IDLE": "BOŞTA",
     "LISTENING": "DİNLİYOR",
     "THINKING": "DÜŞÜNÜYOR",
@@ -62,7 +60,6 @@
     "Fast task": "Hızlı görev",
     "Devices": "Cihazlar",
     "System": "Sistem",
-
     "Finished": "Bitenler",
     "Scheduled": "Zamanlanmış",
     "Nothing running now": "Şu an çalışan bir şey yok",
@@ -93,7 +90,6 @@
     "Delete": "Sil",
     "Delete it?": "Silinsin mi?",
     "Could not delete: {e}": "Silinemedi: {e}",
-
     "Sound": "Ses",
     "Spoken replies": "Sesli cevaplar",
     "Privacy": "Gizlilik",
@@ -106,11 +102,20 @@
     "About": "Hakkında",
     "Only the app's own language. Aurora's language and model are set in Aurora's settings.": "Yalnızca uygulamanın dili. Aurora'nın dili ve modeli Aurora'nın ayarlarından seçilir.",
     "No manage permission · Aurora › Settings › Devices": "Yönetim izni yok · Aurora › Ayarlar › Cihazlar",
-
     "NOT CONNECTED": "BAĞLI DEĞİL",
     "READY": "HAZIR",
     "WAITING FOR YOU": "SENİ BEKLİYOR",
     "Not connected to Aurora; it reconnects when you open the app.": "Aurora'ya bağlı değil; uygulamayı açınca yeniden bağlanır.",
-    "Press TALK to ask something.": "Bir şey sormak için KONUŞ'a bas."
+    "Press TALK to ask something.": "Bir şey sormak için KONUŞ'a bas.",
+    "On the screen": "Ekranda",
+    "Waiting": "Bekliyor",
+    "Pin": "Sabitle",
+    "Unpin": "Sabitlemeyi kaldır",
+    "Close": "Kapat",
+    "Pause": "Duraklat",
+    "Resume": "Sürdür",
+    "+1 min": "+1 dk",
+    "Chat": "Sohbet",
+    "Jobs": "İşler"
   }
 }

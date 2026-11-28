@@ -1305,6 +1305,44 @@ class Hub:
         out["confirm"] = p.get("say") if p and time.monotonic() < p["until"] and p.get("say") else None
         out["name"] = self.name()
         out["presence"] = self._where_text()
+        out["panels"] = self.panels_for_app()
+        return out
+
+    def panel_op(self, body, sat="ui"):
+        """A tap on a panel, from the HUD (web.py) or the phone app (ADP op "panel"): a button or toggle, close, pin,
+        a tapped popup, a timer."""
+        op, key = str(body.get("op") or ""), str(body.get("key") or "")
+        if op == "press":
+            r = self.board.press(key, str(body.get("button") or ""))
+            if r.get("say"):
+                # Aurora's own panel: the button is the user's words
+                reply, _ = self.ask(r["say"], sat, False)
+                r = {"ok": True, "reply": reply}
+            return r
+        if op == "hide":
+            return {"ok": self.board.hide(key, by_user=True)}
+        if op == "pin":
+            return {"ok": self.board.pin(key, body.get("on") is not False)}
+        if op == "touch":
+            return {"ok": self.board.touch(key)}
+        if op == "timer":
+            return self.board.timer(key, str(body.get("action") or ""), int(body.get("seconds") or 0))
+        return {"error": "unknown op"}
+
+    def panels_for_app(self):
+        """The panels the phone app shows: what Aurora put on the screen (kept, pinned, the reply's own, notices),
+        not the home screen's widgets nor a camera's live picture; a big picture by key (ADP op "panel_image")."""
+        out = []
+        for p in self.board.snapshot():
+            if p.get("kind") == "widget":
+                continue
+            blocks = [[k, b] for k, b in p["blocks"] if k != "video"]
+            for k, b in blocks:
+                if k == "image" and str(b.get("src") or "").startswith("/api/"):
+                    b["src"] = ""
+                    b["by_key"] = True
+            if blocks:
+                out.append({**p, "blocks": blocks})
         return out
 
     def _where_text(self):

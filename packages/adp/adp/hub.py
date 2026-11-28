@@ -48,7 +48,8 @@ LEVEL1_OPS = {"show": "show", "hide": "show"}
 # (wyoming-openwakeword) and microWakeWord's int8 .tflite + its JSON manifest (ESP32 and other microcontrollers).
 WAKE_FORMATS = ("openwakeword", "openwakeword_tflite", "micro")
 MAX_WAKE_MODEL = 2 * 1024 * 1024     # all files of one format, before base64
-MANAGE_OPS = {"live", "agent_stop", "mic", "hush", "forget", "schedule_update", "schedule_remove", "wait_answer"}
+MANAGE_OPS = {"live", "agent_stop", "mic", "hush", "forget", "schedule_update", "schedule_remove", "wait_answer",
+              "panel", "panel_image"}
 
 
 class AdpError(Exception):

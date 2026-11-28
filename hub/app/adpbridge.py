@@ -593,6 +593,12 @@ class Bridge:
             return await self._off_loop(self.state.stt_hints)
         if op == "live":
             return await self._off_loop(self.state.live_for_app)
+        if op == "panel":
+            return await self._off_loop(self.state.panel_op, args, device_id)
+        if op == "panel_image":
+            import base64
+            got = self.state.board.image(str(args.get("key") or ""))
+            return {"mime": got[1], "b64": base64.b64encode(got[0]).decode()} if got else {"mime": None}
         if op == "agent_stop":
             return await self._off_loop(self.state.stop_task, str(args.get("task") or ""))
         if op == "mic":
