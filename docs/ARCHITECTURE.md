@@ -46,6 +46,13 @@ There is no keyword path; every request goes through the model. `hub.py` around 
 conversation for all devices, picks one device when several heard the wake word, holds announcements while the
 user talks, and decides where a reply is spoken.
 
+**The router** (`router.py`, optional). A very small model with no thinking (Settings > Language model >
+Router) reads each message and the last exchange first and answers one letter: S (a device, a timer, small talk,
+a quick fact) goes to the small model, M to the normal model, L (research, a long job, careful writing, code,
+"detailed") to the big model. It takes well under a second; no answer, a strange one or an error means the normal
+model, and a picture is never S. A turn the router called S that is still calling tools after three rounds moves
+to the normal model. The journal keeps each turn's choice (`route`).
+
 **Tools are MCP servers** (`mcphost.py`). The model sees a tool as `<server>__<tool>`. Servers come from:
 - built-in servers in the hub process (`builtin/core.py` on `builtin/mcpserve.py`): `memory`, `schedule`,
   `location`, `vault`, `devices`. They are listed in `mcp.json`.

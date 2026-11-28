@@ -24,7 +24,7 @@ PATH = pathlib.Path(os.environ.get("AURORA_CONFIG") or paths.STATE / "aurora.jso
 SECRET_KEYS = {"llm_key", "ha_token", "hub_token", "azure_tts_key", "elevenlabs_key", "google_tts_key"}
 
 # Keys that take effect without a restart (only the interface reads them).
-LIVE_KEYS = {"ui_language", "azure_tts_key", "azure_tts_region", "elevenlabs_key", "google_tts_key"}  # tts.py reads them per use
+LIVE_KEYS = {"ui_language", "router_model", "model_small", "model_big", "azure_tts_key", "azure_tts_region", "elevenlabs_key", "google_tts_key"}  # tts.py reads them per use
 
 # key -> (environment variable, default)
 FIELDS = {
@@ -36,6 +36,10 @@ FIELDS = {
     "llm_url": ("LLM_URL", ""),
     "llm_key": ("LLM_API_KEY", ""),
     "llm_model": ("LLM_MODEL", ""),
+    # the router (router.py): a very small model picks the model of each message; empty: always llm_model
+    "router_model": ("ROUTER_MODEL", ""),
+    "model_small": ("MODEL_SMALL", ""),
+    "model_big": ("MODEL_BIG", ""),
     "home_lat": ("HOME_LAT", ""),
     "home_lon": ("HOME_LON", ""),
     "ha_url": ("HA_URL", ""),

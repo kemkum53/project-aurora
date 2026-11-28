@@ -584,6 +584,13 @@
     "masking text against the vault": "metni kasaya göre maskeleme",
     "seeing the names in the vault": "kasadaki adları görme",
     "notifications": "bildirimler",
-    "managing Aurora (seeing jobs, devices and the chat, stopping jobs, muting)": "Aurora'yı yönetme (işleri, cihazları ve sohbeti görme, işleri durdurma, sessize alma)"
+    "managing Aurora (seeing jobs, devices and the chat, stopping jobs, muting)": "Aurora'yı yönetme (işleri, cihazları ve sohbeti görme, işleri durdurma, sessize alma)",
+    "Router": "Yönlendirici",
+    "A very small model reads each message first, without thinking, and picks who answers: the small model for quick things (a light, a timer, small talk), the model above for normal ones, the big model for hard ones (research, long jobs). Leave the router empty to always use the model above.": "Çok küçük bir model her mesajı önce düşünmeden okur ve kimin cevap vereceğini seçer: hızlı işler (ışık, zamanlayıcı, sohbet) küçük modele, normal işler yukarıdaki modele, zor işler (araştırma, uzun işler) büyük modele gider. Hep yukarıdaki modeli kullanmak için yönlendiriciyi boş bırak.",
+    "Router model": "Yönlendirici model",
+    "Small model": "Küçük model",
+    "Big model": "Büyük model",
+    "empty: no router": "boş: yönlendirici yok",
+    "empty: the model above": "boş: yukarıdaki model"
   }
 }

@@ -305,6 +305,7 @@ class Hub:
         self._speak_reply(sid, reply)
         used = brain.tools_used() if hasattr(brain, "tools_used") else []
         calls = brain.calls_used() if hasattr(brain, "calls_used") else []
+        self._ctx.route = brain.route_used() if hasattr(brain, "route_used") else None
         said = lang.t("[image] {said}", said=text or "").strip() if image else text
         self._remember(sid, said, reply, used)
         self._journal(sid, said, reply, calls, actions, time.monotonic() - t0)
@@ -355,6 +356,10 @@ class Hub:
                            "result": str(res or "")[:6000]})
         entry = {"at": time.time(), "sat": sid, "user": text, "reply": reply or "", "ms": int(seconds * 1000),
                  "tools": tools, "fast": fast, "detail": detail}
+        route = getattr(self._ctx, "route", None)
+        if route:
+            entry["route"] = route              # which model answered (router.py)
+        self._ctx.route = None
         try:
             with open(self.journal_file, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -655,6 +660,7 @@ class Hub:
             t0 = time.monotonic()
             reply, actions = brain.handle(text, source="schedule", history=self.recent())
             calls = brain.calls_used() if hasattr(brain, "calls_used") else []
+            self._ctx.route = brain.route_used() if hasattr(brain, "route_used") else None
         finally:
             self._ctx.no_wake = False
         self._remember("schedule", f"({title})", reply, keep_sat=True)

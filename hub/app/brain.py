@@ -230,6 +230,7 @@ def _source(sid):
         return SOURCES.get(sid, sid)
     h = hub.HUB
     return f"the microphone of {h.label(sid)}" + (" (the user is at it)" if h.desk() == sid else "")
+ROUTE_UP_AT = 3          # rounds after which a turn the router called quick (S) moves to the normal model
 SLOW_TOOLS = {"skill"}   # and MCP tools marked slow in mcp.json
 VISION_NOTE = (
     "The image is the camera's live view right now (a person in it is most likely the user "
@@ -778,8 +779,18 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
     _turn.places = set()
     _turn.user_text = text if isinstance(text, str) else ""
     _turn.direct_shown = set()
-    model = LLM_MODEL
+    import router
+    tier, model, took = router.route(text, history, image=bool(with_image or image),
+                                     chat=lambda m, model, timeout: _chat(m, tools=[], max_tokens=5, model=model,
+                                                                          timeout=timeout))
+    model = model or LLM_MODEL
+    _turn.route = {"tier": tier, "model": model, "s": round(took, 2)}
     for rnd in range(MAX_ROUNDS + 1):
+        if tier == "S" and rnd == ROUTE_UP_AT and model != LLM_MODEL:
+            # a quick one that is not: the rest of the turn on the normal model
+            log.info("router: S turn still going after %d rounds, on %s now", rnd, LLM_MODEL)
+            model = LLM_MODEL
+            _turn.route.update(model=model, up=rnd)
         # The context, with the skills loaded now (they stay for a few minutes of conversation), leads the newest
         # message: a skill loaded in this turn changes only what comes after it.
         messages[newest]["content"] = _with_context(user, CONTEXT.format(loaded=_skills_note(), **context))
@@ -964,6 +975,7 @@ class Brain:
         turns of the shared conversation (hub.Hub.recent())."""
         _turn.tools = []
         _turn.calls = []
+        _turn.route = None
         _turn.source = source
         if not text and not image:
             return lang.t(hub.NO_CATCH), None
@@ -978,6 +990,11 @@ class Brain:
             return lang.t("I cannot reach my AI connection right now, try again in a moment." if down else
                           "Something went wrong, I could not do that right now."), None
         return reply or lang.t(hub.NO_CATCH), None
+
+    @staticmethod
+    def route_used():
+        """{tier, model, s[, up]}: the router's choice in this thread's last turn, or None."""
+        return getattr(_turn, "route", None)
 
     @staticmethod
     def calls_used():
