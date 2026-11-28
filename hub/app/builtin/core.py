@@ -256,17 +256,19 @@ def make_screen():
               "No colours or layout: tone is ok, warn, bad or info. Short texts: a list line is the thing (a product, "
               "a name), its detail goes under it, not in the line; numbers go in stat or tiles, a state in status. "
               "Plain strings and numbers only, never objects of your own.\n"
-              "op draw: a richer card, drawn for it (a parcel on its way, a trip, a match, a summary the user wants to "
-              "look nice): panel {id, title, keep, pin} with its plain blocks, shown at once, plus data: the card's "
+              "op draw: the default for a card of things the user asks to see (their parcels, a trip, a match, an "
+              "order, a day's plan, a summary): it is drawn in Aurora's own look, they need not ask for it to be "
+              "nice. panel {id, title, keep, pin} with its plain blocks, shown at once, plus data: the card's "
               "content as short strings and numbers (for a parcel: items with name, carrier, state, step of steps, "
-              "arrives) and style: what it is and the look the user asked for. The picture replaces the blocks a few "
-              "seconds later. Only the data's own words can appear in it. Use it when the user asks for something "
-              "visual or nicer, not for every panel.\n"
+              "arrives) and style: what it is, and a look only if the user named one. The picture replaces the "
+              "blocks a few seconds later. Only the data's own words can appear in it. Use show instead for what "
+              "lives or is pressed (timer, media, video, toggles, buttons, a list to tick), a short notice (pop), "
+              "or one value said in a word.\n"
               "op hide: remove panel id. op timer: action pause | resume | add (seconds) | stop for panel id.",
               {"op": {"type": "string", "enum": ["show", "draw", "hide", "timer"]},
                "panel": {"type": "object", "description": "show, draw: the panel"},
                "data": {"type": "object", "description": "draw: the card's content (strings, numbers, lists)"},
-               "style": {"type": "string", "description": "draw: what the card is and how it should look"},
+               "style": {"type": "string", "description": "draw: what the card is; a look only if the user named one"},
                "id": {"type": "string", "description": "hide / timer: the panel's id"},
                "action": {"type": "string", "enum": ["pause", "resume", "add", "stop"]},
                "seconds": {"type": "integer", "description": "timer add: seconds to add (negative takes away)"}},
