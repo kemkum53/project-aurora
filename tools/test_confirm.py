@@ -135,6 +135,16 @@ check("the vault's own data is trusted", turn(("vault__secret", {"op": "list"}),
 check("deleting a secret after a page waits", turn(("web__web_read_page", {}), ("vault__secret", {"op": "delete", "name": "wifi"})),
       ["web__web_read_page"])
 
+check("the user's fast ways are their own data", turn(("pc__agents_fast_list", {}), ("pc__agents_task", {"kind": "do", "goal": "x"})),
+      ["pc__agents_fast_list", "pc__agents_task"])
+# the question says what it would do, once (2026-11-28: "agents task do. Shall I? Shall I?")
+ran.clear()
+script[:] = [("web__web_read_page", {}), ("pc__agents_task", {"kind": "do", "goal": "Steam'e Uvu hesabıyla gir", "label": "Uvu Steam girişi"})]
+FakeHub.parked = None
+_, asked_reply = brain.ask_llm("do it", {}, history=[], source="phone")
+check("the question names the task by its label", "Uvu Steam girişi" in (asked_reply or "") and "agents task" not in asked_reply, True)
+check("the model's words after the question are not added", (asked_reply or "").count("?"), 1)
+
 # the model's own "confirmed" never reaches a tool
 turn(("pc__windows_action", {"action": "shutdown", "confirmed": True}))
 check("the model's confirmed is dropped", ran[0][1].get("confirmed"), None)

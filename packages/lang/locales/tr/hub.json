@@ -161,7 +161,6 @@
     "This approval has expired.": "Bu onayın süresi geçmiş.",
     "OK.": "Tamam.",
     "Hello, I am {name}. This is how I sound.": "Merhaba, ben {name}. Sesim böyle.",
-    "Something I read asks for this: {tool} {what}. Shall I do it?": "Okuduğum bir şey bunu istiyor: {tool} {what}. Yapayım mı?",
     "Shall I use the secret {names} for {tool}?": "{names} sırrını {tool} için kullanayım mı?",
     "Shall I {tool} on {device}?": "{device} üzerinde {tool} çalıştırayım mı?",
     "{title}: time is up.": "{title}: süre doldu.",
@@ -202,6 +201,7 @@
     "Scrolling": "Kaydırılıyor",
     "Opened in the browser": "Tarayıcıda açıldı",
     "Looked at the screen": "Ekrana bakıldı",
-    "Browser": "Tarayıcı"
+    "Browser": "Tarayıcı",
+    "To be sure, as I read text from outside on the way: {what}. Shall I do it?": "Emin olmak için soruyorum, yolda dışarıdan gelen bir metin okudum: {what}. Yapayım mı?"
   }
 }

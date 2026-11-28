@@ -76,6 +76,10 @@ WAIT_SPEECH_S = 5.0
 MAX_COMMAND_S = 30.0
 END_SILENCE_S = 1.3
 MIN_SPEECH_S = 0.3
+# After a reply that asks ("Shall I do it?") the answer is often one short word: "evet" was heard as 0.2 s of speech
+# and dropped, and the task waited for a yes that never came (2026-11-28). Then a longer wait and a lower bar.
+ANSWER_WAIT_S = 8.0
+ANSWER_MIN_S = 0.12
 SPEECH_ABOVE_FLOOR_DB = 9.0
 # A floor measured while a reply played set the bar at -36.8 dB and the answer to an
 # announcement was "no speech" (2026-11-13). Quiet rooms sit at -96..-70 dB.
@@ -119,6 +123,11 @@ def _end_words():
                          re.compile(rf"\b(?:{L.pattern('voice_closing')})\b"),
                          re.compile(rf"\b(?:{L.pattern('voice_request')})\w*|\?|\b(?:{L.pattern('voice_question')})\b"))
     return _ENDS[L.code]
+
+
+def asks(reply):
+    """The reply ends in a question to the user (any language's question mark)."""
+    return bool(reply) and reply.rstrip(" \"'”»)").endswith(("?", "؟", "？"))
 
 
 def ends_conversation(text):
@@ -309,7 +318,7 @@ class Voice:
 
     def _command(self, floor, t0):
         """One command after the wake word, then follow-ups without it until silence or "ok"."""
-        sound, wait = self.chime, WAIT_SPEECH_S
+        sound, wait, least = self.chime, WAIT_SPEECH_S, MIN_SPEECH_S
         try:
             for turn in range(MAX_FOLLOWUPS + 1):
                 self._phase("listening")
@@ -317,7 +326,7 @@ class Voice:
                     system.play_wav(sound)
                 with self.new_frame:
                     self.frames.clear()        # the wake word's tail, the reply and the cue
-                pcm = self._capture(floor, wait)
+                pcm = self._capture(floor, wait, least)
                 if pcm is None:
                     if turn:
                         log.info("conversation ended after %d follow-up(s)", turn - 1)
@@ -327,7 +336,7 @@ class Voice:
                 if self.barged:
                     # the wake word cut the reply: listen again now, like after the wake word
                     self.barged = False
-                    sound, wait, t0 = self.chime, WAIT_SPEECH_S, time.monotonic()
+                    sound, wait, least, t0 = self.chime, WAIT_SPEECH_S, MIN_SPEECH_S, time.monotonic()
                     continue
                 followup = float(self.cfg["followup_s"])
                 # No reply: the hub dropped a Whisper hallucination ("Subtitles by ..." from a video);
@@ -336,7 +345,9 @@ class Voice:
                     if heard and (not reply or ends_conversation(heard)):
                         log.info("conversation ended (%s)", "closing words" if reply else "nothing to answer")
                     return
-                sound, wait, t0 = self.cue, followup, time.monotonic()
+                sound, wait, least, t0 = self.cue, followup, MIN_SPEECH_S, time.monotonic()
+                if asks(reply):
+                    wait, least = max(followup, ANSWER_WAIT_S), ANSWER_MIN_S
         finally:
             self._phase("idle")
 
@@ -352,8 +363,9 @@ class Voice:
         except Exception:
             pass
 
-    def _capture(self, floor, wait_s):
-        """Record until a pause in speech (the VAD, else loudness); None if nobody spoke within wait_s."""
+    def _capture(self, floor, wait_s, least=MIN_SPEECH_S):
+        """Record until a pause in speech (the VAD, else loudness); None if nobody spoke within wait_s (least: the
+        speech it takes, seconds)."""
         audio, pos, voiced, first, last = [], 0.0, 0.0, None, None
         step = FRAME / RATE
         threshold = min(floor + SPEECH_ABOVE_FLOOR_DB, MAX_THRESHOLD_DB)
@@ -383,13 +395,13 @@ class Voice:
                 voiced += step
                 first = pos if first is None else first
                 last = pos
-            if pos >= float(self.cfg["max_command_s"]) or (voiced < MIN_SPEECH_S and pos >= wait_s):
+            if pos >= float(self.cfg["max_command_s"]) or (voiced < least and pos >= wait_s):
                 if pos >= float(self.cfg["max_command_s"]):
                     log.info("command cut at the %.0f s limit", pos)
                 break
-            if voiced >= MIN_SPEECH_S and pos - last >= float(self.cfg["end_silence_s"]) and pos >= first + 0.8:
+            if voiced >= least and pos - last >= float(self.cfg["end_silence_s"]) and pos >= first + 0.8:
                 break
-        if voiced < MIN_SPEECH_S:
+        if voiced < least:
             log.info("no speech (%.1f s %s)", voiced, "of speech" if vad is not None else f"above {threshold:.1f} dB")
             return None
         return np.concatenate(audio).tobytes()

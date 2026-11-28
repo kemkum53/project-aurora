@@ -37,6 +37,21 @@ TRUSTED = {"memory", "schedule", "location", "vault", "devices", "home", "screen
 # Quick actions answer with a short status, not with text from outside: trying one before an agent task must not
 # make the task ask (a tab list carries page titles, which pages choose).
 STATUS_ONLY = {"windows_action", "linux_action"}
+# The user's own saved things on a device (its fast ways, the AI logins): listing them before an agent task made the
+# task ask "something I read asks for this" (2026-11-28).
+OWN_DATA = {"agents_fast_list", "agents_fast_show", "agents_logins"}
+# What an action is, for its question: these arguments say it in words ("kind": "do" said nothing).
+WHAT_KEYS = ("label", "title", "name", "goal", "text", "query", "url", "command")
+
+
+def _what(name, args):
+    """An action in words for its question: its label or goal (cut), else the tool's name."""
+    for k in WHAT_KEYS:
+        v = args.get(k)
+        if isinstance(v, str) and v.strip():
+            v = " ".join(v.split())
+            return v if len(v) <= 90 else v[:89].rsplit(" ", 1)[0] + "…"
+    return name.split(mcphost.SEP, 1)[-1].replace("_", " ")
 
 
 def _reads_outside(server, name, args, text):
@@ -44,6 +59,8 @@ def _reads_outside(server, name, args, text):
     if server in TRUSTED or mcphost.host().config.get(server, {}).get("builtin"):
         return False
     tool = name.split(mcphost.SEP, 1)[-1]
+    if tool in OWN_DATA:
+        return False
     return not (tool in STATUS_ONLY and args.get("action") != "tabs" and len(text or "") <= 200)
 
 # Taking over a device (its screen, or an agent task that uses it like a person) when a direct tool would do: the
@@ -673,6 +690,7 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
     messages.append({"role": "user", "content": user})
     newest = len(messages) - 1
     actions, reply, said = [], None, []
+    asked = False                  # a question parked for the user's yes: it is the whole reply
     _turn.tools = []
     _turn.calls = []
     _turn.untrusted = False
@@ -749,12 +767,11 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
                     info_used = True
                     result = direct
                 elif _turn.untrusted and _risky(name, args) and hub.HUB:
-                    tool = name.split(mcphost.SEP, 1)[-1]
-                    what = next((str(v)[:80] for v in args.values() if isinstance(v, str) and v), "")
-                    say = lang.t("Something I read asks for this: {tool} {what}. Shall I do it?",
-                                 tool=tool.replace("_", " "), what=what).replace("  ", " ")
+                    say = lang.t("To be sure, as I read text from outside on the way: {what}. Shall I do it?",
+                                 what=_what(name, args))
                     hub.HUB.confirm_later({"type": "mcp", "name": name, "args": dict(args)}, say)
                     said.append(say)
+                    asked = True
                     result = {"needs_confirmation": True, "say": say,
                               "note": "The user decides: their next words answer it. Do not call it again."}
                 elif busy:
@@ -773,6 +790,7 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
                     say = _say(r, name)
                     if say and hub.HUB and '"needs_confirmation": true' in r["text"]:
                         hub.HUB.confirm_later({"type": "mcp", "name": name, "args": dict(args)}, say)
+                        asked = True
                     if say:
                         said.append(say)
                     else:
@@ -815,6 +833,9 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
     # Not cut any more: the prompt keeps ordinary replies short, and an explanation the user asked for is
     # spoken whole (it was cut to two sentences, "Analysis done. 160 seconds, 78 steps.", 2026-11-16).
     reply = reply.strip() if reply else None
+    if asked:
+        # the question is the reply: the model's own words after it said "Shall I?" a second time (2026-11-28)
+        reply = None
     done = [x for x in said if not (reply and _covered(x, reply))]
     return actions, " ".join(done + ([reply] if reply else [])) or None
 
