@@ -26,6 +26,9 @@ import paths  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("main")
+# a model download (faster-whisper from Hugging Face) logs every file request at INFO: dozens of lines per start
+for _noisy in ("httpx", "httpx2", "huggingface_hub"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 
 
 class _Redact(logging.Filter):

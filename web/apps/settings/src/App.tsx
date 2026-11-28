@@ -162,16 +162,19 @@ export default function App() {
   const boot = useCallback(async () => {
     const hello = await (await fetch("/hello", { cache: "reload" })).json();
     if (!hello.setup) {
-      let s: Any = { setup_code: true };
-      while (s.setup_code) {
-        const code = sessionStorage.getItem("aurora_setup_code") ||
-          (prompt(tr("Setup code (in the hub's log: docker compose logs hub)")) || "").trim().toUpperCase();
+      // the setup code (the installer printed it): asked on the page, kept for this tab while the wizard runs
+      const tryCode = async (code: string) => {
         setSetupCode(code);
-        s = await call("/api/setup", undefined, { auth: false });
-        if (s.setup_code) sessionStorage.removeItem("aurora_setup_code");
-        else sessionStorage.setItem("aurora_setup_code", code);
-      }
-      setLangs(s.languages); setWakes(s.wake_words || {}); setSetupData(s.config); setMode("setup");
+        const s: Any = await call("/api/setup", undefined, { auth: false });
+        if (s.setup_code) { sessionStorage.removeItem("aurora_setup_code"); return false; }
+        sessionStorage.setItem("aurora_setup_code", code);
+        setOv(null);
+        setLangs(s.languages); setWakes(s.wake_words || {}); setSetupData(s.config); setMode("setup");
+        return true;
+      };
+      const kept = sessionStorage.getItem("aurora_setup_code");
+      if (kept && await tryCode(kept)) return;
+      setOv(<AskSetupCode onCode={tryCode} />);
       return;
     }
     if (!getKey()) return askKey();
@@ -377,6 +380,33 @@ function AskKey({ onKey, onPair }: { onKey: (k: string) => void; onPair: () => v
         <button className="btn ghost" onClick={onPair}>{t("I have no key · add this screen")}</button>
         <button className="btn" onClick={() => onKey(k.trim())}>{t("Sign in")}</button>
       </div>
+    </>
+  );
+}
+
+function AskSetupCode({ onCode }: { onCode: (code: string) => Promise<boolean> }) {
+  const t = useT();
+  const [c, setC] = useState("");
+  const [bad, setBad] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    const code = c.trim().toUpperCase();
+    if (!code || busy) return;
+    setBusy(true);
+    const ok = await onCode(code).catch(() => false);
+    setBusy(false);
+    if (!ok) setBad(true);
+  };
+  return (
+    <>
+      <p style={{ fontSize: 18, fontWeight: 600, margin: "0 0 6px" }}>{t("Welcome to Aurora")}</p>
+      <p className="hint" style={{ margin: "0 0 14px" }}>{t("Enter the setup code the installer showed (it is also in the hub's log).")}</p>
+      <input value={c} autoFocus placeholder="XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false}
+        style={{ textAlign: "center", letterSpacing: ".12em", fontSize: 20 }}
+        onChange={(e) => { setC(e.target.value); setBad(false); }}
+        onKeyDown={(e) => { if (e.key === "Enter") void go(); }} />
+      {bad ? <p className="hint" style={{ color: "var(--bad, #f87171)", marginTop: 8 }}>{t("That code is not right. Check it and try again.")}</p> : null}
+      <div className="actions"><button className="btn" disabled={busy || !c.trim()} onClick={() => void go()}>{t("Start setup")}</button></div>
     </>
   );
 }

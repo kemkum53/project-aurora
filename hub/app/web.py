@@ -1003,6 +1003,11 @@ def serve(port):
             if path == "/" or path == "/index.html":
                 target = "/aurora" if config.get("setup_done") else "/setup"
                 return self._send(302, b"", "text/plain", {"Location": target})
+            if path in ("/aurora", "/settings") and not config.get("setup_done"):
+                # a new hub has no screens and no key yet (an old tab, a bookmark): the wizard comes first
+                return self._send(302, b"", "text/plain", {"Location": "/setup"})
+            if path == "/setup" and config.get("setup_done"):
+                return self._send(302, b"", "text/plain", {"Location": "/settings"})
             if path in ("/aurora", "/settings", "/setup"):
                 page = web_page("hud" if path == "/aurora" else "settings")
                 if page is None:

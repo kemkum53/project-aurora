@@ -591,6 +591,10 @@
     "Small model": "Küçük model",
     "Big model": "Büyük model",
     "empty: no router": "boş: yönlendirici yok",
-    "empty: the model above": "boş: yukarıdaki model"
+    "empty: the model above": "boş: yukarıdaki model",
+    "Welcome to Aurora": "Aurora'ya hoş geldin",
+    "Enter the setup code the installer showed (it is also in the hub's log).": "Kurulumun gösterdiği kurulum kodunu gir (hub'ın logunda da yazar).",
+    "That code is not right. Check it and try again.": "Bu kod doğru değil. Kontrol edip tekrar dene.",
+    "Start setup": "Kuruluma başla"
   }
 }
