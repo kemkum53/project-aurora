@@ -42,6 +42,7 @@ ATTRS = {"id", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "w
 # url(...) only to the picture's own ids; no CSS that loads or runs
 BAD_VALUE = re.compile(r"url\(\s*['\"]?(?!#)|@import|expression\s*\(|javascript:|data:|behavior\s*:|-moz-binding", re.I)
 ADDRESS = re.compile(r"\b(?:https?://|www\.)\S+|\b[\w.+-]+@[\w-]+\.[\w.]+", re.I)
+UNKNOWN = {"unknown", "n/a", "none", "null", "-", "?", "belirsiz", "bilinmiyor", "yok", "bilinmeyen"}
 SIGN = re.compile(r"^[\W\d_]{0,12}$|^.{0,2}$", re.S)
 
 DESIGN = (
@@ -72,6 +73,8 @@ def clean_data(data, depth=0):
     if data is None:
         return None
     s = ADDRESS.sub("", " ".join(str(data).split()))
+    if s.lower() in UNKNOWN:
+        return None                 # "carrier: unknown" is not worth a line on a card
     return s[:160] or None
 
 

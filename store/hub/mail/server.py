@@ -131,10 +131,14 @@ class Box:
     def search(self, query, hours):
         if self.gmail:
             raw = f"newer_than:{max(1, round(hours / 24))}d {query}".strip() if hours else (query or "in:inbox")
-            typ, data = self.imap.uid("SEARCH", "X-GM-RAW", f'"{raw}"'.encode("utf-8"))
+            # as a literal: quotes ("dağıtıma çıktı"), OR and any letter pass as they are (a quoted string broke on them)
+            self.imap.literal = raw.encode("utf-8")
+            typ, data = self.imap.uid("SEARCH", "CHARSET", "UTF-8", "X-GM-RAW")
         else:
             since = time.strftime("%d-%b-%Y", time.gmtime(time.time() - (hours or 24 * 30) * 3600))
-            args = ["SINCE", since] + (["TEXT", f'"{query}"'] if query else [])
+            if query:
+                self.imap.literal = query.replace('"', "").encode("utf-8")
+            args = ["SINCE", since] + (["TEXT"] if query else [])
             typ, data = self.imap.uid("SEARCH", "CHARSET", "UTF-8", *args)
         return data[0].split() if typ == "OK" and data and data[0] else []
 
