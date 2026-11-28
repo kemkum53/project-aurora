@@ -591,6 +591,10 @@ class Link:
                                                    for k in ("name", "purpose", "window", "task")}, max(timeout, 60))
             if op == "mcp":
                 return self.dev.request("mcp", body, max(timeout, 120))
+            if op == "approve":
+                # a task's action after it read outside text, put to the user (task_guard.py)
+                return self.dev.request("approve", {k: str(body.get(k) or "")[:200] for k in ("what", "detail", "sources")},
+                                        max(timeout, 90))
             if op == "ticket":
                 # A ticket for the elevated helper (elevated.py), only for what is switched on on this PC's page.
                 action = str(body.get("action") or "")

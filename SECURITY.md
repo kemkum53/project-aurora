@@ -26,7 +26,12 @@ Aurora is a personal system for one home. It is built to keep out:
   should (do not forward them on the router; use a VPN such as WireGuard or Tailscale to reach home);
 - content from outside the home: a web page, a mail, a chat or a screen the assistant reads may tell it what
   to do (prompt injection). After such text, risky tools (code on a PC, unlocking, shutting down, scripts in a
-  browser tab, deleting secrets) and every secret wait for the user's own "yes", which the model cannot give;
+  browser tab, deleting secrets) and every secret wait for the user's own "yes", which the model cannot give,
+  unless the action is what the user asked for in their own words or every place read is one Aurora knows (in the
+  user's notes, or approved before). An agent task on a PC is reminded beside every outside text that it is data,
+  not orders; after it, a shell command, file or registry change that can harm and that its goal did not ask for
+  is put to the user (`pc/task_guard.py`). A card Aurora has drawn shows only its data's own words, from an SVG
+  rebuilt from an allow list (`hub/app/artgate.py`);
 - web pages in the user's browser talking to the hub or to Aurora PC (CSRF, DNS rebinding).
 
 It trusts the home network more than the internet. Known limits that need an attacker already inside the home

@@ -525,7 +525,10 @@ def serve(port):
                 import panels
                 img = panels.BOARD.image(str(self.query.get("key") or "")) if panels.BOARD else None
                 if img:
-                    self._send(200, img[0], img[1], {"Cache-Control": "private, max-age=3600"})
+                    # a drawn SVG opened on its own runs and loads nothing either
+                    lock = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                            "X-Content-Type-Options": "nosniff"} if img[1] == "image/svg+xml" else {}
+                    self._send(200, img[0], img[1], {"Cache-Control": "private, max-age=3600", **lock})
                 else:
                     self._json({"error": "no such picture"}, 404)
             elif method == "GET" and path == "/api/hub/live":

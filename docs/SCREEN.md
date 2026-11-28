@@ -139,6 +139,24 @@ Without `parts` the page offers each block, and each tile, by its place. Aurora'
 A widget panel is not shown by itself: it waits in the gallery until the user places it. Send it again with the same
 id to update it (at most once a second). In the plugin kit: `p.widget("weather", "Weather", blocks, sizes, parts=...)`.
 
+## Drawn cards (Aurora's own)
+
+For a richer card (a parcel on its way, a trip) Aurora's screen tool has `op: "draw"`: the plain panel shows at
+once, and a picture drawn for it (an SVG) replaces its blocks a few seconds later. Only Aurora can do this; a
+plugin or a device cannot send an SVG. The picture passes gates (`hub/app/artgate.py`):
+
+1. **Data in, a picture out.** The designer is a model call of its own, with no tools, that sees only the data
+   Aurora passes (strings and numbers, addresses and mail addresses taken out), never the mail or page they came from.
+2. **Rebuilt from an allow list.** Shapes, text, gradients, clip paths, filters. No scripts, events, links, images,
+   foreign objects, style sheets, entities or outside resources (`url(...)` only to its own ids).
+3. **Only the data's words.** Every text in the picture must be one of the data's strings (or part of one, a number,
+   a sign); any other text is dropped, so a drawn card cannot say "enter your password".
+4. **Shown as an image.** The screen shows it with `<img>`, where an SVG runs and loads nothing; the hub serves it
+   with `Content-Security-Policy: default-src 'none'; sandbox`.
+
+If the picture does not pass, the plain card stays. `DESIGN_MODEL` (the hub's environment) picks the designer's
+model; the assistant's model otherwise.
+
 ## A script's own panel
 
 A saved-task script (`pc/taskscripts.py`) shows a panel the same way with a `show` step and the runner fills it again

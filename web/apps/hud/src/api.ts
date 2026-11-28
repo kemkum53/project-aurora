@@ -133,7 +133,8 @@ export type Block =
       notes?: string[]; current: number | null }]
   | ["progress", { value: number; label: string | null; tone: Tone | null }]
   | ["chart", { kind: "bar" | "line"; values: number[]; compare: number[]; labels: string[]; unit: string }]
-  | ["image", { src: string; alt: string }]
+  // art: a card the hub had drawn (an SVG past its gates, hub/app/artgate.py)
+  | ["image", { src: string; alt: string; art?: boolean }]
   | ["video", { camera: string }]
   | ["timer", { seconds: number; label: string | null; left: number; running: boolean; done: boolean }]
   | ["buttons", { items: { id: string; label: string }[] }]

@@ -583,6 +583,8 @@ class Bridge:
             return {"key": tickets.public_b64()}
         if op == "ticket":
             return await self._off_loop(self._ticket, device_id, args)
+        if op == "approve":
+            return await self._off_loop(self._approve, device_id, args)
         if op == "elevate_policy":
             return await self._off_loop(self._elevate_policy_from_pc, device_id, args)
         if op == "mcp":
@@ -878,6 +880,18 @@ class Bridge:
             return done.wait(SECRET_ASK_S)
         finally:
             self._asks.pop(key, None)
+
+    def _approve(self, device_id, args):
+        """A task on a device read outside text and now wants to do something that can harm, which its goal did not
+        ask for (pc/task_guard.py): the user decides, out loud. No answer is no."""
+        what = lang.t(str(args.get("what") or "do something"))
+        question = lang.t("A task on {device} read {sources} and now wants to {what}: {detail}. Do you allow it?",
+                          device=self.state.label(device_id), sources=", ".join(lang.t(s.strip()) for s in
+                                                      str(args.get("sources") or "outside text").split(",") if s.strip()),
+                          what=what, detail=str(args.get("detail") or "")[:140])
+        yes = self._user_says_yes(question, device_id=device_id)
+        log.info("task on %s after outside text wants to %s: %s", device_id, args.get("what"), "allowed" if yes else "refused")
+        return {"ok": bool(yes)}
 
     def confirmed(self, key):
         """brain.run_confirmed for an "adp_yes" action."""

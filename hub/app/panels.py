@@ -407,13 +407,21 @@ class Board:
     def key(source, pid):
         return f"{source}:{pid}"
 
-    def show(self, panel, source="aurora", name="Aurora", asked=False):
+    def show(self, panel, source="aurora", name="Aurora", asked=False, art=None):
         """{ok, key, errors}. The same id from the same source replaces (updates) its panel. asked: the user asked for
-        it now (Aurora's screen tool in a turn): a panel they closed before comes back."""
+        it now (Aurora's screen tool in a turn): a panel they closed before comes back. art: a drawn picture that
+        passed artgate (an SVG address), first in the panel; no sender can put an SVG in by itself."""
         pin = bool(isinstance(panel, dict) and panel.get("pin"))
         p, errors = check(panel)
+        if p is None and art:
+            p, errors = check({**panel, "blocks": [{"text": " "}]})
+            if p:
+                p["blocks"] = []
         if p is None:
             return {"ok": False, "errors": errors}
+        if art:
+            p["blocks"] = [b for b in p["blocks"] if b[0] != "image"][:LIMITS["blocks"] - 1]
+            p["blocks"].insert(0, ["image", {"src": art, "alt": p.get("title") or "", "art": True}])
         now = time.time()
         k = self.key(source, p["id"])
         with self.lock:
@@ -556,8 +564,12 @@ class Board:
         """A panel's picture as (bytes, mime type), or None (the snapshot gives big ones by address)."""
         with self.lock:
             p = self.panels.get(key)
-            src = next((b["src"] for kind, b in (p["blocks"] if p else []) if kind == "image"), "")
-        m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,", src)
+            b = next((b for kind, b in (p["blocks"] if p else []) if kind == "image"), {})
+        src = b.get("src") or ""
+        # an SVG only as a drawn card (artgate), never from a sender
+        m = re.match(r"^data:(image/(?:jpeg|png|webp|svg\+xml));base64,", src)
+        if m and m.group(1) == "image/svg+xml" and not b.get("art"):
+            return None
         if not m:
             return None
         try:

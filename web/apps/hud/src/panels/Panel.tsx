@@ -105,7 +105,7 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
         <div className="bar"><i style={{ width: `${clamp01(v.value) * 100}%` }} /></div></div>;
     }
     case "chart": return <Chart v={b[1]} />;
-    case "image": return <Picture src={b[1].src} alt={b[1].alt || ""} />;
+    case "image": return <Picture src={b[1].src} alt={b[1].alt || ""} art={!!b[1].art} />;
     case "video": return <Video camera={b[1].camera} />;
     case "timer": return <Timer v={b[1]} ctx={ctx} />;
     case "buttons": return <Buttons items={b[1].items} pkey={ctx.p.key} />;
@@ -185,13 +185,13 @@ function Chart({ v }: { v: Extract<Block, ["chart", unknown]>[1] }) {
 /** The camera's latest frame about every 300 ms (one request at a time), while the block is on screen and the
  *  page is visible; 2 s after an error. The placeholder shows until the first frame and after an error. */
 /** A picture; on the stage with a full screen button. */
-function Picture({ src, alt }: { src: string; alt: string }) {
+function Picture({ src, alt, art = false }: { src: string; alt: string; art?: boolean }) {
   const { t } = useTx();
   const big = useContext(BigCtx);
   const box = useRef<HTMLDivElement>(null);
   const shown = useHubPicture(src);
   return (
-    <div ref={box} className="b-image">
+    <div ref={box} className={`b-image${art ? " art" : ""}`}>
       {shown ? <img src={shown} alt={alt} draggable={false} /> : null}
       {big ? <button type="button" className="fsbtn" aria-label={t("Full screen")} title={t("Full screen (F)")}
         onClick={(e) => { e.stopPropagation(); toggleFs(box.current); }}><Icon name="expand" /></button> : null}

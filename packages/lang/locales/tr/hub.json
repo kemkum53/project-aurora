@@ -202,6 +202,23 @@
     "Opened in the browser": "Tarayıcıda açıldı",
     "Looked at the screen": "Ekrana bakıldı",
     "Browser": "Tarayıcı",
-    "To be sure, as I read text from outside on the way: {what}. Shall I do it?": "Emin olmak için soruyorum, yolda dışarıdan gelen bir metin okudum: {what}. Yapayım mı?"
+    "To be sure, as I read text from outside on the way: {what}. Shall I do it?": "Emin olmak için soruyorum, yolda dışarıdan gelen bir metin okudum: {what}. Yapayım mı?",
+    "A task on {device} read {sources} and now wants to {what}: {detail}. Do you allow it?": "{device} üzerindeki bir görev {sources} okudu ve şimdi şunu yapmak istiyor: {what} ({detail}). İzin veriyor musun?",
+    "delete files": "dosya silmek",
+    "change disks or the system": "diskleri ya da sistemi değiştirmek",
+    "change the registry": "kayıt defterini değiştirmek",
+    "start something on its own": "kendiliğinden çalışacak bir şey kurmak",
+    "turn security off": "güvenliği kapatmak",
+    "send data out": "dışarıya veri göndermek",
+    "run code from outside": "dışarıdan gelen kodu çalıştırmak",
+    "type a secret": "bir şifre yazmak",
+    "turn the PC off": "bilgisayarı kapatmak",
+    "write a file that can run by itself or change the system": "kendiliğinden çalışabilecek ya da sistemi değiştirecek bir dosya yazmak",
+    "the web": "web'den bir şey",
+    "a web page": "bir web sayfası",
+    "a mail": "bir e-posta",
+    "the screen": "ekrandaki bir metin",
+    "outside text": "dışarıdan bir metin",
+    "do something": "bir şey yapmak"
   }
 }

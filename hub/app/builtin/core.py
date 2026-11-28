@@ -6,6 +6,8 @@ exist, where the user is now. So "am I home" is answered at once, without a tool
 change or look further.
 """
 
+import logging
+import os
 import time
 
 import hub
@@ -13,6 +15,8 @@ import lang
 import memory
 import vault
 from builtin.mcpserve import Server
+
+log = logging.getLogger("core")
 
 
 def make_memory():
@@ -200,6 +204,29 @@ def make_devices():
     return srv
 
 
+def _draw_later(board, panel, data, style):
+    """The drawn card (artgate), in the background: it replaces the plain blocks when it passes the gates; else the
+    plain card stays."""
+    import threading
+
+    def run():
+        import artgate
+        import brain
+        try:
+            pic = artgate.draw(data, style, chat=lambda m: (brain._chat(m, tools=[], max_tokens=7000,
+                                                                        model=os.environ.get("DESIGN_MODEL") or None)
+                                                            .get("content") or ""))
+        except artgate.Refused as e:
+            log.info("drawn card %s not shown: %s", panel.get("id"), e)
+            return
+        except Exception as e:  # noqa: BLE001 - the model or the network: the plain card stays
+            log.warning("drawn card %s failed: %s", panel.get("id"), e)
+            return
+        board.show({**panel, "blocks": []}, "aurora", "Aurora", asked=True, art=pic["src"])
+
+    threading.Thread(target=run, name="draw", daemon=True).start()
+
+
 def make_screen():
     srv = Server("screen")
 
@@ -229,25 +256,42 @@ def make_screen():
               "No colours or layout: tone is ok, warn, bad or info. Short texts: a list line is the thing (a product, "
               "a name), its detail goes under it, not in the line; numbers go in stat or tiles, a state in status. "
               "Plain strings and numbers only, never objects of your own.\n"
+              "op draw: a richer card, drawn for it (a parcel on its way, a trip, a match, a summary the user wants to "
+              "look nice): panel {id, title, keep, pin} with its plain blocks, shown at once, plus data: the card's "
+              "content as short strings and numbers (for a parcel: items with name, carrier, state, step of steps, "
+              "arrives) and style: what it is and the look the user asked for. The picture replaces the blocks a few "
+              "seconds later. Only the data's own words can appear in it. Use it when the user asks for something "
+              "visual or nicer, not for every panel.\n"
               "op hide: remove panel id. op timer: action pause | resume | add (seconds) | stop for panel id.",
-              {"op": {"type": "string", "enum": ["show", "hide", "timer"]},
-               "panel": {"type": "object", "description": "show: the panel"},
+              {"op": {"type": "string", "enum": ["show", "draw", "hide", "timer"]},
+               "panel": {"type": "object", "description": "show, draw: the panel"},
+               "data": {"type": "object", "description": "draw: the card's content (strings, numbers, lists)"},
+               "style": {"type": "string", "description": "draw: what the card is and how it should look"},
                "id": {"type": "string", "description": "hide / timer: the panel's id"},
                "action": {"type": "string", "enum": ["pause", "resume", "add", "stop"]},
                "seconds": {"type": "integer", "description": "timer add: seconds to add (negative takes away)"}},
               required=["op"])
-    def screen(op, panel=None, id=None, action=None, seconds=0):
+    def screen(op, panel=None, id=None, action=None, seconds=0, data=None, style=""):
         import panels
         board = panels.BOARD
         if board is None:
             return {"error": "the screen is not running"}
         # the screen's note names panels "aurora:<id>": the model writes that back as the id
         own = lambda x: str(x or "").removeprefix("aurora:")      # noqa: E731
-        if op == "show":
+        if op in ("show", "draw"):
             panel = dict(panel or {})
             if "id" in panel:
                 panel["id"] = own(panel["id"])
+            if op == "draw" and not panel.get("blocks"):
+                # the plain card until the picture is in: the data's strings as a list
+                import artgate
+                words = artgate.strings(artgate.clean_data(data))[:12]
+                panel["blocks"] = [{"list": words}] if words else [{"text": panel.get("title") or "…"}]
             r = board.show(panel, "aurora", "Aurora", asked=True)
+            if r.get("ok") and op == "draw":
+                _draw_later(board, panel, data, style)
+                return {**r, "note": "The plain card is on the screen; its drawn picture follows in a few seconds. Say "
+                                     "briefly that it is on the screen."}
             if not r.get("ok"):
                 return r
             return {**r, "note": "It is on the screen; say so briefly." if not r.get("errors") else
