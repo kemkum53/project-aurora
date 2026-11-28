@@ -143,7 +143,10 @@ id to update it (at most once a second). In the plugin kit: `p.widget("weather",
 
 For a card of things the user asks to see (a parcel on its way, a trip, a day's plan) Aurora's screen tool has
 `op: "draw"`, and it is the default there: the user need not ask for it to look nice. Live or pressed things (timers,
-media, toggles, buttons, a list to tick) and short notices stay plain blocks. The plain panel shows at
+media, toggles, buttons, a list to tick) and short notices stay plain blocks. The hub does not leave it to the
+model alone: a kept or pinned `show` of such a card (only still blocks, enough words) is drawn too, from its blocks.
+A card drawn before with the same data gets its picture at once; a picture whose card was closed or shown anew while
+it was being drawn is dropped. The plain panel shows at
 once, and a picture drawn for it (an SVG) replaces its blocks a few seconds later. Only Aurora can do this; a
 plugin or a device cannot send an SVG. The picture passes gates (`hub/app/artgate.py`):
 

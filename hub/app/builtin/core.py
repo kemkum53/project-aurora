@@ -6,6 +6,7 @@ exist, where the user is now. So "am I home" is answered at once, without a tool
 change or look further.
 """
 
+import json
 import logging
 import os
 import time
@@ -204,10 +205,38 @@ def make_devices():
     return srv
 
 
-def _draw_later(board, panel, data, style):
-    """The drawn card (artgate), in the background: it replaces the plain blocks when it passes the gates; else the
-    plain card stays."""
+STILL = {"text", "stat", "gauge", "progress", "track", "list", "agenda", "table", "tiles", "status", "message",
+         "chart"}       # blocks a picture can stand for; the rest live or are pressed (timer, media, video, buttons...)
+_DRAWN = {}             # panel key -> (the data's fingerprint, its picture): the same card is not drawn twice
+
+
+def _worth_drawing(panel):
+    """A card of things to look at (a parcel list, a plan), kept or pinned, nothing in it that lives or is pressed,
+    with enough in it to be worth a picture."""
+    import artgate
+    blocks = panel.get("blocks") or []
+    if not (panel.get("keep") or panel.get("pin")) or panel.get("pop") or panel.get("widget") or not blocks:
+        return False
+    kinds = [next(iter(b)) if isinstance(b, dict) and len(b) == 1 else None for b in blocks]
+    if not all(k in STILL for k in kinds):
+        return False
+    if kinds == ["list"] and isinstance(blocks[0]["list"], dict) and (blocks[0]["list"].get("done") is not None):
+        return False                    # a list to tick
+    return len(artgate.strings(artgate.clean_data(blocks))) >= 3
+
+
+def _draw_later(board, panel, data, style, key):
+    """The drawn card (artgate), in the background: it replaces the plain blocks when it passes the gates and the
+    card is still the one it was drawn for; else the plain card stays. True when a picture of the same data was
+    drawn before and is shown at once."""
+    import hashlib
     import threading
+    mark = hashlib.sha1(json.dumps([data, style], ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
+    seq = (board.panels.get(key) or {}).get("seq")
+    done = _DRAWN.get(key)
+    if done and done[0] == mark:
+        board.show({**panel, "blocks": []}, "aurora", "Aurora", asked=True, art=done[1])
+        return True
 
     def run():
         import artgate
@@ -222,9 +251,16 @@ def _draw_later(board, panel, data, style):
         except Exception as e:  # noqa: BLE001 - the model or the network: the plain card stays
             log.warning("drawn card %s failed: %s", panel.get("id"), e)
             return
+        _DRAWN[key] = (mark, pic["src"])
+        now = board.panels.get(key)
+        if not now or now.get("seq") != seq:
+            # closed by the user, or shown anew while it was being drawn: this picture is not for it now
+            log.info("drawn card %s not shown: the card changed or was closed meanwhile", key)
+            return
         board.show({**panel, "blocks": []}, "aurora", "Aurora", asked=True, art=pic["src"])
 
     threading.Thread(target=run, name="draw", daemon=True).start()
+    return False
 
 
 def make_screen():
@@ -289,9 +325,13 @@ def make_screen():
                 import artgate
                 words = artgate.strings(artgate.clean_data(data))[:12]
                 panel["blocks"] = [{"list": words}] if words else [{"text": panel.get("title") or "…"}]
+            if op == "show" and _worth_drawing(panel):
+                # a card of things to look at, kept or pinned: drawn by default, whatever the model chose
+                op, data = "draw", {"title": panel.get("title") or "", "content": panel.get("blocks")}
             r = board.show(panel, "aurora", "Aurora", asked=True)
             if r.get("ok") and op == "draw":
-                _draw_later(board, panel, data, style)
+                if _draw_later(board, panel, data, style, r["key"]):
+                    return {**r, "note": "It is on the screen; say so briefly."}
                 return {**r, "note": "The plain card is on the screen; its drawn picture follows in a few seconds. Say "
                                      "briefly that it is on the screen."}
             if not r.get("ok"):
