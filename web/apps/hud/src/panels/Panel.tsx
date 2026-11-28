@@ -27,6 +27,7 @@ export function toggleFs(el: Element | null): void {
 }
 
 export const hasVideo = (p: Panel) => p.blocks.some(([k]) => k === "video");
+export const hasArt = (p: Panel) => p.blocks.some(([k, b]) => k === "image" && !!(b as { art?: boolean })?.art);
 
 export function PanelView({ p, className = "", life, onTap, onPin, onClose }: {
   p: Panel; className?: string; life?: number | null; onTap?: () => void;
@@ -35,7 +36,7 @@ export function PanelView({ p, className = "", life, onTap, onPin, onClose }: {
 }) {
   const { t } = useTx();
   return (
-    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)}${hasVideo(p) ? " has-video" : ""} ${className}`} onClick={onTap}>
+    <section className={`apanel${p.own ? " own" : ""}${tone(p.tone)}${hasVideo(p) ? " has-video" : ""}${hasArt(p) ? " has-art" : ""} ${className}`} onClick={onTap}>
       <header className="ph">
         {p.own ? <span className="by">Aurora</span> : <span className="src">{p.sender}</span>}
         {p.icon ? <Icon name={p.icon} /> : null}

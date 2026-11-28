@@ -94,7 +94,8 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
   const closeStage = (keep?: string) => {
     void hush();
     for (const p of new Set([...onStage, ...(L8.reply ? [L8.reply] : [])])) {
-      if (p.key === keep || isLocal(p.key) || p.pinned || p.kind === "widget") continue;
+      // a kept card goes back home (a tile), it is not taken away: only its own ✕ removes it
+      if (p.key === keep || isLocal(p.key) || p.pinned || p.kind === "widget" || p.kind === "keep") continue;
       hidePanel(p.key);
     }
     stg.opened = []; stg.closedAt = hubNow; ended.current = 0;
@@ -180,6 +181,11 @@ export function Home({ brand, openSheet, closeSheet, setTab, sheetOpen, editing,
       void pinPanel(p.key, !p.pinned);
     },
     close: () => {
+      // a picture in full screen: Esc only leaves full screen
+      if (document.fullscreenElement && document.fullscreenElement !== document.documentElement) {
+        void document.exitFullscreen?.().catch(() => {});
+        return;
+      }
       if (pops[0]) return hidePanel(pops[0].key);
       if (stageOpen) return closeStage();
       return false;
