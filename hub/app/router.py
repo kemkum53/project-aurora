@@ -21,7 +21,7 @@ import config
 
 log = logging.getLogger("router")
 
-TIMEOUT_S = 4
+TIMEOUT_S = 2          # slower than this: the normal model, not a wait
 PROMPT = (
     "You route messages to a home voice assistant (it controls the home, reads mail, notes and the screen, runs "
     "jobs on the user's PC) to the right model size. Answer with one letter only:\n"
