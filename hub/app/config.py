@@ -54,7 +54,7 @@ FIELDS = {
     "instructions": ("ASSISTANT_INSTRUCTIONS", ""),
     "llm_provider": ("LLM_PROVIDER", ""),
     "presence": ("PRESENCE", ""),
-    "wake_word": ("WAKE_WORD", "hey_jarvis"),
+    "wake_word": ("WAKE_WORD", "hey_aurora"),      # its own model, in every install (packages/wakewords)
     "push_contact": ("WEBPUSH_SUBJECT", ""),
     # cloud voices (tts.py), the user's own keys
     "azure_tts_key": ("AZURE_TTS_KEY", ""),
