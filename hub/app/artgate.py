@@ -93,8 +93,13 @@ def _local(tag):
 
 
 def _says_ok(text, allowed):
+    """A text the data says: one of its strings or a part of one, a number or a sign, or such parts joined by
+    " · ", "/", "|", "-", "," ("Trendyol · Yurtiçi" from two strings)."""
     t = _fold(text)
-    return not t or bool(SIGN.match(t)) or any(t in a for a in allowed)
+    if not t or SIGN.match(t) or any(t in a for a in allowed):
+        return True
+    parts = [x.strip() for x in re.split(r"\s[·|/–-]\s|,\s|\s·|·\s", t) if x.strip()]
+    return len(parts) > 1 and all(SIGN.match(x) or any(x in a for a in allowed) for x in parts)
 
 
 def sanitize(svg, words):
@@ -104,7 +109,7 @@ def sanitize(svg, words):
     m = re.search(r"<svg\b.*</svg>", svg, re.S | re.I)
     if not m:
         raise Refused("no svg")
-    svg = m.group(0)
+    svg = re.sub(r"<!--.*?-->", "", m.group(0), flags=re.S)     # comments (models write them): nothing kept
     if re.search(r"<!|<\?", svg):
         raise Refused("entities, a doctype or processing instructions")
     try:

@@ -213,7 +213,7 @@ def _draw_later(board, panel, data, style):
         import artgate
         import brain
         try:
-            pic = artgate.draw(data, style, chat=lambda m: (brain._chat(m, tools=[], max_tokens=7000,
+            pic = artgate.draw(data, style, chat=lambda m: (brain._chat(m, tools=[], max_tokens=7000, timeout=150,
                                                                         model=os.environ.get("DESIGN_MODEL") or None)
                                                             .get("content") or ""))
         except artgate.Refused as e:

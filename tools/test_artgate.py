@@ -37,6 +37,8 @@ for what in ("script", "onload", "onclick", "foreignObject", "<a", "<image", "ev
 check("the data's own words stay", all(w in svg for w in ("TP-Link TL-MR100 Router", "Kargoda", "2/4")), True)
 check("words not in the data are dropped", "Şifrenizi girin" in svg, False)
 check("and told", "Şifrenizi girin" in dropped, True)
+check("the data's strings joined", artgate._says_ok("Yurtiçi · Kargoda", [artgate._fold(w) for w in artgate.strings(clean)]), True)
+check("a joined text with a word of its own is not", artgate._says_ok("Yurtiçi · şifre", [artgate._fold(w) for w in artgate.strings(clean)]), False)
 check("its own gradient stays", 'fill="url(#g)"' in svg, True)
 for name, src in (("a doctype", '<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>'), ("not an svg", "<html></html>"),
                   ("broken", "<svg><rect></svg>")):

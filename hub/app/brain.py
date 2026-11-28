@@ -529,7 +529,7 @@ def _off_features():
     return ", ".join(off) or "none"
 
 
-def _chat(messages, allow_tools=True, model=None, tools=None, max_tokens=8192):
+def _chat(messages, allow_tools=True, model=None, tools=None, max_tokens=8192, timeout=60):
     # The assistant's own working steps are not limited: at 1024 a long memory write was cut mid-call and
     # the tool got empty arguments ({}) four times in one analysis (2026-11-16). How long the spoken reply
     # is, is the prompt's business, not this limit's.
@@ -544,7 +544,7 @@ def _chat(messages, allow_tools=True, model=None, tools=None, max_tokens=8192):
                                  headers={"Content-Type": "application/json",
                                           "Authorization": f"Bearer {LLM_KEY}"})
     t0 = time.monotonic()
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.load(r)
     choice = data["choices"][0]
     # Where a turn's time goes: one line per model round (measured 2026-11-17 to make it faster).
