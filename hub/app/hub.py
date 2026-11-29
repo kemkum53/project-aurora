@@ -38,7 +38,9 @@ HISTORY_S = 1800        # older turns are forgotten
 # 1. the device the user is using now ("active": input on a PC lately), unless another heard them much clearer;
 # 2. the one that heard them clearest: "level", the wake word's dB above that device's own room noise;
 # 3. the wake word model's score.
-DESK_BONUS_DB = 15.0    # the device in use wins unless another heard the user this many dB clearer
+# The device in use wins unless another heard the user this many dB clearer. 15 dB was too much: at the desk, with
+# the voice satellite right beside them, the PC answered (and misheard) most of the time (2026-11-29).
+DESK_BONUS_DB = 6.0
 MAX_LEVEL_DB = 60.0
 EVENT_WAIT_S = 25.0
 # The camera's audio comes over RTSP and reports the same wake word 0.4-0.5 s after the

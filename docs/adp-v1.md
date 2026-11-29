@@ -369,7 +369,7 @@ switch on the card decides whether Aurora uses it.
 1. **Wake arbitration.**
    - Several devices that hear the same wake word within 0.4 s each send `wake`.
    - One answers, chosen in this order:
-     1. the device the user is using now (`active`), unless another heard them 15 dB clearer;
+     1. the device the user is using now (`active`), unless another heard them 6 dB clearer;
      2. the one that heard them clearest: `level` is the wake word's loudest moment in dB over that device's own
         room noise (0–60; a button press counts as 60);
      3. the higher `score`.
