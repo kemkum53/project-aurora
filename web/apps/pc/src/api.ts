@@ -30,7 +30,7 @@ export type Plugin = {
 export type FieldSpec = { type?: string; title?: string; description?: string; enum?: string[]; enum_titles?: string[];
   minimum?: number; maximum?: number };
 export type Adp = {
-  state: "connected" | "connecting" | "offline" | "pairing" | "unpaired"; code?: string; error?: string;
+  state: "connected" | "connecting" | "offline" | "pairing" | "unpaired" | "hub_changed"; code?: string; error?: string;
   hub?: string; hub_addr?: string; device_id?: string;
   aurora?: { listen?: boolean; speak?: boolean; language?: string; wake_word?: string };
 };

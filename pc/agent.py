@@ -1765,6 +1765,13 @@ class Handler(BaseHTTPRequestHandler):
             ADP.dev._pair_addr = None
             ADP.dev._kick()
             return self._json({"ok": True})
+        if self.path == "/api/adp/repair":
+            # the hub was set up again (state hub_changed): pair again with the same address
+            try:
+                ADP.dev.repair()
+            except Exception as e:      # noqa: BLE001
+                return self._json({"error": str(e)[:200]}, 400)
+            return self._json({"ok": True})
         if self.path == "/api/adp/unpair":
             try:
                 ADP.dev.unpair()

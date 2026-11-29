@@ -248,3 +248,31 @@ def test_wrong_path_is_404(tmp_path):
         assert "404" in str(e.value)
         await rig.hub.stop()
     asyncio.run(main())
+
+
+def test_hub_set_up_again_then_pair_again(tmp_path):
+    """The hub was installed again at the same address (a new home CA): the device says so and keeps its pairing
+    (a wrong certificate alone must not unpair it); repair() pairs it with the new hub."""
+    async def main():
+        rig = Rig(tmp_path)
+        await rig.hub.start()
+        dev = make_device()
+        task = await paired(rig, dev)
+        port = rig.hub.port
+        await finish(dev, task)
+        await rig.hub.stop()
+
+        new = Rig(tmp_path / "again")
+        new.hub = adp.Hub(store.FileStore(tmp_path / "hub2"), host="127.0.0.1", port=port, name="New hub")
+        new.hub.on_pending = new._pending
+        await new.hub.start()
+        dev2 = make_device(dev.store)
+        t2 = asyncio.ensure_future(dev2.serve())
+        await until(lambda: dev2.status()["state"] == "hub_changed")
+        assert dev2.identity is not None and "another home CA" in dev2.status()["error"]
+        await dev2.repair_async()
+        await until(lambda: dev2.status()["state"] == "connected")
+        assert dev2.identity.hub_name == "New hub" and new.pending
+        await finish(dev2, t2)
+        await new.hub.stop()
+    asyncio.run(main())

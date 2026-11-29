@@ -1,16 +1,23 @@
 import { tr } from "@ui/i18n";
 
-import type { Adp } from "./api";
+import { api, type Adp } from "./api";
 
 export const ADP_STATE: Record<Adp["state"], string> = {
   connected: "Connected", connecting: "Connecting", offline: "No connection", pairing: "Pairing", unpaired: "Not paired",
+  hub_changed: "Aurora was set up again",
 };
 
 /** The hub's connection error in words. */
 export function linkError(e?: string): string {
   if (!e) return "";
+  if (/another home CA|CERTIFICATE_VERIFY_FAILED/i.test(e)) return tr("Aurora at this address was set up again (or it is another Aurora). Pair this PC again.");
   if (/10061|refused|timed out|10060|getaddrinfo/i.test(e)) return tr("Cannot reach the hub: it is off or the address is wrong");
   return e;
+}
+
+/** The hub was set up again: forget the old pairing, ask the same address again (a code to approve). */
+export async function repairHub(): Promise<string> {
+  return (await api<{ error?: string }>("/api/adp/repair", {})).error || "";
 }
 
 /** "482 913" */

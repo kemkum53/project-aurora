@@ -370,8 +370,14 @@ class Link:
                                   "description": "Speech from the camera and other devices is turned into text on this PC"}
             props["stt_device"] = {"type": "string", "title": "Speech recognition hardware", "enum": ["auto", "cuda", "cpu"],
                                    "enumNames": ["Automatic", "Graphics card", "Processor"]}
+            # the sizes as a list (typing "small" by hand was the only way); a model of one's own stays in it
+            sizes = ["auto", "large-v3-turbo", "large-v3", "medium", "small", "base", "tiny"]
+            mine = str((self.values() or {}).get("stt_model") or "auto")
             props["stt_model"] = {"type": "string", "title": "Speech recognition model",
-                                  "description": "auto, a size (small, large-v3-turbo) or the name/folder of your own model"}
+                                  "description": "Bigger hears better and needs more: large-v3-turbo wants a graphics card",
+                                  "enum": sizes + ([mine] if mine not in sizes else []),
+                                  "enumNames": ["Automatic", "large-v3-turbo (best, graphics card)", "large-v3", "medium",
+                                                "small (fast, processor)", "base", "tiny"] + ([mine] if mine not in sizes else [])}
         props.update(self._plugin_schema())
         return {"type": "object", "properties": props}
 

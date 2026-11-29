@@ -6,12 +6,18 @@ import { useT } from "@ui/i18n";
 
 import { useApp } from "../App";
 import { api, type Stt } from "../api";
-import { code6, gpuText, linkError } from "../util";
+import { code6, gpuText, linkError, repairHub } from "../util";
 
 const STEPS = ["Aurora", "This PC", "Sound", "Speech recognition", "Voice", "Capabilities"];
 type Setup = { open?: boolean; voice?: boolean; mic?: string; level?: number;
   audio: { inputs: string[]; default_in?: string; default_out?: string } };
 type Hub = { name: string; addr: string };
+// faster-whisper sizes (packages/stt SIZES): bigger hears better and needs more; a model of one's own stays as typed
+const STT_MODELS: [string, string][] = [
+  ["auto", "Automatic (the best this PC can run)"], ["large-v3-turbo", "large-v3-turbo · best, needs a graphics card"],
+  ["large-v3", "large-v3 · very good, slow"], ["medium", "medium · good"], ["small", "small · fast, for the processor"],
+  ["base", "base · faster, less accurate"], ["tiny", "tiny · fastest, least accurate"],
+];
 
 function StepAurora() {
   const t = useT();
@@ -33,6 +39,14 @@ function StepAurora() {
     setTimeout(() => void reload(), 600);
   };
 
+  if (a.state === "hub_changed")
+    return <>
+      <h2 className="wiz-h">{t("Aurora was set up again")}</h2>
+      <div className="lead">{t("Aurora at {addr} no longer knows this PC: it was installed again, or it is another Aurora. Pair again: a code appears, approve it on Aurora's Devices page.", { addr: a.hub_addr || "" })}</div>
+      <div className="actions" style={{ justifyContent: "flex-start" }}>
+        <Button onClick={async () => { const e = await repairHub(); if (e) toast(e, true); setTimeout(() => void reload(), 600); }}>{t("Pair again")}</Button>
+      </div>
+    </>;
   if (a.state === "connected" || (a.state !== "unpaired" && a.state !== "pairing" && a.device_id))
     return <><h2 className="wiz-h">{t("Connected to Aurora")}</h2>
       <div className="lead">{a.hub || "Aurora"} · {a.hub_addr} · {t("this PC: {id}", { id: a.device_id || "" })}</div></>;
@@ -76,7 +90,7 @@ export default function Wizard({ start, onClose }: { start: number; onClose: () 
   const [voiceOn, setVoiceOn] = useState(!!S.tts?.cuda && !S.tts?.engines.some((e) => e.installed));
   const [voiceAccept, setVoiceAccept] = useState(false);
   const a = S.adp;
-  const paired = a.state === "connected" || (!!a.device_id && a.state !== "unpaired" && a.state !== "pairing");
+  const paired = a.state === "connected" || (!!a.device_id && a.state !== "unpaired" && a.state !== "pairing" && a.state !== "hub_changed");
 
   // step 1 follows the pairing (the code appears, then the hub approves); step 3 shows the microphone level
   useEffect(() => {
@@ -149,7 +163,9 @@ export default function Wizard({ start, onClose }: { start: number; onClose: () 
       <div className="grid">
         <div className="f"><span>{t("Hardware")}</span><Select value={stt.device} onChange={(v) => setStt({ ...stt, device: v })}
           options={[["auto", t("Automatic (use the graphics card if there is one)")], ["cuda", t("Use the graphics card")], ["cpu", t("Use the processor")]]} /></div>
-        <Field label={t("Model")}><input type="text" value={stt.model} onChange={(e) => setStt({ ...stt, model: e.target.value })} /></Field>
+        <div className="f"><span>{t("Model")}</span><Select value={stt.model || "auto"} onChange={(v) => setStt({ ...stt, model: v })}
+          options={[...STT_MODELS.map(([v, l]) => [v, t(l)] as [string, string]),
+            ...(STT_MODELS.some(([v]) => v === (stt.model || "auto")) ? [] : [[stt.model, stt.model] as [string, string]])]} /></div>
       </div>
       <label className="c" style={{ marginTop: 14 }}><input type="checkbox" checked={stt.offer} onChange={(e) => setStt({ ...stt, offer: e.target.checked })} />
         {" "}{t("Do speech recognition for Aurora's other devices too (camera, phone)")}</label>

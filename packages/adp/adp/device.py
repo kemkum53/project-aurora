@@ -20,6 +20,7 @@ import inspect
 import json
 import logging
 import random
+import ssl
 import time
 
 from websockets.asyncio.client import connect
@@ -178,7 +179,8 @@ class Device:
     # state ------------------------------------------------------------------------------------
 
     def status(self):
-        """unpaired | pairing (code shown) | connecting | connected | offline, with details."""
+        """unpaired | pairing (code shown) | connecting | connected | offline | hub_changed (the hub at the
+        address shows another home CA: set up again; pair again with repair()), with details."""
         out = {"state": self._state, "code": self._code, "error": self._error}
         if self.identity:
             out.update(device_id=self.identity.device_id, hub=self.identity.hub_name, scopes=self.identity.scopes)
@@ -225,6 +227,12 @@ class Device:
                     self._set("unpaired")
                     await self._wake.wait()
                     continue
+            except ssl.SSLCertVerificationError as e:
+                # the hub at this address is not signed by the home CA this device paired with: it was set up
+                # again (a new CA), or it is not this home's hub. Nothing is forgotten here (an outsider could
+                # otherwise unpair devices by showing a wrong certificate): the user pairs again (repair()).
+                if self.identity:
+                    self._set("hub_changed", error=f"the hub's certificate is from another home CA: {e}"[:200])
             except (OSError, ConnectionClosed, asyncio.TimeoutError) as e:
                 if self.identity:
                     self._set("offline", error=str(e)[:200])
@@ -595,6 +603,17 @@ class Device:
             await ws.close()
         self._kick()
 
+    async def repair_async(self):
+        """Pair again with the hub at the same address (it was set up again): this device forgets the old pairing
+        (the old hub is gone, it is not told) and asks the new one, which shows a code to approve."""
+        addr = self.identity.hub_addr if self.identity else self._pair_addr
+        if not addr:
+            raise RuntimeError("no hub address to pair with")
+        if self.identity:
+            await self._unpaired("pairing again: the hub was set up again")
+        self._pair_addr = addr
+        self._kick()
+
     # the same from other threads (a device's web page handler, a GPIO callback)
     def _sync(self, coro, timeout):
         if self._loop is None:
@@ -642,6 +661,9 @@ class Device:
 
     def unpair(self):
         return self._sync(self.unpair_async(), 15)
+
+    def repair(self):
+        return self._sync(self.repair_async(), 15)
 
 
 class _Refuse(Exception):

@@ -384,6 +384,17 @@
     "Which voice Aurora speaks with, for each language, is chosen in Aurora's settings under Voice, with every voice heard before it is chosen. The wake word and speech recognition are there too.": "Aurora'nın her dilde hangi sesle konuşacağı Aurora ayarlarında Ses bölümünden seçilir; her ses seçilmeden önce dinlenebilir. Uyandırma sözcüğü ve konuşma tanıma da orada.",
     "Your recordings": "Kendi kayıtların",
     "A recording of your own voice (or anyone's, with their consent) becomes a voice Aurora can speak with. It is then chosen in Aurora's settings.": "Kendi sesinin (ya da izniyle başka birinin) kaydı Aurora'nın konuşabileceği bir ses olur. Sonra Aurora ayarlarından seçilir.",
-    "While this PC is on, the hub sends it Aurora's replies to speak on its graphics card; when it is off, Piper on the hub speaks": "Bu PC açıkken hub, Aurora'nın cevaplarını ekran kartında seslendirmesi için ona gönderir; kapalıyken hub'daki Piper konuşur"
+    "While this PC is on, the hub sends it Aurora's replies to speak on its graphics card; when it is off, Piper on the hub speaks": "Bu PC açıkken hub, Aurora'nın cevaplarını ekran kartında seslendirmesi için ona gönderir; kapalıyken hub'daki Piper konuşur",
+    "Aurora was set up again": "Aurora yeniden kurulmuş",
+    "Aurora at this address was set up again (or it is another Aurora). Pair this PC again.": "Bu adresteki Aurora yeniden kurulmuş (ya da başka bir Aurora). Bu PC'yi yeniden eşleştir.",
+    "Pair again": "Yeniden eşleştir",
+    "Aurora at {addr} no longer knows this PC: it was installed again, or it is another Aurora. Pair again: a code appears, approve it on Aurora's Devices page.": "{addr} adresindeki Aurora bu PC'yi artık tanımıyor: yeniden kurulmuş ya da başka bir Aurora. Yeniden eşleştir: bir kod çıkar, onu Aurora'nın Cihazlar sayfasında onayla.",
+    "Automatic (the best this PC can run)": "Otomatik (bu PC'nin kaldırabileceği en iyisi)",
+    "large-v3-turbo · best, needs a graphics card": "large-v3-turbo · en iyisi, ekran kartı ister",
+    "large-v3 · very good, slow": "large-v3 · çok iyi, yavaş",
+    "medium · good": "medium · iyi",
+    "small · fast, for the processor": "small · hızlı, işlemci için",
+    "base · faster, less accurate": "base · daha hızlı, daha az doğru",
+    "tiny · fastest, least accurate": "tiny · en hızlı, en az doğru"
   }
 }

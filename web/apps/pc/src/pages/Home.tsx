@@ -2,13 +2,13 @@ import { Banner, Box, Button, Dot, Hero, Page, Pill, Row, Tile, greeting } from 
 import { useT } from "@ui/i18n";
 
 import { useApp } from "../App";
-import { ADP_STATE, code6, gpuText, linkError } from "../util";
+import { ADP_STATE, code6, gpuText, linkError, repairHub } from "../util";
 import { GROUPS } from "./Caps";
 import { STATE } from "./Plugins";
 
 export default function Home() {
   const t = useT();
-  const { S, go } = useApp();
+  const { S, go, reload } = useApp();
   const a = S.adp, c = S.config, stt = S.stt;
   const linked = a.state === "connected";
   const errs = S.plugins.filter((p) => p.enabled && p.state === "error");
@@ -39,6 +39,7 @@ export default function Home() {
           <span className="chip">{t("Version {v}", { v: S.version })}</span>
         </>}
         actions={linked ? <Button kind="ghost" onClick={() => { sessionStorage.setItem("pc_add_plugin", "1"); go("plugins"); }}>{t("Add plugin")}</Button>
+          : a.state === "hub_changed" ? <Button onClick={async () => { await repairHub(); await reload(); }}>{t("Pair again")}</Button>
           : <Button onClick={() => go("link")}>{t("Connection")}</Button>}
       />
 

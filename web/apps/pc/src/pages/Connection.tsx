@@ -5,7 +5,7 @@ import { useT } from "@ui/i18n";
 
 import { useApp } from "../App";
 import { api } from "../api";
-import { ADP_STATE, code6, linkError } from "../util";
+import { ADP_STATE, code6, linkError, repairHub } from "../util";
 
 // ---------------------------------------------------------------------------------------------- pairing (ADP)
 
@@ -45,6 +45,18 @@ function AdpBlock() {
             onChange={(e) => setHub(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void pair()} />
           <Button onClick={pair} disabled={a.state === "pairing"}>{t(a.state === "pairing" ? "Connecting…" : "Pair")}</Button>
         </div>
+      </div>
+    );
+  }
+  if (a.state === "hub_changed") {
+    const again = async () => { const e = await repairHub(); if (e) toast(e, true); await follow(); };
+    return (
+      <div className="tile">
+        <div className="t" style={{ fontWeight: 600 }}>{t("Aurora was set up again")}</div>
+        <div className="s" style={{ margin: "6px 0 12px" }}>
+          {t("Aurora at {addr} no longer knows this PC: it was installed again, or it is another Aurora. Pair again: a code appears, approve it on Aurora's Devices page.", { addr: a.hub_addr || "" })}
+        </div>
+        <div className="actions" style={{ marginTop: 0 }}><Button onClick={again}>{t("Pair again")}</Button></div>
       </div>
     );
   }
