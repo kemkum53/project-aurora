@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Circuit diagram</title>
+<style>
+  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #ddd); }
+  svg { width: 100%; height: auto; display: block; }
+  .pl { font: 600 10.5px var(--font-mono, monospace); fill: #eee; }
+  .po { font: 10px var(--font-mono, monospace); fill: #5f656d; }
+  .tt { font: 700 13px var(--font-sans, sans-serif); fill: #fff; }
+  .rl { font: 700 10px var(--font-mono, monospace); }
+  .note { font: 11.5px var(--font-sans, sans-serif); fill: var(--muted-foreground, #aaa); }
+  h3 { font-size: 14px; margin: 12px 0 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--border, #333); padding: 4px 8px; text-align: left; }
+  .sw { display: inline-block; width: 22px; height: 6px; border-radius: 3px; vertical-align: middle; }
+</style></head><body>
+<svg id="s" viewBox="0 0 760 720" xmlns="http://www.w3.org/2000/svg"></svg>
+<h3>Wires</h3>
+<table><thead><tr><th></th><th>From</th><th>To</th></tr></thead><tbody id="t"></tbody></table>
+<script>
+const svg = document.getElementById("s"), ns = "http://www.w3.org/2000/svg";
+const el = (tag, a, txt) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; };
+const C = { v3: "#fb8c00", gnd: "#9e9e9e", sck: "#1e88e5", ws: "#8e24aa", sd: "#43a047",
+            vin: "#e53935", agnd: "#cfcfcf", bclk: "#00acc1", lrc: "#ec407a", din: "#fdd835" };
+const EY = i => 110 + 26 * i, LX = 612, RX = 728;
+
+// ---------------- boards (drawn first, under the wires) ----------------
+// ESP32
+el("rect", { x: 640, y: 54, width: 60, height: 30, rx: 3, fill: "#262a30", stroke: "#3a3f46" });
+el("rect", { x: 600, y: 84, width: 140, height: 594, rx: 7, fill: "#15171a", stroke: "#3a3f46" });
+el("text", { x: 670, y: 104, "text-anchor": "middle", class: "tt" }, "ESP32");
+el("rect", { x: 616, y: 678, width: 34, height: 14, rx: 3, fill: "#9aa0a6" });
+el("rect", { x: 690, y: 678, width: 34, height: 14, rx: 3, fill: "#9aa0a6" });
+el("text", { x: 707, y: 706, "text-anchor": "middle", class: "note" }, "COM");
+const L = ["3V3","3V3","RST","IO4","IO5","IO6","IO7","IO15","IO16","IO17","IO18","IO8","IO3","IO46","IO9","IO10","IO11","IO12","IO13","IO14","5V","GND"];
+const usedL = new Set([0, 1, 3, 4, 5, 7, 8, 9, 21]);
+L.forEach((n, i) => el("text", { x: LX + 9, y: EY(i) + 3.5, class: usedL.has(i) ? "pl" : "po" }, usedL.has(i) ? `${n} (${i + 1}.)` : n));
+el("text", { x: RX - 9, y: EY(0) + 3.5, "text-anchor": "end", class: "pl" }, "GND");
+
+// perfboard band with five rails
+el("rect", { x: 200, y: 92, width: 340, height: 164, rx: 6, fill: "#1f4a1f", stroke: "#4c8a4c" });
+el("text", { x: 207, y: 252, class: "note", style: "fill:#9fd39f" }, "Perfboard");
+const RAIL = [["3V3", 110, C.v3, "column 2"], ["GND", 162, C.gnd, "column 5"], ["SCK", 188, C.sck, "column 8"], ["WS", 214, C.ws, "column 11"], ["SD", 240, C.sd, "column 14"]];
+const H = [];   // horizontal segments of everything: [y, x1, x2]
+RAIL.forEach(([n, y, c, col]) => {
+  el("line", { x1: 200, y1: y, x2: 540, y2: y, stroke: c, "stroke-width": 6, opacity: .45 });
+  H.push([y, 200, 540]);
+  el("text", { x: 470, y: y - 5, "text-anchor": "middle", class: "rl", style: `fill:${c}` }, `${n} · ${col}`);
+});
+
+// microphone A (pins on its right edge)
+el("rect", { x: 90, y: 92, width: 90, height: 166, rx: 8, fill: "#15171a", stroke: "#3a3f46" });
+el("text", { x: 135, y: 84, "text-anchor": "middle", class: "tt" }, "Microphone A");
+const A = { VDD: 110, "L/R": 136, GND: 162, SCK: 188, WS: 214, SD: 240 };
+for (const [n, y] of Object.entries(A)) el("text", { x: 172, y: y + 3.5, "text-anchor": "end", class: "pl" }, n);
+
+// microphone B (pins on its bottom edge)
+el("rect", { x: 220, y: 22, width: 190, height: 58, rx: 8, fill: "#15171a", stroke: "#3a3f46" });
+el("text", { x: 315, y: 40, "text-anchor": "middle", class: "tt" }, "Microphone B");
+const B = { VDD: 240, "L/R": 270, GND: 300, SCK: 330, WS: 360, SD: 390 };
+for (const [n, x] of Object.entries(B)) el("text", { x, y: 72, "text-anchor": "middle", class: "pl" }, n);
+
+// amplifier (pins on its right edge, order as seen on the board)
+el("rect", { x: 380, y: 420, width: 120, height: 180, rx: 6, fill: "#5b2a86", stroke: "#7d45ad" });
+el("text", { x: 440, y: 414, "text-anchor": "middle", class: "tt" }, "Amp");
+const AM = { LRC: 440, BCLK: 462, DIN: 484, GAIN: 506, SD: 528, GND: 550, Vin: 572 };
+for (const [n, y] of Object.entries(AM)) el("text", { x: 492, y: y + 3.5, "text-anchor": "end", class: ["GAIN", "SD"].includes(n) ? "po" : "pl" }, ["GAIN", "SD"].includes(n) ? n + " (free)" : n);
+el("rect", { x: 380, y: 497, width: 16, height: 36, rx: 2, fill: "#2e9e4f" });
+el("circle", { cx: 335, cy: 515, r: 22, fill: "#2a2d31", stroke: "#666" });
+el("circle", { cx: 335, cy: 515, r: 9, fill: "#444" });
+el("text", { x: 335, y: 553, "text-anchor": "middle", class: "note" }, "speaker");
+el("path", { d: "M357,508 H380", stroke: "#e53935", "stroke-width": 2.5 });
+el("path", { d: "M357,522 H380", stroke: "#777", "stroke-width": 2.5 });
+
+// ---------------- wires ----------------
+const W = [
+  // [group, from, to, color, points]
+  ["ESP32 → perfboard", "ESP32 3V3 (left 1)", "3V3 rail", C.v3, [[LX, 110], [532, 110]]],
+  ["", "ESP32 GND (right 1)", "GND rail", C.gnd, [[RX, 110], [752, 110], [752, 40], [545, 40], [545, 162], [532, 162]]],
+  ["", "ESP32 IO4 (left 4)", "SCK rail", C.sck, [[LX, 188], [532, 188]]],
+  ["", "ESP32 IO5 (left 5)", "WS rail", C.ws, [[LX, 214], [532, 214]]],
+  ["", "ESP32 IO6 (left 6)", "SD rail", C.sd, [[LX, 240], [532, 240]]],
+  ["Microphone A → perfboard", "Mic A VDD", "3V3 rail", C.v3, [[180, 110], [208, 110]]],
+  ["", "Mic A GND", "GND rail", C.gnd, [[180, 162], [208, 162]]],
+  ["", "Mic A L/R", "GND rail", C.gnd, [[180, 136], [222, 136], [222, 162]]],
+  ["", "Mic A SCK", "SCK rail", C.sck, [[180, 188], [208, 188]]],
+  ["", "Mic A WS", "WS rail", C.ws, [[180, 214], [208, 214]]],
+  ["", "Mic A SD", "SD rail", C.sd, [[180, 240], [208, 240]]],
+  ["Microphone B → perfboard", "Mic B VDD", "3V3 rail", C.v3, [[B.VDD, 80], [B.VDD, 110]]],
+  ["", "Mic B L/R", "3V3 rail (A's goes to GND!)", C.v3, [[B["L/R"], 80], [B["L/R"], 110]]],
+  ["", "Mic B GND", "GND rail", C.gnd, [[B.GND, 80], [B.GND, 162]]],
+  ["", "Mic B SCK", "SCK rail", C.sck, [[B.SCK, 80], [B.SCK, 188]]],
+  ["", "Mic B WS", "WS rail", C.ws, [[B.WS, 80], [B.WS, 214]]],
+  ["", "Mic B SD", "SD rail", C.sd, [[B.SD, 80], [B.SD, 240]]],
+  ["Amp → ESP32", "Amp Vin", "ESP32 3V3 (left 2)", C.vin, [[LX, 136], [556, 136], [556, 400], [290, 400], [290, 620], [512, 620], [512, 572], [500, 572]]],
+  ["", "Amp GND", "ESP32 GND (left 22)", C.agnd, [[500, 550], [595, 550], [595, EY(21)], [LX, EY(21)]]],
+  ["", "Amp BCLK", "ESP32 IO15 (left 8)", C.bclk, [[500, 462], [575, 462], [575, EY(7)], [LX, EY(7)]]],
+  ["", "Amp LRC", "ESP32 IO16 (left 9)", C.lrc, [[500, 440], [565, 440], [565, EY(8)], [LX, EY(8)]]],
+  ["", "Amp DIN", "ESP32 IO17 (left 10)", C.din, [[500, 484], [585, 484], [585, EY(9)], [LX, EY(9)]]],
+];
+// collect every horizontal wire segment first, so vertical segments know where to jump
+W.forEach(w => { const p = w[4]; for (let i = 1; i < p.length; i++) if (p[i][1] === p[i - 1][1]) H.push([p[i][1], Math.min(p[i][0], p[i - 1][0]), Math.max(p[i][0], p[i - 1][0])]); });
+const R = 5;
+function pathOf(p) {
+  let d = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 1; i < p.length; i++) {
+    const [x0, y0] = p[i - 1], [x1, y1] = p[i];
+    if (x0 === x1) {   // vertical: hop over every horizontal segment it crosses
+      const dir = Math.sign(y1 - y0);
+      const hits = H.filter(([y, a, b]) => x0 > a + 0.5 && x0 < b - 0.5 && (y - y0) * dir > R && (y1 - y) * dir > R)
+                    .map(h => h[0]).sort((a, b) => (a - b) * dir);
+      for (const y of hits) d += ` L${x0},${y - dir * R} A${R},${R} 0 0 ${dir > 0 ? 0 : 1} ${x0},${y + dir * R}`;
+    }
+    d += ` L${x1},${y1}`;
+  }
+  return d;
+}
+const tb = document.getElementById("t");
+W.forEach(([g, a, b, c, p]) => {
+  el("path", { d: pathOf(p), fill: "none", stroke: c, "stroke-width": 2.6, "stroke-linejoin": "round" });
+  el("circle", { cx: p[0][0], cy: p[0][1], r: 3.5, fill: c });
+  const [ex, ey] = p[p.length - 1];
+  if (ex > 200 && ex < 540 && ey < 260) el("rect", { x: ex - 5, y: ey - 5, width: 10, height: 10, rx: 1.5, fill: "#f2c94c", stroke: c, "stroke-width": 2 });
+  else el("circle", { cx: ex, cy: ey, r: 3.5, fill: c });
+  if (g) { const tr = document.createElement("tr"); tr.innerHTML = `<td colspan="3" style="font-weight:700;padding-top:10px">${g}</td>`; tb.appendChild(tr); }
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><span class="sw" style="background:${c}"></span></td><td>${a}</td><td>${b}</td>`;
+  tb.appendChild(tr);
+});
+el("text", { x: 10, y: 660, class: "note" }, "Yellow square = a pin on the perfboard (any free pin of the rail will do).");
+el("text", { x: 10, y: 678, class: "note" }, "Arc = two wires cross and are NOT connected.");
+</script></body></html>

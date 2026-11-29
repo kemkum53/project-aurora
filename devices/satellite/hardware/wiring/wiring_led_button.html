@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LED ring + button</title>
+<style>
+  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #ddd); }
+  svg { width: 100%; height: auto; display: block; }
+  .pl { font: 600 10.5px var(--font-mono, monospace); fill: #eee; }
+  .po { font: 9.5px var(--font-mono, monospace); fill: #5f656d; }
+  .tt { font: 700 13px var(--font-sans, sans-serif); fill: #fff; }
+  .note { font: 11.5px var(--font-sans, sans-serif); fill: var(--muted-foreground, #aaa); }
+  h3 { font-size: 14px; margin: 12px 0 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--border, #333); padding: 4px 8px; text-align: left; }
+  .sw { display: inline-block; width: 22px; height: 6px; border-radius: 3px; vertical-align: middle; }
+  ol { font-size: 13px; line-height: 1.5; padding-left: 20px; margin: 6px 0; }
+</style></head><body>
+<svg id="s" viewBox="0 0 760 480" xmlns="http://www.w3.org/2000/svg"></svg>
+<h3>Wires</h3>
+<table><thead><tr><th></th><th>From</th><th>To</th></tr></thead><tbody id="t"></tbody></table>
+<h3>Soldering</h3>
+<ol>
+  <li><b>LED ring:</b> solder one wire each to the <b>DI</b> (IN on some rings), <b>5V</b> (VCC) and <b>GND</b> pads on the back (cut one end off a dupont wire). <b>DO</b> (OUT) stays free.</li>
+  <li><b>Perfboard:</b> add one pin to the 3V3 column (column 2) at <b>row 6</b> and solder it to the row 5 pin on the back.</li>
+  <li><b>Button:</b> it has 4 legs. Solder one wire each to two <b>diagonal</b> legs (diagonal legs are always the right pair).</li>
+</ol>
+<script>
+const svg = document.getElementById("s"), ns = "http://www.w3.org/2000/svg";
+const el = (tag, a, txt) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; };
+const EY = i => 60 + 16 * i, LX = 572, RX = 688;
+
+// ESP32
+el("rect", { x: 600, y: 20, width: 60, height: 24, rx: 3, fill: "#262a30", stroke: "#3a3f46" });
+el("rect", { x: 560, y: 44, width: 140, height: 368, rx: 7, fill: "#15171a", stroke: "#3a3f46" });
+el("text", { x: 630, y: 40, "text-anchor": "middle", class: "po" }, "antenna");
+const L = ["3V3","3V3","RST","IO4","IO5","IO6","IO7","IO15","IO16","IO17","IO18","IO8","IO3","IO46","IO9","IO10","IO11","IO12","IO13","IO14","5V","GND"];
+const R = ["GND","IO43","IO44","IO1","IO2","IO42","IO41","IO40","IO39","IO38","IO37","IO36","IO35","IO0","IO45","IO48","IO47","IO21","IO20","IO19","GND","GND"];
+const usedL = { 11: "IO8 (12.)", 14: "IO9 (15.)" }, usedR = { 20: "GND (21.)", 21: "GND (22.)" };
+L.forEach((n, i) => el("text", { x: LX + 8, y: EY(i) + 3.5, class: usedL[i] ? "pl" : "po" }, usedL[i] || n));
+R.forEach((n, i) => el("text", { x: RX - 8, y: EY(i) + 3.5, "text-anchor": "end", class: usedR[i] ? "pl" : "po" }, usedR[i] || n));
+el("text", { x: 630, y: 432, "text-anchor": "middle", class: "note" }, "ESP32 (right row, the two bottom GND)");
+
+// LED ring (back side, pads drawn in a row; the real order may differ, read the names on the ring)
+el("circle", { cx: 155, cy: 130, r: 62, fill: "none", stroke: "#2b2b2b", "stroke-width": 22 });
+for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI; el("rect", { x: 155 + 62 * Math.cos(a) - 5, y: 130 + 62 * Math.sin(a) - 5, width: 10, height: 10, fill: "#f5f5f5", rx: 1 }); }
+el("text", { x: 155, y: 134, "text-anchor": "middle", class: "tt" }, "LED ring");
+el("rect", { x: 92, y: 210, width: 126, height: 26, rx: 4, fill: "#15171a", stroke: "#3a3f46" });
+const PAD = { GND: 110, DI: 140, "5V": 170, DO: 200 };
+for (const [n, x] of Object.entries(PAD)) el("text", { x, y: 222, "text-anchor": "middle", class: n === "DO" ? "po" : "pl" }, n);
+
+// perfboard piece: the 3V3 column, drawn sideways
+el("rect", { x: 290, y: 62, width: 150, height: 56, rx: 5, fill: "#1f4a1f", stroke: "#4c8a4c" });
+el("line", { x1: 300, y1: 90, x2: 430, y2: 90, stroke: "#fb8c00", "stroke-width": 6, opacity: .45 });
+[310, 335, 360, 385].forEach(x => el("rect", { x: x - 5, y: 85, width: 10, height: 10, rx: 1.5, fill: "#222", stroke: "#fb8c00", "stroke-width": 2 }));
+el("text", { x: 365, y: 78, "text-anchor": "middle", class: "pl", style: "fill:#fb8c00" }, "3V3 rail (column 2)");
+el("text", { x: 345, y: 112, "text-anchor": "middle", class: "po" }, "taken: rows 2-5");
+
+// button
+el("rect", { x: 400, y: 326, width: 60, height: 44, rx: 4, fill: "#2a2d31", stroke: "#666" });
+el("circle", { cx: 430, cy: 348, r: 12, fill: "#111", stroke: "#555" });
+el("text", { x: 430, y: 318, "text-anchor": "middle", class: "tt" }, "Button");
+
+const C = { di: "#29b6f6", v: "#fb8c00", g: "#9e9e9e", b: "#ab47bc", bg: "#cfcfcf" };
+const W = [
+  ["LED ring DI", "ESP32 IO8 (left 12)", C.di, [[140, 236], [140, 300], [540, 300], [540, EY(11)], [LX, EY(11)]]],
+  ["LED ring 5V", "Perfboard 3V3 rail, new pin (row 6)", C.v, [[170, 236], [170, 256], [410, 256], [410, 95]]],
+  ["LED ring GND", "ESP32 GND (right 21)", C.g, [[110, 236], [110, 456], [745, 456], [745, EY(20)], [RX, EY(20)]]],
+  ["Button leg 1", "ESP32 IO9 (left 15)", C.b, [[460, 338], [552, 338], [552, EY(14)], [LX, EY(14)]]],
+  ["Button leg 2 (diagonal)", "ESP32 GND (right 22)", C.bg, [[430, 370], [430, 440], [730, 440], [730, EY(21)], [RX, EY(21)]]],
+];
+const tb = document.getElementById("t");
+W.forEach(([a, b, c, p]) => {
+  el("path", { d: "M" + p.map(q => q.join(",")).join(" L"), fill: "none", stroke: c, "stroke-width": 2.8, "stroke-linejoin": "round" });
+  el("circle", { cx: p[0][0], cy: p[0][1], r: 3.5, fill: c });
+  const [ex, ey] = p[p.length - 1];
+  if (ex === 410) el("rect", { x: ex - 6, y: ey - 11, width: 12, height: 12, rx: 1.5, fill: "#f2c94c", stroke: c, "stroke-width": 2 });
+  else el("circle", { cx: ex, cy: ey, r: 3.5, fill: c });
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><span class="sw" style="background:${c}"></span></td><td>${a}</td><td>${b}</td>`;
+  tb.appendChild(tr);
+});
+el("text", { x: 418, y: 132, class: "pl", style: "fill:#f2c94c" }, "new pin");
+</script></body></html>

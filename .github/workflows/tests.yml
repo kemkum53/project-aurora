@@ -58,3 +58,20 @@ jobs:
                    ../tools/elevated/test_elevated.py ../tools/elevated/test_signin.py; do
             echo "::group::$t"; python $t || exit 1; echo "::endgroup::"
           done
+
+  satellite:
+    # The voice satellite's firmware builds (devices/satellite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-esp32-3.3.12
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Compile
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install ArduinoJson "Adafruit NeoPixel"
+          arduino-cli compile --fqbn "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=cdc"             devices/satellite/firmware/satellite

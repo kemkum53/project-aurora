@@ -33,6 +33,8 @@ https://github.com/user-attachments/assets/d0bd669a-cc23-4894-8daa-844b03c144fb
   It pairs once with a six-digit code, then talks to the hub over mutual TLS and lends it its tools. A camera,
   a voice satellite or a coffee machine bridge is a small program around `adp.Device`; see
   `packages/adp/examples/demo_device.py`.
+- **A voice satellite** you can build (`devices/satellite`): an ESP32-S3 smart speaker for about 20 USD of parts,
+  with the wake word on the device, a 3D-printed case and its firmware. See [devices/satellite](devices/satellite).
 - **Plugins.** Everything a device or the hub can do is a plugin: a folder with `plugin.json` and an MCP
   server. Any existing MCP server can be added as a plugin. See [docs/PLUGINS.md](docs/PLUGINS.md).
 
@@ -66,6 +68,7 @@ pages in English and Turkish; a language is one folder of JSON files (`packages/
 | Aurora PC on Linux (Ubuntu/GNOME) | experimental: tested in a container, no screen tools yet |
 | Aurora PC on macOS | not yet |
 | Phone app | experimental: Android emulator only; iOS untested |
+| Voice satellite (`devices/satellite`, ESP32-S3) | in daily use (one unit) |
 | Your own devices (`packages/adp`) | the protocol is stable; `packages/adp/examples` has a demo device |
 
 Aurora is for one home. Keep its ports on the home network: do not forward them on the router, and reach home
@@ -144,6 +147,7 @@ store/              plugins that do not come with Aurora, to add later: pc/ (obs
 install/windows/    AuroraSetup.exe: the hub (service or Docker Desktop), this PC, or both; install.sh is Linux's
 web/                the React pages: Aurora PC's page, the hub's home screen and settings
 phone/              the Flutter phone app
+devices/satellite/  the ESP32-S3 voice satellite: firmware, parts, wiring, the printable case
 packages/adp/       the Aurora Device Protocol (Python package aurora-adp)
 packages/plugin/    aurora_plugin.py, the kit for plugins in Python (hub and PC)
 packages/lang/      language packs

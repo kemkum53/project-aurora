@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Wiring step by step</title>
+<style>
+  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #ddd); }
+  svg { width: 100%; height: auto; display: block; margin-bottom: 6px; }
+  .t { font: 700 15px var(--font-sans, sans-serif); fill: var(--foreground, #eee); }
+  .s { font: 12px var(--font-sans, sans-serif); fill: var(--muted-foreground, #aaa); }
+  .chip { font: 700 12px var(--font-mono, monospace); fill: #fff; }
+  .rail { font: 700 12px var(--font-mono, monospace); }
+  .n { font: 10px var(--font-mono, monospace); fill: #8a9099; }
+</style></head><body><div id="root"></div>
+<script>
+const ns = "http://www.w3.org/2000/svg";
+const COLS = 18, ROWS = 8, P = 36, X0 = 54, Y0 = 118, RP = 24;
+const RAILS = [["3V3", 2, "#fb8c00"], ["GND", 5, "#8d8d8d"], ["SCK", 8, "#1e88e5"], ["WS", 11, "#8e24aa"], ["SD", 14, "#43a047"]];
+const colOf = n => RAILS.find(r => r[0] === n)[1], colorOf = n => RAILS.find(r => r[0] === n)[2];
+const RAIL_ROWS = { "3V3": [2, 3, 4, 5], "GND": [2, 3, 4, 5], "SCK": [2, 3, 4], "WS": [2, 3, 4], "SD": [2, 3, 4] };
+const cx = c => X0 + (c - 1) * P;
+
+function panel(title, sub, items, used) {
+  const top = items.length ? 0 : -50;                     // no chips: pull the board up
+  const cy = r => Y0 + top + (r - 1) * RP;
+  const H = Y0 + top + ROWS * RP + 26;
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 720 ${H}`);
+  const el = (tag, a, txt) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; };
+  el("text", { x: 10, y: 20, class: "t" }, title);
+  el("text", { x: 10, y: 38, class: "s" }, sub);
+  el("rect", { x: X0 - 22, y: cy(1) - 16, width: (COLS - 1) * P + 44, height: (ROWS - 1) * RP + 32, rx: 6, fill: "#2a5e2a", stroke: "#4c8a4c" });
+  for (let r = 1; r <= ROWS; r++) for (let c = 1; c <= COLS; c++) el("circle", { cx: cx(c), cy: cy(r), r: 6, fill: "#a07e33" });
+  for (let r = 1; r <= ROWS; r++) el("text", { x: X0 - 34, y: cy(r) + 4, "text-anchor": "middle", class: "n" }, r);
+  for (const [n, c, col] of RAILS) {
+    const rows = RAIL_ROWS[n];
+    el("line", { x1: cx(c), y1: cy(rows[0]), x2: cx(c), y2: cy(rows[rows.length - 1]), stroke: col, "stroke-width": 10, "stroke-linecap": "round", opacity: .55 });
+    rows.forEach(r => el("rect", { x: cx(c) - 8, y: cy(r) - 8, width: 16, height: 16, rx: 2, fill: "#f2c94c", stroke: col, "stroke-width": 2.5 }));
+    el("text", { x: cx(c), y: cy(ROWS) + 30, "text-anchor": "middle", class: "rail", style: `fill:${col}` }, n);
+  }
+  // pins wired in earlier steps: dark plug
+  (used || []).forEach(([n, r]) => el("rect", { x: cx(colOf(n)) - 6, y: cy(r) - 6, width: 12, height: 12, rx: 2, fill: "#222", stroke: "#000" }));
+  // wires: down the gap beside the column (never over another pin), then into the pin
+  items.forEach(([label, n, r, side]) => {
+    const c = colOf(n), col = colorOf(n), w = Math.max(44, label.length * 7.6 + 12);
+    const straight = side === 0;
+    const x = straight ? cx(c) : cx(c) + side * P / 2;
+    const chipX = straight ? x : cx(c) + side * 27;          // two chips over one column must not touch
+    const pts = straight ? `${x},70 ${x},${cy(r) - 9}` : `${chipX},70 ${chipX},80 ${x},92 ${x},${cy(r)} ${cx(c) + side * 9},${cy(r)}`;
+    el("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": 3.5, "stroke-linejoin": "round" });
+    el("rect", { x: chipX - w / 2, y: 50, width: w, height: 22, rx: 5, fill: col });
+    el("text", { x: chipX, y: 65, "text-anchor": "middle", class: "chip" }, label);
+    el("circle", { cx: cx(c), cy: cy(r), r: 11, fill: "none", stroke: "#fff", "stroke-width": 2 });
+  });
+  document.getElementById("root").appendChild(svg);
+}
+panel("0. Perfboard layout (top view)",
+  "Each rail is a column: the yellow pins are soldered together on the back. Columns 16-18 stay free for 5V/GND in the final build.", [], []);
+panel("Step 1: ESP32 → perfboard (5 wires)",
+  "Each wire goes to the top pin of its rail (row 2). «left 4» = the 4th pin of the ESP32's left row, counted from the antenna end.",
+  [["3V3 left 1", "3V3", 2, 0], ["GND right 1", "GND", 2, 0], ["IO4 left 4", "SCK", 2, 0], ["IO5 left 5", "WS", 2, 0], ["IO6 left 6", "SD", 2, 0]], []);
+panel("Step 2: Microphone A → perfboard (6 wires)",
+  "Black square = a wire plugged in an earlier step. The pin names are printed on the microphone board. L/R → GND rail.",
+  [["VDD", "3V3", 3, 1], ["GND", "GND", 3, -1], ["L/R", "GND", 5, 1], ["SCK", "SCK", 3, 1], ["WS", "WS", 3, 1], ["SD", "SD", 3, 1]],
+  [["3V3", 2], ["GND", 2], ["SCK", 2], ["WS", 2], ["SD", 2]]);
+panel("Step 3: Microphone B → perfboard (6 wires)",
+  "The only difference: B's L/R goes to the 3V3 rail (A's goes to GND).",
+  [["VDD", "3V3", 4, -1], ["L/R", "3V3", 5, 1], ["GND", "GND", 4, 1], ["SCK", "SCK", 4, 1], ["WS", "WS", 4, 1], ["SD", "SD", 4, 1]],
+  [["3V3", 2], ["3V3", 3], ["GND", 2], ["GND", 3], ["GND", 5], ["SCK", 2], ["SCK", 3], ["WS", 2], ["WS", 3], ["SD", 2], ["SD", 3]]);
+</script></body></html>

@@ -31,6 +31,9 @@ sequenceDiagram
 
 <p align="center"><img src="../../docs/images/settings-devices.webp" alt="Paired devices in the hub settings" width="80%"></p>
 
+A finished example to copy from: [the voice satellite](../../devices/satellite), an ESP32-S3 with its own ADP
+client in C++ (`firmware/satellite/src/adp.cpp`), the wake word on the device and models fetched from the hub.
+
 ## Two ways to build one
 
 | | Python (`packages/adp`) | Your own implementation |

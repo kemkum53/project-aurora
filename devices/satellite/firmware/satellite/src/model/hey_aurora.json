@@ -1,0 +1,19 @@
+{
+  "type": "micro",
+  "wake_word": "Hey Aurora",
+  "author": "Project Aurora",
+  "website": "packages/wakewords in Project Aurora",
+  "model": "hey_aurora.tflite",
+  "trained_languages": [
+    "tr",
+    "en"
+  ],
+  "version": 2,
+  "micro": {
+    "probability_cutoff": 0.97,
+    "feature_step_size": 10,
+    "sliding_window_size": 5,
+    "tensor_arena_size": 30000,
+    "minimum_esphome_version": "2024.7.0"
+  }
+}
