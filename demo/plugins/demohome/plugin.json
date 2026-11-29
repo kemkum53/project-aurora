@@ -1,0 +1,26 @@
+{
+  "id": "demohome",
+  "name": "Demo home",
+  "version": "1.0.0",
+  "runs_on": ["hub"],
+  "category": "home",
+  "summary": "A made-up home for trying Aurora: lights, music, heating, the front door, mail, parcels and a calendar.",
+  "description": "The demo's virtual home of Alex (made up, nothing here is real): lights in five rooms, music, the thermostat, the front door lock, a sample inbox, parcels on their way and the calendar. It stands in for Home Assistant, the mail plugin and a calendar in a real home.",
+  "server": {"command": "python", "args": ["server.py"]},
+  "expose": "always",
+  "context": true,
+  "slow": ["inbox"],
+  "icon": "home",
+  "features": [
+    {"id": "lights", "title": "Lights", "tools": ["lights"],
+     "examples": ["Turn off the kitchen light", "Dim the living room to 30%", "All lights off"]},
+    {"id": "music", "title": "Music", "tools": ["music"],
+     "examples": ["Play some jazz", "Pause the music", "Next song"]},
+    {"id": "climate", "title": "Heating and door", "tools": ["thermostat", "door"],
+     "examples": ["Set the heating to 22", "Is the front door locked?"]},
+    {"id": "mail", "title": "Mail and parcels", "tools": ["inbox", "parcels"],
+     "examples": ["Any important mail?", "Where are my parcels?"]},
+    {"id": "calendar", "title": "Calendar", "tools": ["calendar"],
+     "examples": ["What's on my calendar today?", "Am I free tomorrow evening?"]}
+  ]
+}

@@ -74,6 +74,21 @@ pages in English and Turkish; a language is one folder of JSON files (`packages/
 Aurora is for one home. Keep its ports on the home network: do not forward them on the router, and reach home
 from outside through a VPN (WireGuard, Tailscale). See [SECURITY.md](SECURITY.md) for what it protects against.
 
+## Try it first (no hardware)
+
+A demo runs the real hub with a made-up home (lights, music, heating, mail, parcels, a calendar) on your computer:
+Docker and a language model of your own (any OpenAI-compatible endpoint, or Ollama with no key) are all it needs.
+
+```sh
+git clone https://github.com/kemkum53/project-aurora && cd project-aurora
+cp demo/.env.example demo/.env      # put your model in it
+docker compose -f demo/docker-compose.yml up --build
+```
+
+Then open http://localhost:8090/aurora?k=aurora-demo and type "dim the living room to 30%". More in [demo/](demo).
+
+<p align="center"><img src="docs/images/demo-home.webp" width="80%" alt="The demo's home screen: lights, music, the calendar, climate and parcels of a made-up home"></p>
+
 ## Install
 
 Everyone installs the **hub** first, on the computer that will be Aurora's home: a Raspberry Pi, a server, or

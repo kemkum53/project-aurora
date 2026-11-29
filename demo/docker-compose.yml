@@ -1,0 +1,64 @@
+# Aurora's demo: the real hub with a made-up home, no Raspberry Pi, PC or devices (demo/README.md).
+#   docker compose -f demo/docker-compose.yml up --build
+# Then open http://localhost:8090/aurora?k=aurora-demo
+# Reachable from this computer only (127.0.0.1). The key is the demo's own, written here: never use this for a home.
+name: aurora-demo
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  hub:
+    logging: *logging
+    build:
+      context: ..                # the repository: the hub's image as a normal install builds it
+      dockerfile: hub/Dockerfile
+    image: aurora-hub:demo
+    restart: unless-stopped      # saving a setting restarts the hub
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8090}:8090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"    # a model on this computer (Ollama) on Linux too
+    env_file:
+      - path: .env               # demo/.env: the model (copy of .env.example)
+        required: false
+    environment:
+      MEMORY_URL: http://memory:8000/mcp
+      DEMO_PORT: ${DEMO_PORT:-8090}
+      TZ: ${TZ:-UTC}
+    command: ["python3", "/demo/start.py"]
+    volumes:
+      - ./start.py:/demo/start.py:ro
+      - ./plugins:/demo/plugins:ro
+      - ./seed:/demo/seed:ro
+      - ../store/hub/mail/guard.py:/demo/guard.py:ro
+      - state:/state
+      - tls:/tls
+      - memory:/memory
+    depends_on:
+      - memory
+
+  # Long-term memory (the same service as a normal install), with a few notes about Alex.
+  memory:
+    logging: *logging
+    image: ghcr.io/basicmachines-co/basic-memory:latest
+    restart: unless-stopped
+    environment:
+      - BASIC_MEMORY_DEFAULT_PROJECT=main
+      - BASIC_MEMORY_SYNC_CHANGES=true
+      - BASIC_MEMORY_SYNC_DELAY=1000
+      - BASIC_MEMORY_LOG_LEVEL=INFO
+    volumes:
+      - memory:/app/data
+      - memory-config:/home/appuser   # its settings and index (a folder of its own user in the image)
+    command: ["basic-memory", "mcp", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
+
+# Everything the demo keeps; `down -v` starts it over.
+volumes:
+  state:
+  tls:
+  memory:
+  memory-config:
