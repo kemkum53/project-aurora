@@ -82,16 +82,21 @@ export function Gate() {
   );
 }
 
-/** On a screen that is in: the requests, with the same six digits. */
+/** On a screen that is in: the requests of new screens and of devices (a PC, the phone, a camera pairing over
+ * ADP), each with the six digits the asking side shows. */
 export function ScreenRequests() {
   const { t } = useTx();
   const toast = useToast();
   const [done, setDone] = useState<Set<string>>(() => new Set());     // answered here: hidden while the state still has it
   const [busy, setBusy] = useState("");
-  const reqs = ((live.S && live.S.screen_requests) || []).filter((r) => !done.has(r.pair_id));
+  const devicesIn = ((live.S && live.S.device_requests) || []).map((r) => ({ ...r, dev: true }));
+  const screensIn = ((live.S && live.S.screen_requests) || []).map((r) => ({ ...r, dev: false }));
+  const reqs = [...devicesIn, ...screensIn].filter((r) => !done.has(r.pair_id));
   const answer = async (id: string, ok: boolean) => {
     setBusy(id);
-    const r = await api(ok ? "screens/approve" : "screens/reject", { pair_id: id }).catch(() => ({ error: "failed" }));
+    const dev = devicesIn.some((r) => r.pair_id === id);
+    const path = dev ? (ok ? "adp/approve" : "adp/reject") : ok ? "screens/approve" : "screens/reject";
+    const r = await api(path, { pair_id: id }).catch(() => ({ error: "failed" }));
     setBusy("");
     if (r.error) { toast(r.error, true); return; }
     setDone((d) => new Set(d).add(id));
@@ -100,7 +105,7 @@ export function ScreenRequests() {
   return (
     <div className="screenreq">
       {reqs.map((r) => (
-        <div className="frame" key={r.pair_id}><h2>{t("New screen")}</h2>
+        <div className="frame" key={r.pair_id}><h2>{t(r.dev ? "New device" : "New screen")}</h2>
           <p><b style={{ color: "#fff" }}>{r.name}</b> {t("wants to be added")} · {r.source}<br />{t("Approve if the code on that screen is the same:")}{" "}
             <b className="code">{r.code.slice(0, 3)} {r.code.slice(3)}</b></p>
           <div className="row2">

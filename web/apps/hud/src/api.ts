@@ -114,11 +114,12 @@ export type When = {
 };
 export type Schedule = { id: string; title: string; do: string; when: When; enabled?: boolean; next?: number };
 export type ScreenReq = { pair_id: string; name: string; source: string; code: string };
+export type DeviceReq = { pair_id: string; name: string; kind: string; source: string; code: string };
 export type Live = {
   now: number; phases: Record<string, { phase: Phase; at: number }>; activity: Activity[];
   speech: { text: string; at: number; step: number; env: number[] } | null;
   heard: Record<string, { text: string; at: number }>; settings: Record<string, any>; features: Record<string, boolean>;
-  devices: Device[]; history: Turn[]; conversation?: Turn[]; screen_requests?: ScreenReq[]; wake_word?: string;
+  devices: Device[]; history: Turn[]; conversation?: Turn[]; screen_requests?: ScreenReq[]; device_requests?: DeviceReq[]; wake_word?: string;
   capabilities: Record<string, string>; schedules: Schedule[]; agents: Agent[]; waits: Wait[];
   camera?: Record<string, any> | null;
   panels?: Panel[]; confirm?: string | null; pending?: boolean;

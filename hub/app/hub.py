@@ -1275,6 +1275,11 @@ class Hub:
         snap["panels"] = self.board.snapshot()
         import screens
         snap["screen_requests"] = screens.STORE.requests() if screens.STORE else []    # browsers asking in
+        import adpbridge
+        # devices asking to pair (a PC, the phone, a camera): approved on any screen, not only Settings > Devices
+        snap["device_requests"] = [{k: r.get(k) for k in ("pair_id", "code", "kind", "name", "source")}
+                                   for r in (adpbridge.BRIDGE.hub.pending() if adpbridge.BRIDGE else [])
+                                   if r.get("state", "pending") == "pending"]
         import config
         snap["wake_word"] = config.wake_words().get(config.get("wake_word", ""), config.get("wake_word", ""))
         snap["capabilities"] = self.capabilities()
