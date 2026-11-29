@@ -147,6 +147,8 @@ Gotchas:
 
 ## Stage 5: adding it to Aurora, without code
 
+<p align="center"><img src="../../docs/images/settings-voice.webp" alt="Settings › Voice: the wake word for every device, and the list of wake words" width="80%"></p>
+
 1. Open Aurora's **Settings > Voice > Wake words > Add a wake word**.
 2. Give it a name (`hey_nova`) and how it is shown ("Hey Nova").
 3. Choose the files you have, one slot per format: the PC's `.onnx`, the cameras' `.tflite`, and the ESP32's

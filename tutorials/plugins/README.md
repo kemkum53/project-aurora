@@ -136,6 +136,8 @@ switched off again.
 
 ## Settings: from `plugin.json` to the window
 
+<p align="center"><img src="../../docs/images/pc-plugins.webp" alt="Aurora PC’s Plugins page: built-in plugins and your own" width="80%"></p>
+
 You describe the settings; the hub draws the Settings window from the description. When the user saves them,
 the plugin is restarted with them in `p.settings`.
 

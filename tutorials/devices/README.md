@@ -15,6 +15,22 @@ A device is anything that talks to Aurora: a voice satellite, a camera, a sensor
 All of it is ADP, the Aurora Device Protocol ([`docs/adp-v1.md`](../../docs/adp-v1.md)). This page is the path
 through it. The **wake word** part is the one people get wrong most often, so it has its own section below.
 
+```mermaid
+sequenceDiagram
+  participant D as Your device
+  participant H as Hub
+  participant U as You (Settings › Devices)
+  D->>H: pair_request (device key, kind, name, nonce)
+  H-->>D: pair_answer (home CA, nonce)
+  Note over D,U: both show the same six-digit code, e.g. 482 913
+  U->>H: Approve
+  D->>H: pair_poll (signed with the device key)
+  H-->>D: pair_status: approved + certificate
+  D->>H: mutual TLS channel: tools, events, audio
+```
+
+<p align="center"><img src="../../docs/images/settings-devices.webp" alt="Paired devices in the hub settings" width="80%"></p>
+
 ## Two ways to build one
 
 | | Python (`packages/adp`) | Your own implementation |

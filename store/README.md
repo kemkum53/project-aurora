@@ -6,6 +6,8 @@ then on each one is the user's own: it can be turned off and removed, and it is 
 Until the store opens in Aurora's settings, add one by hand. Each plugin follows the same standard as any plugin
 ([docs/PLUGINS.md](../docs/PLUGINS.md)). To write your own, start with [tutorials/plugins](../tutorials/plugins).
 
+<p align="center"><img src="../docs/images/pc-plugins.webp" alt="Store plugins (OBS Studio, Steam) next to the built-in ones on Aurora PC’s page" width="80%"></p>
+
 ## For Aurora PC (`pc/`)
 
 Add one under Plugins > Add plugin > A zip file (zip the folder), or copy the folder into

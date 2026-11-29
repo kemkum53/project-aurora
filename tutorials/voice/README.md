@@ -11,6 +11,8 @@ There are two ways to give Aurora a new voice. Neither needs code.
 
 ## A: a recording
 
+<p align="center"><img src="../../docs/images/pc-voice.webp" alt="Aurora PC’s Voice page: engines and your own recordings" width="80%"></p>
+
 1. Open Aurora PC's page, then **Voice > Add your own voice**.
 2. Record 10 to 20 seconds there, or choose a file. Use one speaker in a quiet room, close to the microphone,
    with no music and no echo.
@@ -111,6 +113,8 @@ If it slurs or mumbles, export an earlier checkpoint:
 `bash export.sh deniz tr_TR <path to .ckpt>`.
 
 ### Step 5: adding it to Aurora, without code
+
+<p align="center"><img src="../../docs/images/settings-voice.webp" alt="The hub settings: Voice" width="80%"></p>
 
 1. Copy both files into the `voice/piper/` folder next to Aurora's `docker-compose.yml` on the hub.
 2. Run `docker compose restart piper`.

@@ -3,6 +3,12 @@
 The frontend, apart from the backends: React + TypeScript, built with Vite into plain files that the Python
 servers only serve. One set of components and one theme for every interface.
 
+<p align="center">
+  <img src="../docs/images/hud-timer.webp" alt="apps/hud: the home screen" width="32%">
+  <img src="../docs/images/settings-overview.webp" alt="apps/settings: the hub’s settings" width="32%">
+  <img src="../docs/images/pc-overview.webp" alt="apps/pc: Aurora PC’s page" width="32%">
+</p>
+
 ```
 web/
   ui/            shared: theme.css, components.tsx, icons.tsx, i18n.ts

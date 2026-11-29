@@ -14,6 +14,12 @@ other PCs cannot reach it.
 - **On the hub's own computer,** the hub install offers it in the same go and pairs it without a code.
 - **Every other computer** installs it on its own (below).
 
+<p align="center">
+  <img src="../../docs/images/settings-services.webp" alt="The hub settings: its services" width="49%">
+  <img src="../../docs/images/pc-connection.webp" alt="Aurora PC paired with the hub" width="49%">
+</p>
+<p align="center"><sub>After the install: the hub’s services in its settings (left), Aurora PC paired with the hub (right).</sub></p>
+
 | | Windows | Linux (Ubuntu/GNOME first) | macOS |
 |---|---|---|---|
 | Install | `AuroraSetup.exe` > "Only this PC" | `pc/install/install.sh`, as the desktop's user | in progress |

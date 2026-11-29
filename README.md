@@ -1,6 +1,26 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="logo/banner/light/banner-1280.png">
+    <img alt="Project Aurora" src="logo/banner/dark/banner-1280.png" width="760">
+  </picture>
+</p>
+
 # Project Aurora
 
 A home assistant you talk to, built from one brain and any number of devices.
+
+<p align="center">
+  <a href="docs/media/aurora-intro-en.mp4"><img src="docs/images/video-poster.webp" width="760" alt="Watch the one-minute introduction"></a><br>
+  <sub>▶ <a href="docs/media/aurora-intro-en.mp4">Watch the one-minute introduction</a> (58 s, with sound)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/hud-lights.webp" width="49%" alt="The home screen: the living room's lights and music after a spoken request">
+  <img src="docs/images/hud-parcels.webp" width="49%" alt="The home screen: parcels from the user's mail in a card">
+  <img src="docs/images/hud-pc-job.webp" width="49%" alt="A job running in the PC's browser in the background, its steps on the home screen">
+  <img src="docs/images/hud-morning.webp" width="49%" alt="The morning summary">
+</p>
+<p align="center"><sub>The hub's home screen on any browser, tablet or TV. Sample data; the interface speaks English and Turkish.</sub></p>
 
 - **Hub** (`hub/`) is the brain. It runs in Docker on a small home server; a Raspberry Pi is enough. It
   understands what you say, remembers, plans, keeps secrets away from the language model, and uses the
@@ -14,6 +34,24 @@ A home assistant you talk to, built from one brain and any number of devices.
   `packages/adp/examples/demo_device.py`.
 - **Plugins.** Everything a device or the hub can do is a plugin: a folder with `plugin.json` and an MCP
   server. Any existing MCP server can be added as a plugin. See [docs/PLUGINS.md](docs/PLUGINS.md).
+
+```mermaid
+flowchart LR
+  subgraph home["Your home network"]
+    hub["<b>Hub</b><br/>brain, memory, vault,<br/>schedules, plugins"]
+    pc["Aurora PC<br/>apps, browser, screen"]
+    phone["Phone app"]
+    sat["Voice satellite<br/>(ESP32)"]
+    cam["Camera"]
+    screen["Screens<br/>(the HUD in a browser)"]
+    ha["Home Assistant"]
+  end
+  you((You)) -- "Hey Jarvis…" --> sat & pc & phone
+  pc & phone & sat & cam <-- "ADP: mutual TLS" --> hub
+  screen <-- HTTPS --> hub
+  hub --> ha
+  hub -- "OpenAI-compatible API" --> llm[("Language model")]
+```
 
 Status: in daily use by its author and still changing quickly. Expect rough edges. Aurora speaks and shows its
 pages in English and Turkish; a language is one folder of JSON files (`packages/lang/locales`).
@@ -64,6 +102,12 @@ this one port, for HTTPS and plain HTTP. The setup wizard then asks for:
 - the assistant's name
 - a language model (any OpenAI-compatible endpoint)
 - optionally, Home Assistant
+
+<p align="center">
+  <img src="docs/images/settings-overview.webp" width="49%" alt="The hub's settings: overview">
+  <img src="docs/images/pc-overview.webp" width="49%" alt="Aurora PC's page: overview">
+</p>
+<p align="center"><sub>The hub's settings (left) and Aurora PC's page (right).</sub></p>
 
 Then add devices. A new device asks the hub to pair. Compare the six-digit code on the device's own page
 with the one in **Settings > Devices**, and approve it there.

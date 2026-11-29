@@ -4,6 +4,8 @@ Step-by-step guides for making Aurora your own: train a model, build a device, a
 reference documents (the protocol, the architecture) are in [`docs/`](../docs). These pages are the paths
 through them.
 
+<p align="center"><img src="../docs/images/hud-listening.webp" alt="Aurora listening on the home screen" width="80%"></p>
+
 | Tutorial | What you get | Needs |
 |---|---|---|
 | [Installing Aurora](install) | the hub on Linux or Windows, in Docker or as a service; Aurora PC; the Windows network settings | a computer that stays on |

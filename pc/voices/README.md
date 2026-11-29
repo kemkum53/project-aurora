@@ -3,6 +3,8 @@
 The voices Aurora PC's voice engines (`pc/tts_engine.py`) can speak with, each with a short preview that plays
 before an engine is installed. `voices.json` lists them.
 
+<p align="center"><img src="../../docs/images/pc-voice.webp" alt="Aurora PC’s Voice page" width="80%"></p>
+
 | Kind | What | Engines |
 |---|---|---|
 | `reference` | `tr/<id>.wav`: real Turkish speakers. The engine speaks in the voice of the recording. | XTTS-v2, Chatterbox |

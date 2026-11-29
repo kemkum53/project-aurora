@@ -13,6 +13,8 @@ No code. You talk to Aurora; it needs Aurora PC on the computer where the job is
 | **Saved task** | a job Aurora knows how to do again: a note in its memory | Memory > Tasks |
 | **Fast** (⚡) | a saved task's fixed steps, run without the model | Jobs > Tasks, marked ⚡ |
 
+<p align="center"><img src="../../docs/images/hud-pc-job.webp" alt="A job running in the background, its steps on the home screen" width="80%"></p>
+
 The reference (every step, the rules, the file format) is [docs/SCRIPTS.md](../../docs/SCRIPTS.md).
 
 ## 1. Do it once

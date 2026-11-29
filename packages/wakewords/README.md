@@ -10,6 +10,8 @@ satellite, a camera), take the model from here.
 > the ready words: Hey Jarvis (the default), Alexa, Hey Mycroft or Hey Rhasspy.** The next step is training with
 > real recordings of people saying it; until then, choose Hey Aurora to try it, not to rely on it.
 
+<p align="center"><img src="../../docs/images/settings-voice.webp" alt="Settings › Voice: Hey Aurora marked in development" width="80%"></p>
+
 | File | For |
 |---|---|
 | `hey_aurora.onnx` | openWakeWord in Python (Aurora PC, anything with onnxruntime) |
