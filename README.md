@@ -103,7 +103,7 @@ packages/adp/       the Aurora Device Protocol (Python package aurora-adp)
 packages/plugin/    aurora_plugin.py, the kit for plugins in Python (hub and PC)
 packages/lang/      language packs
 packages/stt/       shared speech-to-text helper
-packages/wakewords/ Aurora's own "Hey Aurora" wake word, in every device's format
+packages/wakewords/ Aurora's own "Hey Aurora" wake word, in every device's format (in development)
 docs/               ARCHITECTURE.md (start here), PLUGINS.md, SCREEN.md (panels), adp-v1.md (the protocol), VOICE-ENGINES.md
 tutorials/          step by step: your own wake word, voice, device and plugin
 tools/              tests and probes; wakeword/ and voice/ train the models
@@ -136,6 +136,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privatel
 ## License
 
 [MIT](LICENSE). `hub/app/static/marked.min.js` (MIT) keeps its own licence.
+
+**Wake word:** Aurora wakes to **Hey Jarvis** by default. Its own "Hey Aurora" ships too, but it is still in
+development: it misses too often in a real, noisy room. We recommend Hey Jarvis, Alexa, Hey Mycroft or Hey
+Rhasspy for everyday use; see [packages/wakewords](packages/wakewords/README.md).
 
 The "Hey Aurora" wake word models in `packages/wakewords` are **CC BY-NC-SA 4.0**, not MIT: they learned from
 openWakeWord's and microWakeWord's non-commercial negative data. Using them at home is fine; a commercial

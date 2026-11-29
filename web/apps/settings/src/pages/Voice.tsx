@@ -105,7 +105,7 @@ function WakeWords() {
     <div className="list">
       {cat.map((w) => (
         <div className="row" key={w.name}>
-          <div className="grow"><div className="t">{w.label}{w.name === a.voice.wake.word ? <> <span className="s">· {t("in use")}</span></> : null}</div>
+          <div className="grow"><div className="t">{w.label}{w.source === "own" ? <> <span className="s">· {t("in development")}</span></> : null}{w.name === a.voice.wake.word ? <> <span className="s">· {t("in use")}</span></> : null}</div>
             <div className="chips">{w.source === "ready" ? <span className="s">{t("Ready model: built into the devices that have it")}</span>
               : Object.keys(WAKE_FMT).map((f) => wkChip(w.formats.includes(f) ? "ok" : "bad", t(WAKE_FMT[f])))}</div></div>
           {w.source === "added" && w.name !== a.voice.wake.word ? <button className="btn ghost sm" onClick={() => void remove(w.name)}>{t("Remove")}</button> : null}
@@ -183,6 +183,8 @@ function SttBox() {
 export default function VoicePage() {
   const t = useT();
   const a = useApp();
+  // Aurora's own word is still in development (packages/wakewords): said so where it is picked
+  const own = new Set((a.voice?.wake?.catalog || []).filter((w: Any) => w.source === "own").map((w: Any) => w.name as string));
   return (
     <Page title={t("Voice")} desc={t("How Aurora hears and speaks: the wake word, speech recognition and the voice of its replies, and which device does each. Every engine is its own file in the code (docs/VOICE-ENGINES.md), so another model can take its place.")}>
       <div className="cols">
@@ -190,7 +192,8 @@ export default function VoicePage() {
           <h2>{t("Wake word")}<Info>{t("The word that wakes Aurora. Each device listens for it itself, with openWakeWord; a device's listening can be switched off here.")}</Info></h2>
           <div className="panel">
             <div className="grid">
-              <KSelect k="wake_word" label={t("Wake word")} options={Object.entries(a.wakes) as [string, string][]}
+              <KSelect k="wake_word" label={t("Wake word")} options={Object.entries(a.wakes).map(([n, l]) =>
+                [n, own.has(n) ? `${l} (${t("in development")})` : l]) as [string, string][]}
                 sub={<span className="s">{t("openWakeWord · on each device")}</span>} />
             </div>
             <WakeDevices />

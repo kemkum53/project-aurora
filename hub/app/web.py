@@ -742,7 +742,7 @@ def serve(port):
                 import adpbridge
                 if "wake_word" in changed and adpbridge.BRIDGE is not None:
                     # every device switches now, not only after the restart's reconnect
-                    adpbridge.BRIDGE.soon(adpbridge.BRIDGE.hub.set_wake_word(config.get("wake_word", "hey_aurora")))
+                    adpbridge.BRIDGE.soon(adpbridge.BRIDGE.hub.set_wake_word(config.get("wake_word", "hey_jarvis")))
                 restart = bool(set(changed) - config.LIVE_KEYS)
                 self._json({"ok": True, "changed": changed, "restart": restart})
                 if restart:
@@ -1140,7 +1140,7 @@ def voice_page(h):
         pcs.append(row)
     return {
         "language": config.get("language", "en"), "languages": config.language_labels(),
-        "wake": {"word": config.get("wake_word", "hey_aurora"), "words": config.wake_words(),
+        "wake": {"word": config.get("wake_word", "hey_jarvis"), "words": config.wake_words(),
                  "catalog": config.wake_catalog(),
                  # per device: can it listen for the chosen word (builtin | model | missing | unknown, §7.4.1)
                  "devices": [{**{k: d.get(k) for k in ("id", "name", "place", "kind", "online", "mic")},

@@ -1,8 +1,14 @@
 # Aurora's wake words
 
 "Hey Aurora", trained for Aurora with openWakeWord's trainer. The hub's image and the PC app carry this folder, so
-"Hey Aurora" is in Settings > Assistant > Wake word out of the box. If you build your own device (a voice
+"Hey Aurora" is in Settings > Voice > Wake word out of the box. If you build your own device (a voice
 satellite, a camera), take the model from here.
+
+> **Still in development.** The model learned from synthetic voices only. In a quiet room it hears you well; in a
+> real room with noise, music or echo it misses too often (43% recall on noisy clips below, and in the first real
+> test it missed its user often enough that they went back to Hey Jarvis). **For everyday use we recommend one of
+> the ready words: Hey Jarvis (the default), Alexa, Hey Mycroft or Hey Rhasspy.** The next step is training with
+> real recordings of people saying it; until then, choose Hey Aurora to try it, not to rely on it.
 
 | File | For |
 |---|---|

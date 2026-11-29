@@ -1397,15 +1397,39 @@ class Hub:
         b = _adp()
         return b.stt_devices() if b is not None else []
 
+    _names = {"at": 0.0, "list": [], "busy": False}
+    NAMES_S = 600
+
+    def spoken_names(self):
+        """The names the user says that speech recognition mishears ("Arc Vault" came out as "Arquival", 2026-11-29):
+        their saved tasks. Kept for NAMES_S and refreshed in the background, so a turn never waits on the PC."""
+        n = self._names
+        if time.time() - n["at"] > self.NAMES_S and not n["busy"]:
+            n["busy"] = True
+
+            def fill():
+                try:
+                    titles = [t["title"] for t in self.saved_tasks()["tasks"]]
+                    n["list"] = list(dict.fromkeys(t.strip() for t in titles if t and t.strip()))[:40]
+                    n["at"] = time.time()
+                except Exception as e:      # noqa: BLE001 - no PC, no memory: the last list stays
+                    log.debug("spoken names: %s", e)
+                    n["at"] = time.time() - self.NAMES_S + 60          # try again in a minute
+                finally:
+                    n["busy"] = False
+            threading.Thread(target=fill, name="spoken-names", daemon=True).start()
+        return n["list"]
+
     def stt_hints(self):
         """The language and the words recognition should know: the assistant's and the user's names, the devices,
-        the people in the memory."""
+        the people in the memory, the saved tasks."""
         import config
         import memory
         words = [config.get("assistant_name", "Aurora"), config.get("user_name", "")]
         for sid in self.device_ids():
             i = self.device_info(sid)
             words += [i["name"], i["place"]]
+        words += self.spoken_names()
         try:
             words += [n["title"] for n in memory.notes() if n["folder"].split("/")[0] in ("People",)][:30]
         except Exception:       # noqa: BLE001 - no memory: the names above are enough

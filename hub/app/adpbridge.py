@@ -175,7 +175,7 @@ class Bridge:
         self.hub = adp.Hub(adp.store.FileStore(folder, seal=False), host="0.0.0.0", port=PORT, name=name,
                            server_names=tuple(server_names) or ("aurora.local",))
         import config
-        self.hub.wake_word = config.get("wake_word", "hey_aurora")    # one for every device, from the settings
+        self.hub.wake_word = config.get("wake_word", "hey_jarvis")    # one for every device, from the settings
         self.hub.language = config.get("language", "en")               # devices recognise speech in it
         self.hub.wake_models = config.wake_models     # each device fetches the format it runs (§7.4.1)
         self.hub.on_pending = self._pending

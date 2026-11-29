@@ -54,7 +54,9 @@ FIELDS = {
     "instructions": ("ASSISTANT_INSTRUCTIONS", ""),
     "llm_provider": ("LLM_PROVIDER", ""),
     "presence": ("PRESENCE", ""),
-    "wake_word": ("WAKE_WORD", "hey_aurora"),      # its own model, in every install (packages/wakewords)
+    # Hey Jarvis (a ready model, well tested) until Aurora's own word hears a real room well (packages/wakewords:
+    # in development; it missed the user too often in the 1.1.0 test, 2026-11-29)
+    "wake_word": ("WAKE_WORD", "hey_jarvis"),
     "push_contact": ("WEBPUSH_SUBJECT", ""),
     # cloud voices (tts.py), the user's own keys
     "azure_tts_key": ("AZURE_TTS_KEY", ""),
@@ -128,9 +130,10 @@ def _wake_names(d):
 
 
 def wake_words():
-    """Aurora's own first, then the ready models and the trained ones in WAKE_DIR: {model name: label}."""
-    out = {n: _wake_label(WAKE_BUILTIN, n) for n in _wake_names(WAKE_BUILTIN)}
-    out.update(WAKE_WORDS)
+    """The ready models first (the tested ones), then Aurora's own (in development) and the trained ones in
+    WAKE_DIR: {model name: label}."""
+    out = dict(WAKE_WORDS)
+    out.update({n: _wake_label(WAKE_BUILTIN, n) for n in _wake_names(WAKE_BUILTIN)})
     out.update({n: _wake_label(WAKE_DIR, n) for n in _wake_names(WAKE_DIR)})
     return out
 

@@ -245,7 +245,10 @@ SYSTEM = (
     "request came from, the local time, the features switched off, the skills loaded now and what you always "
     "know (your core memory) that changed since the last turn. Use it; never quote it or call it the user's "
     "words. "
-    "The user speaks {language}; the text comes from speech recognition and may contain errors. "
+    "The user speaks {language}; the text comes from speech recognition and may contain errors: a word that "
+    "makes no sense is most likely a misheard name (an app, a saved task, a device, a person). Say it to yourself "
+    "and think what it sounds like ('Sputwayaç' is 'Spotify aç') and use the names in the context before you say "
+    "you did not understand. "
     "Reply in {language}, plain text. Usually one or two short sentences, at most 25 words in total. "
     "When the user asks you to explain, report or tell what you did or changed (an analysis, a summary, the "
     "steps you fixed), answer fully, as long as it needs, in plain spoken sentences: such an answer is never "
@@ -690,6 +693,12 @@ def _split_core(parts):
     return "\n".join(same), "\n".join(changed)
 
 
+def _names_note():
+    """The user's saved tasks by name, for a misheard one ("Arquival tesap yenileme" was the Arc Vault job)."""
+    names = getattr(hub.HUB, "spoken_names", lambda: [])() if hub.HUB else []
+    return ("Names the user may say (their saved tasks): " + "; ".join(names) + ". ") if names else ""
+
+
 def _gap_note(history):
     """A pause in the conversation: "what are you doing?" 13 minutes after a run of screen clicks was
     taken as part of that task (screenshot plus an apology, 2026-11-12)."""
@@ -767,7 +776,7 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
         messages += [{"role": "user", "content": turn["user"]},
                      {"role": "assistant", "content": turn["assistant"] or "OK."}]
     context = dict(now=time.strftime("%Y-%m-%d %H:%M, %A"), source=_source(source), off=_off_features(),
-                   gap=_gap_note(history) + _untold_note(),
+                   gap=_gap_note(history) + _untold_note() + _names_note(),
                    core=CORE_CHANGED.format(core=changed, more=", besides the system prompt's," if stable else "")
                    if changed else "" if stable else "What you always know: nothing yet.\n")
     messages.append({"role": "user", "content": user})

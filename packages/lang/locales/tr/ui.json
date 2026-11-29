@@ -551,6 +551,7 @@
     "No model of this wake word for this device: it keeps its old word.": "Bu cihaz için bu uyandırma kelimesinin modeli yok: eski kelimesinde kalır.",
     "Ready model: built into the devices that have it": "Hazır model: onu taşıyan cihazlarda yerleşik",
     "in use": "kullanımda",
+    "in development": "geliştirme aşamasında",
     "The files your training made (tutorials/wake-word). None is required, but a device whose kind is missing will not hear the word.": "Eğitiminin ürettiği dosyalar (tutorials/wake-word). Hiçbiri zorunlu değil, ama türü eksik olan cihaz bu kelimeyi duymaz.",
     "lowercase letters, digits and _": "küçük harf, rakam ve _",
     "Shown as": "Görünen adı",

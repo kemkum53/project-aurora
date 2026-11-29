@@ -30,7 +30,10 @@ ONNX, TFL = b"\x08\x07onnx", b"\x1c\x00\x00\x00TFL3rest"
 check("Aurora's own has all three formats", sorted(config.wake_formats("hey_aurora")),
       ["micro", "openwakeword", "openwakeword_tflite"])
 check("a ready model has no files on the hub", config.wake_formats("hey_jarvis"), {})
-check("Hey Aurora comes first", next(iter(config.wake_words())), "hey_aurora")
+# the tested ready words first; Aurora's own (in development) after them, and still there (2026-11-29)
+check("Hey Jarvis comes first", next(iter(config.wake_words())), "hey_jarvis")
+check("Hey Aurora is still offered", "hey_aurora" in config.wake_words(), True)
+check("a new hub wakes to Hey Jarvis", config.FIELDS["wake_word"][1], "hey_jarvis")
 
 check("only the PC's format", config.wake_save("hey_nova", "Hey Nova", {"hey_nova.onnx": ONNX}), ["openwakeword"])
 cat = {w["name"]: w for w in config.wake_catalog()}
