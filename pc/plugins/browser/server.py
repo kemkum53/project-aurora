@@ -19,7 +19,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
         "a value act cannot reach); shot: a picture of a tab; show: bring a tab to "
         "the screen (only when the user wants to see it). tab: empty = Aurora's own tab, an id from tabs, or title "
         "words of one of the user's tabs. browser: zen / firefox / chrome / edge / brave when more than one "
-        "has the extension (empty: the one the user is in). To show a site to the user use the PC's open_url instead.",
+        "has the extension (empty: the one the user is in). To show something to the user: when one of their tabs "
+        "already has that site (their YouTube), use that tab: click the link there (act) or open the address in it "
+        "(open with that tab), then show it; the PC's open_url only when no tab has the site (it makes a new tab, "
+        "2026-11-29). A video that opens plays by itself; to play or pause one, click its player (act), not a script.",
         {"op": {"type": "string", "enum": ["tabs", "open", "read", "act", "script", "shot", "show", "close"]},
          "url": {"type": "string"}, "tab": {"type": "string"}, "query": {"type": "string"},
          "mode": {"type": "string", "enum": ["text", "links", "fields", "html"]}, "selector": {"type": "string"},

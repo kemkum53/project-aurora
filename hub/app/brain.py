@@ -108,10 +108,25 @@ def remember_places(hosts):
     log.info("known places now include %s", ", ".join(sorted(hosts)))
 
 
+# The page a browser answer is from ("url": ... of its tab), not every address its links point to: a YouTube page
+# lists music.youtube.com, studio.youtube.com and developers.google.com, and each was asked about again after the
+# user had said yes to youtube.com (2026-11-29, "play that video" asked over and over).
+_PAGE_URL = re.compile(r'"url":\s*"https?://([\w.-]+)', re.I)
+
+
 def _places(args, text):
-    """The sites a tool call read (its url, the addresses in its answer); empty: not a web place (a screen, a mail)."""
-    found = _HOST.findall(" ".join(str(v) for v in args.values() if isinstance(v, str)) + " " + (text or "")[:4000])
-    return {h.lower().removeprefix("www.") for h in found}
+    """The sites a tool call read (its url, the page its answer is from); empty: not a web place (a screen, a
+    mail). Text without a page address (a mail, a document) gives the addresses written in it."""
+    text = (text or "")[:4000]
+    found = _HOST.findall(" ".join(str(v) for v in args.values() if isinstance(v, str)))
+    found += _PAGE_URL.findall(text) or _HOST.findall(text)
+    return {h.lower().removeprefix("www.") for h in found if h.strip(".")}
+
+
+def _all_known(places):
+    """Every place is one Aurora knows, or a part of one (music.youtube.com under youtube.com)."""
+    known = known_hosts()
+    return all(h in known or any(h.endswith("." + k) for k in known) for h in places)
 
 
 def _what(name, args):
@@ -892,7 +907,7 @@ def ask_llm(text, presets, snapshot=None, with_image=False, people="", history=(
                     if _reads_outside(server, name, args, r["text"]):
                         places = _places(args, r["text"])
                         _turn.places |= places
-                        if not places or not places <= known_hosts():
+                        if not places or not _all_known(places):
                             _turn.untrusted = True  # text from outside the hub: a page, a mail, a screen
                     if not r["error"] and mcphost.host().config.get(server, {}).get("plugin"):
                         r["text"] = vault.zone_filter(r["text"])      # hub plugins: private zones too
