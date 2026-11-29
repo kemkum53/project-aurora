@@ -129,8 +129,32 @@ def _all_known(places):
     return all(h in known or any(h.endswith("." + k) for k in known) for h in places)
 
 
+# Actions whose arguments say nothing a person reads (code, an op name): said in words. "browser web. Shall I do
+# it?" was asked before starting a video, and the user said yes without knowing to what (2026-11-29).
+WHAT_SAID = {
+    ("browser_web", "script"): "run a small program of my own in the browser tab {tab}",
+    ("agents_task_run", None): "run your saved task {name}",
+    ("windows_action", "unlock"): "unlock the PC",
+    ("windows_action", "sleep"): "put the PC to sleep",
+    ("windows_action", "shutdown"): "shut the PC down",
+    ("secret", "delete"): "delete the secret {name} from your vault",
+}
+
+
 def _what(name, args):
-    """An action in words for its question: its label or goal (cut), else the tool's name."""
+    """An action in words for its question: what it does when the tool and its op say it, else its label or goal
+    (cut), else the tool's name."""
+    tool = name.split(mcphost.SEP, 1)[-1]
+    op = args.get("op") or args.get("action")
+    said = WHAT_SAID.get((tool, op)) or WHAT_SAID.get((tool, None))
+    if said:
+        vals = {k: str(v) for k, v in args.items() if isinstance(v, (str, int, float))}
+        vals.setdefault("tab", lang.t("that is open"))
+        vals.setdefault("name", "")
+        try:
+            return lang.t(said, **{k: v[:60] for k, v in vals.items()}).replace("  ", " ").strip()
+        except (KeyError, IndexError):
+            pass
     for k in WHAT_KEYS:
         v = args.get(k)
         if isinstance(v, str) and v.strip():
