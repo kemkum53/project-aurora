@@ -323,7 +323,7 @@ def click(text, window, *a, **k):
 
 desk.click = click
 desk.find = lambda text, window=None, limit=1, **k: {"found": [{"name": text}] if runner.vars.get("acc") == "bad" else []}
-runner = taskscripts.Runner(taskscripts.validate(SHOWN), {"accounts": ["good", "bad", "broken"], "who": "Kemal"},
+runner = taskscripts.Runner(taskscripts.validate(SHOWN), {"accounts": ["good", "bad", "broken"], "who": "Alex"},
                             events.append, lambda n: None, None, show=shown.append, hide=hidden.append)
 renders, render = [], runner.render
 runner.render = lambda sid: renders.append(render(sid)) or renders[-1]
@@ -333,7 +333,7 @@ last = shown[-1]
 blocks = dict((next(iter(b)), b[next(iter(b))]) for b in last["blocks"])
 check("show: filled again while running", len(renders) >= 6, True)
 check("show: the last state was sent", shown[-1] == renders[-1], True)
-check("show: title filled", last["title"], "Token · Kemal")
+check("show: title filled", last["title"], "Token · Alex")
 check("show: id is the script's", last["id"], "price-board-token.run")
 check("show: kept on the side", last["keep"], True)
 check("show: items marked", (blocks["list"]["done"], blocks["list"]["skipped"], blocks["list"]["failed"]),
@@ -341,7 +341,7 @@ check("show: items marked", (blocks["list"]["done"], blocks["list"]["skipped"], 
 check("show: notes", (blocks["list"]["notes"][1], blocks["list"]["notes"][2]), ("In a game", "Sign in"))
 check("show: nothing running at the end", blocks["list"]["current"], None)
 check("show: count", (blocks["progress"]["value"], blocks["progress"]["label"]), (1.0, "3/3 · 1 ✗"))
-check("show: other blocks filled", blocks["text"], "for Kemal")
+check("show: other blocks filled", blocks["text"], "for Alex")
 check("show: a panel while running had a current item",
       any(dict((next(iter(b)), b[next(iter(b))]) for b in x["blocks"])["list"]["current"] is not None for x in renders),
       True)
