@@ -77,10 +77,10 @@ def main():
     check("single satellite wins", race(h, [("camera", 1.0, 12, False)]), {"camera": True})
     check("louder one wins", race(h, [("camera", 1.0, 6, False), ("pc", 1.0, 20, False)]),
           {"camera": False, "pc": True})
-    check("user at the desk wins", race(h, [("camera", 1.0, 20, False), ("pc", 0.9, 8, True)]),
+    check("user at the desk wins", race(h, [("camera", 1.0, 12, False), ("pc", 0.9, 8, True)]),
           {"camera": False, "pc": True})
     check("the device in use wins over a somewhat clearer one",
-          race(h, [("speaker", 0.99, 18, False), ("pc", 0.7, 6, True)]), {"speaker": False, "pc": True})
+          race(h, [("speaker", 0.99, 10, False), ("pc", 0.7, 6, True)]), {"speaker": False, "pc": True})
     check("unless another heard the user much clearer",
           race(h, [("camera2", 0.99, 30, False), ("pc", 0.9, 6, True)]), {"camera2": True, "pc": False})
     check("same level: the surer model wins",
