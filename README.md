@@ -10,8 +10,9 @@
 A home assistant you talk to, built from one brain and any number of devices.
 
 <p align="center">
-  <a href="docs/media/aurora-intro-en.mp4"><img src="docs/images/video-poster.webp" width="760" alt="Watch the one-minute introduction"></a><br>
-  <sub>▶ <a href="docs/media/aurora-intro-en.mp4">Watch the one-minute introduction</a> (58 s, with sound)</sub>
+
+https://github.com/user-attachments/assets/d0bd669a-cc23-4894-8daa-844b03c144fb
+
 </p>
 
 <p align="center">
