@@ -22,7 +22,9 @@ class AdpError implements Exception {
   String toString() => message;
 }
 
-enum LinkState { unpaired, pairing, connecting, connected, offline }
+// hubChanged: the hub's certificate is from another home CA (Aurora was set up again at that address); the pairing
+// is kept (a wrong certificate alone must not unpair) until the user pairs again (repair).
+enum LinkState { unpaired, pairing, connecting, connected, offline, hubChanged }
 
 class Identity {
   final String deviceId, hubName, hubAddr;
@@ -74,6 +76,8 @@ class Device extends ChangeNotifier {
   // them into a frozen socket) and no new one is made until wake()
   bool _resting = false;
   String? _pairAddr;
+  /// The hub being paired with now (shown in the address field while pairing again).
+  String? get pairingAddr => _pairAddr;
 
   // what the app does with the hub's messages
   void Function(String text, List<int>? audio, bool interim)? onSay;
@@ -144,6 +148,8 @@ class Device extends ChangeNotifier {
         if (_pairAddr != null && e is AdpError) {
           _pairAddr = null;
           _set(LinkState.unpaired);
+        } else if (e is AdpError && e.code == 'hub_changed') {
+          _set(LinkState.hubChanged);
         } else if (identity != null) {
           _set(LinkState.offline);
         }
@@ -222,6 +228,14 @@ class Device extends ChangeNotifier {
   void cancelPairing() {
     _pairAddr = null;
     _set(identity == null ? LinkState.unpaired : LinkState.connecting);
+  }
+
+  /// Aurora was set up again (hubChanged): forget the old pairing here (the old hub is gone) and pair with the hub
+  /// at the same address; the code shows as for a first pairing.
+  Future<void> repair() async {
+    final addr = identity?.hubAddr;
+    await unpair();
+    if (addr != null && addr.isNotEmpty) pair(addr);
   }
 
   Future<void> unpair() async {
@@ -310,9 +324,20 @@ class Device extends ChangeNotifier {
       ..useCertificateChainBytes(utf8.encode(certPem(id.cert.der)))
       ..usePrivateKeyBytes(utf8.encode(key.privatePem));
     // The hub's certificate must come from the pinned authority; its names are not checked (LAN, Tailscale).
-    final client = await _client(ctx, (cert) => Cert.fromDer(cert.der).issuedBy(id.hubCa));
-    final ws = await WebSocket.connect(_url(id.hubAddr, '/adp/v1/channel'), protocols: [subprotocol],
-        customClient: client);
+    var foreign = false;                            // the hub answered with a certificate of another authority
+    final client = await _client(ctx, (cert) {
+      final ok = Cert.fromDer(cert.der).issuedBy(id.hubCa);
+      if (!ok) foreign = true;
+      return ok;
+    });
+    final WebSocket ws;
+    try {
+      ws = await WebSocket.connect(_url(id.hubAddr, '/adp/v1/channel'), protocols: [subprotocol],
+          customClient: client);
+    } catch (e) {
+      if (foreign) throw AdpError('hub_changed', "the hub's certificate is from another home CA: Aurora was set up again");
+      rethrow;
+    }
     ws.pingInterval = const Duration(seconds: 20);
     final m = manifest();
     final mhash = b64(sha256(utf8.encode(jsonEncode(m))));

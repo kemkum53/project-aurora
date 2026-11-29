@@ -56,7 +56,8 @@ class PairScreen extends StatefulWidget {
 }
 
 class _PairScreenState extends State<PairScreen> {
-  final _addr = TextEditingController(text: '192.168.1.10');
+  // empty for a first pairing (the label shows an example); the old address when pairing again
+  late final _addr = TextEditingController(text: app.device.pairingAddr ?? '');
   final _name = TextEditingController(text: 'Phone');
 
   // Each screen listens to the app itself: built as a const child of the home's builder it was never rebuilt,
@@ -96,8 +97,8 @@ class _PairScreenState extends State<PairScreen> {
               }),
             if (pairing && d.code == null) const Center(child: CircularProgressIndicator(color: accent)),
             if (pairing && d.code != null) ...[
-              const Text("Approve when Aurora's Settings › Devices page shows the same code:",
-                  textAlign: TextAlign.center, style: TextStyle(color: dim)),
+              Text(tx("Approve on Aurora's home screen (or Settings › Devices) when it shows the same code:"),
+                  textAlign: TextAlign.center, style: const TextStyle(color: dim)),
               const SizedBox(height: 14),
               Center(child: Text('${d.code!.substring(0, 3)} ${d.code!.substring(3)}',
                   style: const TextStyle(fontSize: 40, letterSpacing: 6, fontWeight: FontWeight.w700, color: accent))),
@@ -205,6 +206,7 @@ class _HomeState extends State<Home> {
           child: Column(children: [
             _topBar(context, phase, sat, me, running, waits.length),
             if (d.state == LinkState.connected && !d.canManage) const _NeedsManage(),
+            if (d.state == LinkState.hubChanged) _HubChanged(d),
             for (final w in waits.take(2)) WaitCard(w, key: ValueKey('${w['kind']}${w['requestId'] ?? w['text']}')),
             for (final p in pops.take(2)) _Notice(p),
             Expanded(
@@ -651,6 +653,25 @@ class _IconBadge extends StatelessWidget {
           textColor: bg,
           child: Icon(icon, color: dim, size: 24),
         ),
+      );
+}
+
+/// Aurora was set up again at the same address: the old pairing no longer opens it; one tap pairs again.
+class _HubChanged extends StatelessWidget {
+  final Device d;
+  const _HubChanged(this.d);
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        decoration: BoxDecoration(color: amber.withValues(alpha: .08), borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: amber.withValues(alpha: .45))),
+        child: Row(children: [
+          Expanded(child: Text(tx('Aurora was set up again: pair this phone again.'),
+              style: const TextStyle(color: Color(0xFFFFE3C4), fontSize: 13))),
+          const SizedBox(width: 8),
+          Mini(tx('Pair again'), onTap: () => d.repair()),
+        ]),
       );
 }
 
