@@ -1,7 +1,7 @@
 # Aurora voice satellite (ESP32-S3)
 
 A DIY smart speaker for Aurora: it hears the wake word itself, records what you say, and plays Aurora's answer.
-Put one in every room. About 20 USD of hobby parts, a soldering iron, and a 3D-printed case.
+Put one in every room. Common hobby parts, a soldering iron, and a 3D-printed case.
 
 <p align="center">
   <img src="images/puck_front.webp" width="32%" alt="The puck enclosure">
@@ -28,16 +28,16 @@ Status: in daily use by the author, one unit. Firmware 0.5.2.
 
 ## Parts
 
-| Part | What | Count | About |
-|---|---|---|---|
-| Microcontroller | ESP32-S3 dev board **N16R8** (16 MB flash, 8 MB PSRAM), e.g. YD-ESP32-S3 / "ESP32-S3-DevKitC-1 N16R8" with two USB-C ports | 1 | 8–12 USD |
-| Microphones | INMP441 I2S MEMS microphone module | 2 | 2–3 USD each |
-| Amplifier | MAX98357A I2S class-D amplifier module | 1 | 2–3 USD |
-| Speaker | 50 mm, 8 Ω, 3–5 W | 1 | 2 USD |
-| LED ring | WS2812B ring, 12 LEDs, 50 mm outer | 1 | 2 USD |
-| Button | 6 x 6 mm tact switch | 1 | – |
-| Wiring | perfboard, pin headers, dupont wires; a 470 µF capacitor near the amplifier's power is recommended | | 2 USD |
-| Case | the puck below, PLA or PETG; 8 small self-tapping screws (M2.5 into the posts, about M3 for the base) | | |
+| Part | What | Count |
+|---|---|---|
+| Microcontroller | ESP32-S3 dev board **N16R8** (16 MB flash, 8 MB PSRAM), e.g. YD-ESP32-S3 / "ESP32-S3-DevKitC-1 N16R8" with two USB-C ports | 1 |
+| Microphones | INMP441 I2S MEMS microphone module | 2 |
+| Amplifier | MAX98357A I2S class-D amplifier module | 1 |
+| Speaker | 50 mm, 8 Ω, 3–5 W | 1 |
+| LED ring | WS2812B ring, 12 LEDs, 50 mm outer | 1 |
+| Button | 6 x 6 mm tact switch | 1 |
+| Wiring | perfboard, pin headers, dupont wires; a 470 µF capacitor near the amplifier's power is recommended | |
+| Case | the puck below, PLA or PETG; 8 small self-tapping screws (M2.5 into the posts, about M3 for the base) | |
 
 Power is a single USB-C cable into the board's COM port, from a 5 V 2 A phone charger.
 
@@ -84,6 +84,9 @@ supports.
 | `3_holder_flat_down.stl` | holds the LED ring and the speaker under the top |
 | `4_shim_x2.stl` | 1 mm plates between the ring and the holder (stop rattling) |
 | `5_button.stl`, `6_button_bridge.stl` | the button cap and the plate carrying its switch |
+
+GitHub shows each part in 3D: open [the shell](hardware/cad/stl/1_shell_top_down.stl), [the base](hardware/cad/stl/2_base.stl)
+or [the holder](hardware/cad/stl/3_holder_flat_down.stl) and turn it with the mouse.
 
 The source is `hardware/cad/puck_v1.py` ([build123d](https://github.com/gumyr/build123d)): change a size and export
 the parts again. Inside the puck, the speaker faces up under the LED ring. The ESP32 stands at the back, with its

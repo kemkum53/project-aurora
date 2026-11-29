@@ -33,7 +33,7 @@ https://github.com/user-attachments/assets/d0bd669a-cc23-4894-8daa-844b03c144fb
   It pairs once with a six-digit code, then talks to the hub over mutual TLS and lends it its tools. A camera,
   a voice satellite or a coffee machine bridge is a small program around `adp.Device`; see
   `packages/adp/examples/demo_device.py`.
-- **A voice satellite** you can build (`devices/satellite`): an ESP32-S3 smart speaker for about 20 USD of parts,
+- **A voice satellite** you can build (`devices/satellite`): an ESP32-S3 smart speaker from common hobby parts,
   with the wake word on the device, a 3D-printed case and its firmware. See [devices/satellite](devices/satellite).
 - **Plugins.** Everything a device or the hub can do is a plugin: a folder with `plugin.json` and an MCP
   server. Any existing MCP server can be added as a plugin. See [docs/PLUGINS.md](docs/PLUGINS.md).
