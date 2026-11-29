@@ -205,9 +205,16 @@ const OPS = {
   async act(a) {
     const t = await resolve(a);
     if (a.action === "hover") return {tab: info(t), hovered: await hover(t.id, a)};
-    const res = await inPage(t.id, "act", a);
-    if (a.action === "click" || a.action === "press") await loaded(t.id, 8000);
-    return {tab: info(await B.tabs.get(t.id)), ...res};
+    // A page that goes away under the script may still leave it unanswered: after 15 s the action counts as done
+    // and the tab says where it went.
+    const res = await Promise.race([inPage(t.id, "act", a),
+      new Promise((r) => setTimeout(() => r({done: a.action, note: "the page changed while acting"}), 15000))]);
+    if (a.action === "click" || a.action === "press") {
+      await new Promise((r) => setTimeout(r, a.wait || 300));
+      await loaded(t.id, 8000);
+    }
+    const now = await B.tabs.get(t.id);
+    return {tab: info(now), ...res, url: now.url, title: now.title};
   },
 
   async shot(a) {

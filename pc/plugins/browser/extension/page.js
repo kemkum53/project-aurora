@@ -108,8 +108,15 @@ PAGE.act = async function (a) {
   if (!el) return {error: `no element ${a.selector || JSON.stringify(a.text)}`};
   el.scrollIntoView({block: "center"});
   if (a.action === "click") {
-    pointer(el, "pointerdown"); mouse(el, "mousedown"); pointer(el, "pointerup"); mouse(el, "mouseup");
-    el.click();
+    // The answer first, the click after it: a click that leaves the page (a link, an order's details) took the
+    // script's answer with it, and the browser never answered act (2026-11-29, Trendyol, 60 s twice). The extension
+    // waits for what the click loads.
+    const d = describe(el);
+    setTimeout(() => {
+      pointer(el, "pointerdown"); mouse(el, "mousedown"); pointer(el, "pointerup"); mouse(el, "mouseup");
+      el.click();
+    }, 0);
+    return {done: "click", element: d};
   } else if (a.action === "fill") {
     el.focus();
     const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype
@@ -129,7 +136,11 @@ PAGE.act = async function (a) {
       el.dispatchEvent(new KeyboardEvent(type, {key, code: key, bubbles: true, cancelable: true,
         keyCode: key === "Enter" ? 13 : 0, which: key === "Enter" ? 13 : 0}));
     }
-    if (key === "Enter" && el.form) el.form.requestSubmit ? el.form.requestSubmit() : el.form.submit();
+    if (key === "Enter" && el.form) {
+      const f = el.form;          // a form sent leaves the page: answered first, as for a click
+      setTimeout(() => (f.requestSubmit ? f.requestSubmit() : f.submit()), 0);
+      return {done: "press", element: describe(el)};
+    }
   } else if (a.action === "select") {
     const opt = [...(el.options || [])].find((o) => o.text.trim() === a.value || o.value === a.value);
     if (!opt) return {error: `no option ${a.value}`};

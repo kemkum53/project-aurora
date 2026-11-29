@@ -39,7 +39,9 @@ TRUSTED = {"memory", "schedule", "location", "vault", "devices", "home", "screen
 STATUS_ONLY = {"windows_action", "linux_action"}
 # The user's own saved things on a device (its fast ways, the AI logins): listing them before an agent task made the
 # task ask "something I read asks for this" (2026-11-28).
-OWN_DATA = {"agents_fast_list", "agents_fast_show", "agents_logins"}
+# The user's T3 threads too: looking one up before running a saved task asked "something I read asks for this"
+# (2026-11-29, "start the Arc Vault job").
+OWN_DATA = {"agents_fast_list", "agents_fast_show", "agents_logins", "t3_threads"}
 # What an action is, for its question: these arguments say it in words ("kind": "do" said nothing).
 WHAT_KEYS = ("label", "title", "name", "goal", "text", "query", "url", "command")
 
@@ -553,8 +555,8 @@ def _chat(messages, allow_tools=True, model=None, tools=None, max_tokens=8192, t
     log.info("llm round %.2f s: in %s (cached %s) out %s tokens, %d tools offered", time.monotonic() - t0,
              u.get("prompt_tokens"), (u.get("prompt_tokens_details") or {}).get("cached_tokens"),
              u.get("completion_tokens"), len(body.get("tools") or []))
-    if choice.get("finish_reason") == "length":
-        # At max_tokens 200 tool calls came back with empty arguments.
+    if choice.get("finish_reason") == "length" and max_tokens > 50:
+        # At max_tokens 200 tool calls came back with empty arguments. (The router asks for one letter in 5.)
         log.warning("llm reply cut at max_tokens")
     return choice["message"]
 
