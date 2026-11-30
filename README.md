@@ -171,6 +171,15 @@ explained in [docs/errors.md](docs/errors.md). **Download diagnostics** there gi
 helping you needs (keys and passwords masked). On Windows, when the hub does not start at all:
 `install/windows/diagnose.ps1` ([tutorials/install](tutorials/install#when-the-hub-does-not-start)).
 
+| Code | In short |
+|---|---|
+| AUR-1xx | The hub itself: 101 stopped and was started again, 102 could not start |
+| AUR-2xx | Speech recognition: 201 could not load, 202 the graphics card failed so it runs on the CPU, 203 not installed |
+| AUR-3xx | Services: 301 memory keeps stopping, 302 voice keeps stopping, 303 a service is not installed |
+| AUR-4xx | The language model: 401 key refused, 402 limit used up, 403 cannot be reached, 404 answered with an error, 405 not set up |
+
+Opening an issue? Pick **Problem** and give the code; attaching the diagnostics file helps most.
+
 ## Layout
 
 ```

@@ -1,0 +1,37 @@
+name: Problem
+description: Something does not work (an AUR code on Settings > Problems, a failed install, a crash)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Look up the code first: every AUR code is explained, with what to do, in
+        [docs/errors.md](https://github.com/kemkum53/project-aurora/blob/main/docs/errors.md).
+  - type: input
+    id: code
+    attributes:
+      label: Error code
+      description: From the hub's Settings > Problems (for example AUR-202). Leave empty if there is none.
+      placeholder: AUR-
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The setup's version (AuroraSetup-1.1.2.exe) or the commit, and Windows / Linux / Docker.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Settings > Problems > Download diagnostics, then drag the file here. Keys and passwords are masked in it,
+        but it has your home network's addresses: remove them if you prefer. When the hub does not start on
+        Windows, attach the output of install/windows/diagnose.ps1 instead.

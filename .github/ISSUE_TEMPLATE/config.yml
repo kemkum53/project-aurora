@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Error codes (AUR-xxx)
+    url: https://github.com/kemkum53/project-aurora/blob/main/docs/errors.md
+    about: What each code means and what to do about it
