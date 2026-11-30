@@ -21,6 +21,11 @@ if (-not $admin) { Say "NOTE: not run as administrator: the hub's logs cannot be
 $os = Get-CimInstance Win32_OperatingSystem
 Say "$($os.Caption) $($os.Version), RAM $([math]::Round($os.TotalVisibleMemorySize/1MB,1)) GB, free $([math]::Round($os.FreePhysicalMemory/1MB,1)) GB"
 Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null } | ForEach-Object { Say "drive $($_.Name): free $([math]::Round($_.Free/1GB,1)) GB" }
+# speech recognition picks the GPU or the CPU from these
+Get-CimInstance Win32_Processor | Select-Object -First 1 | ForEach-Object { Say "CPU $($_.Name.Trim()), $($_.NumberOfLogicalProcessors) threads" }
+Get-CimInstance Win32_VideoController | ForEach-Object { Say "GPU $($_.Name), driver $($_.DriverVersion)" }
+$smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+if ($smi) { & nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>&1 | ForEach-Object { Say "nvidia-smi: $_" } }
 
 Section "what is installed"
 foreach ($p in "$env:ProgramFiles\Aurora Hub", "$env:ProgramFiles\Aurora PC", $data) { Say "$p : $(Test-Path -LiteralPath $p)" }
@@ -59,6 +64,18 @@ Section "the hub's logs"
 if (Test-Path -LiteralPath (Join-Path $data "logs")) {
   Get-ChildItem -LiteralPath (Join-Path $data "logs") -File | Sort-Object LastWriteTime -Descending | Select-Object -First 4 | ForEach-Object { Tail $_.FullName 250 }
 } else { Say "no log folder: $data\logs" }
+
+Section "the services' logs (memory, voice)"
+$sl = Join-Path $data "state\logs"
+if (Test-Path -LiteralPath $sl) {
+  Get-ChildItem -LiteralPath $sl -File | Sort-Object LastWriteTime -Descending | Select-Object -First 4 | ForEach-Object { Tail $_.FullName 120 }
+} else { Say "no log folder: $sl" }
+
+Section "crashes Windows saw (the hub's Python, last 3 days)"
+# a crash in native code (a GPU library while loading speech recognition) ends the hub without a Python error
+Get-WinEvent -FilterHashtable @{ LogName = "Application"; Id = 1000, 1001, 1026; StartTime = (Get-Date).AddDays(-3) } -ErrorAction SilentlyContinue |
+  Where-Object { $_.Message -match "python|Aurora" } | Select-Object -First 12 |
+  ForEach-Object { Say "$($_.TimeCreated) [$($_.Id)] $(($_.Message -split "`r?`n" | Where-Object { $_ } | Select-Object -First 8) -join ' | ')" }
 
 Section "Docker (a Docker Desktop install)"
 $docker = Get-Command docker -ErrorAction SilentlyContinue
