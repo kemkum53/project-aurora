@@ -85,7 +85,7 @@ CAPABILITIES = {
     "wake": ("Remote wake", "The hub turning this PC on over the network when it is off (Wake-on-LAN)", "net"),
     "messages": ("Sending messages and mail", "A rule given to the agents; not blocked inside the app", "net"),
 }
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 HOME.mkdir(parents=True, exist_ok=True)
 LOGS.mkdir(exist_ok=True)

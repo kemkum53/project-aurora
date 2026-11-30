@@ -27,7 +27,7 @@ jobs:
       - name: Hub
         run: |
           for t in adplink brain_cache confirm hub mail mcp panels phone_crypto plugin_host presence schedule screens \
-                   script_tools speechlog tts vault wakewords web_port webpush; do
+                   script_tools speechlog supervise tts vault wakewords web_port webpush; do
             echo "::group::$t"; python tools/test_$t.py || exit 1; echo "::endgroup::"
           done
       - name: Aurora PC (the parts that are not Windows only)

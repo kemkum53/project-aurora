@@ -7,9 +7,15 @@ arms, the MCP servers and the web interface.
 
 import logging
 import os
+import sys
 import threading
 
-import config
+if os.name == "nt" and os.environ.get("AURORA_MODE") == "service" and not os.environ.get("AURORA_CHILD"):
+    # The Windows service: the hub runs under a small keeper that starts it again (supervise.py says why)
+    import supervise
+    sys.exit(supervise.run())
+
+import config  # noqa: E402
 
 config.load()
 
