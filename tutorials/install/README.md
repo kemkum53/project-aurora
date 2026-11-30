@@ -139,6 +139,17 @@ Other devices must reach the hub over the home network. What the setup does, and
 6. **Sleep.** A sleeping computer is an absent hub. If this computer is Aurora's hub, set its sleep to "Never"
    (Settings > System > Power), at least while plugged in.
 
+### When the hub does not start
+
+In PowerShell **as administrator**:
+
+```powershell
+irm https://raw.githubusercontent.com/kemkum53/project-aurora/main/install/windows/diagnose.ps1 | iex
+```
+
+It changes nothing. It writes `aurora-diagnose.txt` on the desktop: the setup's log, the service, the ports and the
+hub's last log lines (Docker's too). Send that file with your question. It has no keys or passwords.
+
 ### Where things are (Windows service)
 
 | What | Where |
