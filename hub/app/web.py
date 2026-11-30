@@ -305,7 +305,14 @@ def serve(port):
             if "text/html" not in (self.headers.get("Accept") or ""):
                 return False
             host = (self.headers.get("Host") or "").strip() or f"{self.server.server_address[0]}"
-            self._send(301, b"", "text/plain", {"Location": f"https://{host}{self.path}"})
+            # This computer's own browser at 127.0.0.1 / localhost: a secure context already (the microphone works),
+            # and the home CA is not trusted there, so HTTPS would only show "Your connection isn't private" (the
+            # setup opens http://127.0.0.1:<port>/setup, 2026-11-30)
+            name = host.rsplit(":", 1)[0].strip("[]") if not host.endswith("]") else host.strip("[]")
+            if self.client_address[0] in ("127.0.0.1", "::1") and name in ("127.0.0.1", "localhost", "::1"):
+                return False
+            # 302, not 301: a browser keeps a 301 for good
+            self._send(302, b"", "text/plain", {"Location": f"https://{host}{self.path}"})
             return True
 
         # ADP devices (adpbridge.py) -----------------------------------------

@@ -144,9 +144,32 @@ signed yet, so Windows SmartScreen asks first: **More info > Run anyway**. It of
 Plugins and capabilities can be switched on and off on Aurora PC's page: seeing the screen, PowerShell, power, and
 so on.
 
+The setup shows each step with its time and the log's last lines. Settings > Apps then lists **Aurora Hub** and
+**Aurora PC**, each removed on its own.
+
 Without the wizard: `AuroraSetup.exe /VERYSILENT /ROLE=both|hub|pc /MODE=service|docker /AURORALANG=en|tr`
 (also `/NOMEMORY`, `/NOVOICE`, `/NOHTTPS`). To build it yourself: `install/windows/build.ps1` (Node.js, uv and
-Inno Setup 6).
+Inno Setup 6.7).
+
+### What it needs
+
+| | Minimum | Better |
+|---|---|---|
+| The hub | 4 CPU cores, 4 GB RAM (a Raspberry Pi 5 works), 10 GB free disk | 8 GB RAM, an SSD |
+| The hub with Aurora PC on one Windows computer | a 4-core CPU from the last 6-8 years, 8 GB RAM, 15 GB free disk | 16 GB RAM |
+| A graphics card | not needed: speech recognition runs on the CPU | an NVIDIA card with 6 GB or more for the large Whisper model |
+| A language model | an API key (OpenRouter's free models work, with a daily limit) | a paid key, or your own server (Ollama) |
+
+An NVIDIA card with 4 GB (a GTX 1650) gets the small Whisper model; a card that cannot run it falls back to the CPU
+by itself (see [docs/errors.md](docs/errors.md), AUR-202). The first install downloads Python and its packages: a
+few hundred MB, and about 2 GB more for Aurora PC with an NVIDIA card.
+
+### When something goes wrong
+
+The hub's **Settings > Problems** lists what went wrong, each with a code (AUR-xxx) and what to do; every code is
+explained in [docs/errors.md](docs/errors.md). **Download diagnostics** there gives one text file with what someone
+helping you needs (keys and passwords masked). On Windows, when the hub does not start at all:
+`install/windows/diagnose.ps1` ([tutorials/install](tutorials/install#when-the-hub-does-not-start)).
 
 ## Layout
 

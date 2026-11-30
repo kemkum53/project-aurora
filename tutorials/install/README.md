@@ -82,8 +82,16 @@ Build the setup with `install\windows\build.ps1` (needs Inno Setup 6) and run `A
 2. **How the hub runs:** a Windows service or Docker Desktop (see below).
 3. **Options:** long-term memory, spoken replies, HTTPS, Aurora's language.
 
-The last page shows the address and the setup code, and opens the setup in the browser. Uninstall it under
-Settings > Apps > Aurora; it asks whether to keep Aurora's data.
+While it installs, the page lists the steps (the runtime, Python, the packages, the files, the start, pairing)
+with the time the current one has taken and the last lines of its log. The first install downloads a few hundred
+MB; Aurora PC on a computer with an NVIDIA card adds about 2 GB of CUDA libraries for speech recognition. When a
+step fails, the last page says which and why, with a button that opens the log.
+
+The last page shows the address and the setup code, and opens the setup in the browser.
+
+**Uninstalling:** Settings > Apps lists **Aurora Hub** and **Aurora PC** separately. Removing the hub asks whether
+to keep Aurora's data; removing the PC keeps its settings in your user folder. When the last of the two is gone,
+the setup's own files go too.
 
 ### A Windows service or Docker Desktop?
 
@@ -147,8 +155,12 @@ In PowerShell **as administrator**:
 irm https://raw.githubusercontent.com/kemkum53/project-aurora/main/install/windows/diagnose.ps1 | iex
 ```
 
-It changes nothing. It writes `aurora-diagnose.txt` on the desktop: the setup's log, the service, the ports and the
-hub's last log lines (Docker's too). Send that file with your question. It has no keys or passwords.
+It changes nothing. It writes `aurora-diagnose.txt` on the desktop: the computer (CPU, graphics card), the setup's
+log, the service, the ports, the hub's and its services' last log lines, Windows' crash records for the hub's
+Python, and Docker's state. Send that file with your question. It has no keys or passwords.
+
+When the hub runs but something does not work, its **Settings > Problems** page says what, with a code
+([docs/errors.md](../../docs/errors.md)), and **Download diagnostics** there gives the same kind of file.
 
 ### Where things are (Windows service)
 
@@ -157,6 +169,6 @@ hub's last log lines (Docker's too). Send that file with your question. It has n
 | The service | "Aurora hub" (`AuroraHub`) in `services.msc` |
 | The code and Python | `C:\Program Files\Aurora Hub` |
 | Settings, devices, the vault, memory | `%ProgramData%\Aurora\hub` (administrators only) |
-| The hub's log | `%ProgramData%\Aurora\hub\logs` |
+| The hub's log | `%ProgramData%\Aurora\hub\state\logs\hub.log` (the service wrapper's: `%ProgramData%\Aurora\hub\logs`) |
 | The setup's log | `%ProgramData%\Aurora\hub-install.log` |
 | Aurora PC | `C:\Program Files\Aurora PC`; the user's part in `%LOCALAPPDATA%\Aurora` |

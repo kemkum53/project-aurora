@@ -83,9 +83,12 @@ check("plain HTTP on the same port: /hello (a PC looking for the hub)", (st, jso
 st, _, body = get("/aurora-ca.crt", False, "text/html")
 check("the CA certificate over plain HTTP (before the phone trusts it)", (st, body.startswith(b"-----BEGIN")),
       (200, True))
-st, loc, _ = get("/aurora", False, "text/html,application/xhtml+xml")
+st, loc, _ = get("/aurora", False, "text/html,application/xhtml+xml", host=f"192.168.1.4:{PORT}")
 check("a browser asking for a page over plain HTTP is sent to HTTPS", (st, loc),
-      (301, f"https://127.0.0.1:{PORT}/aurora"))
+      (302, f"https://192.168.1.4:{PORT}/aurora"))
+st, loc, _ = get("/setup", False, "text/html,application/xhtml+xml")
+check("this computer's own browser at 127.0.0.1 stays on HTTP (a secure context, no certificate warning)",
+      (st, loc), (200, None))
 st, loc, _ = get("/setup", True, "text/html")
 check("the same page over HTTPS is served", (st, loc), (200, None))
 st, loc, _ = get("/aurora", True, "text/html")

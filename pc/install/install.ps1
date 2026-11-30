@@ -116,6 +116,8 @@ if ($Uninstall) {
 }
 
 # 1. Python and packages ---------------------------------------------------------------------------------------
+# "STEP <key>" lines: AuroraSetup's progress page shows the steps (its own words for each key)
+Log "STEP pc-python"
 New-Item -ItemType Directory -Force $Prefix | Out-Null
 $uv = Join-Path $Prefix "uv.exe"
 $uvNew = Join-Path $Source "uv.exe"
@@ -147,7 +149,8 @@ $nvidia = [bool]($gpus | Where-Object { $_ -match "NVIDIA" })
 Log "graphics: $($gpus -join ', ')$(if ($nvidia) { ' (CUDA libraries for speech recognition)' })"
 $reqs = @("-r", (Join-Path $Source "requirements.txt"))
 if ($nvidia) { $reqs += @("-r", (Join-Path $Source "requirements-cuda.txt")) }
-Log "packages"
+Log "STEP pc-packages$(if ($nvidia) { '-cuda' })"
+Log "packages$(if ($nvidia) { ' with the graphics card''s CUDA libraries for speech recognition (about 2 GB the first time)' })"
 $rc = Run $uv (@("pip", "install", "--python", $py) + $reqs)
 if ($rc -ne 0) { throw "the packages could not be installed (uv pip: $rc)" }
 
@@ -172,6 +175,7 @@ Get-ChildItem $scripts -Filter "*.old" | Remove-Item -Force -ErrorAction Silentl
 Log "pythonw.exe without a console window"
 
 # 2. The code ---------------------------------------------------------------------------------------------------
+Log "STEP pc-files"
 $app = Join-Path $Prefix "app"
 Log "the app into $app"
 robocopy (Join-Path $Source "app") $app /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null

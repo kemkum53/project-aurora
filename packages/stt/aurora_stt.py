@@ -77,6 +77,22 @@ def _cuda_dlls():
             os.environ["PATH"] = str(b) + os.pathsep + os.environ.get("PATH", "")
 
 
+def _cuda_libs():
+    """Windows: the driver alone is not enough, ctranslate2 needs cuBLAS too (pip nvidia-cublas-cu12, which Aurora
+    PC installs with an NVIDIA card, or a CUDA toolkit on the PATH). The hub's own Python has none: without this its
+    speech recognition went to the GPU and failed there (a friend's GTX 1650, 2026-11-30)."""
+    if os.name != "nt":
+        return True
+    import ctypes.util
+    if ctypes.util.find_library("cublas64_12"):
+        return True
+    try:
+        import nvidia
+    except ImportError:
+        return False
+    return any(any(pathlib.Path(b).glob("*/bin/cublas64_*.dll")) for b in getattr(nvidia, "__path__", []))
+
+
 def available():
     """faster-whisper is installed here and loads (on Windows its ctranslate2.dll needs the Visual C++ runtime)."""
     try:
@@ -107,7 +123,7 @@ def hardware():
     try:
         _cuda_dlls()
         import ctranslate2
-        info["cuda"] = ctranslate2.get_cuda_device_count() > 0
+        info["cuda"] = ctranslate2.get_cuda_device_count() > 0 and _cuda_libs()
     except Exception:            # noqa: BLE001 - no ctranslate2, or a broken CUDA install
         pass
     return info

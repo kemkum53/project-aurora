@@ -21,11 +21,14 @@ if ($key -and $key.Installed -eq 1 -and (Test-Path (Join-Path $env:SystemRoot "S
 $exe = Join-Path $env:TEMP "aurora_vc_redist.x64.exe"
 try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  Log "downloading the Visual C++ runtime from Microsoft (25 MB)"
+  $ProgressPreference = "SilentlyContinue"     # Windows PowerShell's progress bar makes a download many times slower
   Invoke-WebRequest "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $exe -UseBasicParsing
   $sig = Get-AuthenticodeSignature $exe
   if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") {
     throw "the download is not signed by Microsoft ($($sig.Status))"
   }
+  Log "installing it (a minute or two)"
   $p = Start-Process $exe -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
   # 3010: installed, a restart finishes it; 1638: a newer one is installed
   if ($p.ExitCode -notin 0, 3010, 1638) { throw "its installer ended with $($p.ExitCode)" }

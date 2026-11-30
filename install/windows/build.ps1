@@ -69,7 +69,7 @@ $uv = (Get-Command uv -ErrorAction SilentlyContinue).Source
 if (-not $uv) { $uv = Join-Path $env:USERPROFILE ".local\bin\uv.exe" }
 if (-not (Test-Path $uv)) { throw "uv.exe not found (https://docs.astral.sh/uv/)" }
 Copy-Item $uv $payload -Force
-foreach ($f in "hub.ps1", "pair.ps1", "vcredist.ps1") { Copy-Item (Join-Path $here $f) $payload }
+foreach ($f in "hub.ps1", "pair.ps1", "vcredist.ps1", "uninstall.ps1") { Copy-Item (Join-Path $here $f) $payload }
 Get-ChildItem $payload -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
 Write-Output "payload: $payload (Aurora $version)"
 

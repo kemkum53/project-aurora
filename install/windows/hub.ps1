@@ -149,7 +149,11 @@ Log "hub install: $Mode, $url, language $Language, memory $(-not $NoMemory), voi
 
 function Wait-Code([scriptblock]$read) {      # $read: the setup code, or "" while the hub has not written it
   $code = ""
-  foreach ($i in 1..90) { $code = "$(& $read)".Trim(); if ($code) { break }; Start-Sleep -Seconds 2 }
+  foreach ($i in 1..90) {
+    $code = "$(& $read)".Trim(); if ($code) { break }
+    if ($i % 5 -eq 0) { Log "waiting for the hub's first start ($($i * 2) s)" }
+    Start-Sleep -Seconds 2
+  }
   $setup = Join-Path $Prefix "setup.json"
   Lock-File $setup                          # locked before the code is in it (AuroraSetup reads it elevated)
   @{ url = $url; code = $code; mode = $Mode } | ConvertTo-Json | Set-Content $setup -Encoding utf8
@@ -208,12 +212,14 @@ volumes:
 "@ -Encoding ascii
   Push-Location $dockerDir
   try {
+    Log "STEP hub-image"
     Log "building the hub image (a few minutes)"
     if ((Run "docker" @("compose", "build", "hub")) -ne 0) { throw "the hub image did not build" }
     foreach ($v in $volumes) { Run "docker" @("volume", "create", $v) | Out-Null }
     $fr = @("run", "--rm", "-v", "aurora-tls:/tls", "aurora-hub", "python3", "firstrun.py", "--tls", "/tls")
     if ($Https) { $fr += @("--https", $Address) }
     if ((Run "docker" $fr) -ne 0) { throw "the vault key and certificate could not be made" }
+    Log "STEP hub-start"
     if ((Run "docker" @("compose", "up", "-d", "--remove-orphans")) -ne 0) { throw "docker compose up failed" }
   } finally { Pop-Location }
   Wait-Code { $ErrorActionPreference = "Continue"; & docker run --rm -v aurora-state:/state aurora-hub cat /state/setup_code.txt 2>$null }
@@ -231,6 +237,8 @@ foreach ($p in @($port, 8097)) {
   }
 }
 # 1. Python and packages (Aurora's own, as for Aurora PC: in a folder only administrators can change)
+# "STEP <key>" lines: AuroraSetup's progress page shows the steps (its own words for each key)
+Log "STEP hub-python"
 $uv = Join-Path $Prefix "uv.exe"
 Copy-Item (Join-Path $Source "uv.exe") $uv -Force
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Prefix "python"
@@ -255,11 +263,13 @@ $reqs = Get-Content (Join-Path $Source "requirements.txt") | Where-Object {
   -not ($NoMemory -and $_ -match "^basic-memory") -and -not ($NoVoice -and $_ -match "^wyoming-piper") }
 $reqFile = Join-Path $env:TEMP "aurora-hub-requirements.txt"
 Set-Content $reqFile $reqs -Encoding ascii
+Log "STEP hub-packages"
 Log "packages (several minutes the first time)"
 if ((Run $uv @("pip", "install", "--python", $py, "-r", $reqFile)) -ne 0) { throw "the packages could not be installed" }
 Remove-Item $reqFile -Force
 
 # 2. The code
+Log "STEP hub-files"
 $app = Join-Path $Prefix "app"
 robocopy (Join-Path $Source "hub") $app /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "copying the hub failed (robocopy $LASTEXITCODE)" }
@@ -275,6 +285,7 @@ if ((Run $py $fr) -ne 0) { throw "the vault key and certificate could not be mad
 Remove-Item (Join-Path $data "state\setup_code.txt") -Force -ErrorAction SilentlyContinue
 
 # 4. The service (WinSW), as LocalService
+Log "STEP hub-start"
 New-Item -ItemType Directory -Force (Split-Path $svcExe) | Out-Null
 Copy-Item (Join-Path $Source "WinSW-x64.exe") $svcExe -Force
 $esc = { param($s) [Security.SecurityElement]::Escape($s) }
