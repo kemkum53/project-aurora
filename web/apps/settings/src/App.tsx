@@ -172,6 +172,11 @@ export default function App() {
         setLangs(s.languages); setWakes(s.wake_words || {}); setSetupData(s.config); setMode("setup");
         return true;
       };
+      // the installer opens /setup#code=XXXX-XXXX-XXXX: the code is entered for the user (the part after # never
+      // leaves the browser), then taken out of the address
+      const given = /(?:^#|&)code=([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})/.exec(location.hash)?.[1];
+      if (given) history.replaceState(null, "", location.pathname + location.search);
+      if (given && await tryCode(given.toUpperCase())) return;
       const kept = sessionStorage.getItem("aurora_setup_code");
       if (kept && await tryCode(kept)) return;
       setOv(<AskSetupCode onCode={tryCode} />);

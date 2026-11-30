@@ -60,7 +60,7 @@ en.Runtime=Checking the Microsoft Visual C++ runtime...
 en.Installing=Installing the Aurora hub (Python and packages: several minutes the first time)...
 en.InstallingPc=Installing Aurora PC...
 en.Pairing=Pairing this PC with the hub...
-en.DoneHub=Aurora's hub runs at %1.%n%nOpen it and enter the setup code %2 to finish (the language model, your name, devices).
+en.DoneHub=Aurora's hub runs at %1.%n%nFinish the setup in the browser (the language model, your name, devices): it opens with the setup code already entered. The code is %2, and it is on the clipboard too.
 en.DoneHubNoCode=Aurora's hub runs at %1.%n%nOpen it to finish the setup; the setup code is in %2.
 en.DonePc=Aurora PC is installed. Open it from the Start menu and connect it to your hub (Connection).
 en.OpenSetup=Open Aurora's setup in the browser
@@ -86,7 +86,7 @@ tr.Runtime=Microsoft Visual C++ çalışma zamanı denetleniyor...
 tr.Installing=Aurora hub'ı kuruluyor (Python ve paketler: ilk seferde birkaç dakika)...
 tr.InstallingPc=Aurora PC kuruluyor...
 tr.Pairing=Bu PC hub'a eşleştiriliyor...
-tr.DoneHub=Aurora'nın hub'ı %1 adresinde çalışıyor.%n%nAçıp kurulum kodunu (%2) girerek kurulumu bitirin (dil modeli, adınız, cihazlar).
+tr.DoneHub=Aurora'nın hub'ı %1 adresinde çalışıyor.%n%nKurulumu tarayıcıda bitirin (dil modeli, adınız, cihazlar): sayfa kurulum kodu girilmiş olarak açılır. Kod: %2 (panoya da kopyalandı).
 tr.DoneHubNoCode=Aurora'nın hub'ı %1 adresinde çalışıyor.%n%nKurulumu bitirmek için açın; kurulum kodu %2 içinde.
 tr.DonePc=Aurora PC kuruldu. Başlat menüsünden açıp hub'ınıza bağlayın (Bağlantı).
 tr.OpenSetup=Aurora'nın kurulumunu tarayıcıda aç
@@ -243,10 +243,15 @@ begin
   end;
 end;
 
+// the setup page with the code after # (it stays in the browser): the page enters it itself
 function HubUrl(Param: String): String;
+var
+  Code: String;
 begin
   Result := SetupValue('url');
+  Code := SetupValue('code');
   if Result <> '' then Result := Result + '/setup';
+  if (Result <> '') and (Code <> '') then Result := Result + '#code=' + Code;
 end;
 
 function HubRuns: Boolean;
@@ -257,6 +262,7 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 var
   Url, Code: String;
+  R: Integer;
 begin
   if CurPageID <> wpFinished then Exit;
   if WantHub then
@@ -264,7 +270,11 @@ begin
     Url := SetupValue('url');
     Code := SetupValue('code');
     if Code <> '' then
-      WizardForm.FinishedLabel.Caption := FmtMessage(CustomMessage('DoneHub'), [Url, Code])
+    begin
+      WizardForm.FinishedLabel.Caption := FmtMessage(CustomMessage('DoneHub'), [Url, Code]);
+      // on the clipboard too, for a browser on another computer
+      Exec(ExpandConstant('{cmd}'), '/c echo ' + Code + '| clip', '', SW_HIDE, ewWaitUntilTerminated, R);
+    end
     else if Url <> '' then
       WizardForm.FinishedLabel.Caption := FmtMessage(CustomMessage('DoneHubNoCode'), [Url, ExpandConstant('{commonappdata}\Aurora\hub\state\setup_code.txt')]);
   end
