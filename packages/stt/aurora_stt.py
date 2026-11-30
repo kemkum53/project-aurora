@@ -1,7 +1,12 @@
 """Speech to text inside Aurora and Aurora PC: faster-whisper in the process, no separate server.
 
-The engine looks at the machine itself: a usable NVIDIA GPU gets the large model in float16, anything else the
-small one in int8 on the CPU (a Raspberry Pi 5 does a sentence in a few seconds). Both can be overridden: the
+The engine looks at the machine itself: an NVIDIA GPU with 6 GB or more gets the large model in float16, a smaller
+one (4 GB, a GTX 1650) the small model in int8, anything else the small one in int8 on the CPU (a Raspberry Pi 5
+does a sentence in a few seconds). The GTX 16 series gets no float16 (it is slow or wrong there).
+
+A GPU is tried in a separate process first (probe): a broken CUDA library or driver can end the process that
+loads it, not only raise an error, and then the whole hub would go with it. The probe's answer is kept per card,
+driver and model, so it runs once; a GPU that failed is not tried again until one of those changes. Both can be overridden: the
 device ("auto", "cuda", "cpu") and the model (a faster-whisper size like "small" / "large-v3-turbo", a Hugging Face
 repository of a CTranslate2 model, or a folder with one: a fine-tuned model of your own works the same way).
 
@@ -15,11 +20,13 @@ is not heard as "ora ora".
 pcm: 16 kHz mono signed 16-bit little-endian.
 """
 
+import json
 import logging
 import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import threading
 import time
 
@@ -29,7 +36,25 @@ RATE = 16000
 GPU_MODEL = "large-v3-turbo"
 CPU_MODEL = "small"
 SIZES = ["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"]
-MIN_GPU_MB = 3500                 # large-v3-turbo in float16 needs about 2.5 GB
+SMALL_GPU_MODEL = "small"
+MIN_GPU_MB = 3500                 # below this the CPU: the desktop takes 0.3-0.5 GB of a 4 GB card
+BIG_GPU_MB = 6000                 # large-v3-turbo in float16 needs about 2.5 GB and room for the work
+PROBE_TIMEOUT = 1800              # the probe downloads the model the first time
+REPORT = None                     # report(code, detail): the hub's problems.report (codes in hub/app/problems.py)
+
+
+def _report(code, detail):
+    try:
+        if REPORT:
+            REPORT(code, detail)
+    except Exception:                 # noqa: BLE001
+        pass
+
+
+def no_fp16(gpu):
+    """Cards where float16 is slow or gives wrong results (GTX 16xx and MX: Turing without tensor cores)."""
+    g = (gpu or "").upper()
+    return "GTX 16" in g or " MX4" in g or " MX5" in g
 MAX_TOKENS = 160                  # a long dictated sentence fits; a hallucinated loop stops
 
 
@@ -66,16 +91,17 @@ def available():
 
 def hardware():
     """What this machine has for speech: {"cuda", "gpu", "vram_mb", "cpus"}."""
-    info = {"cuda": False, "gpu": None, "vram_mb": None, "cpus": os.cpu_count() or 1}
+    info = {"cuda": False, "gpu": None, "vram_mb": None, "driver": None, "cpus": os.cpu_count() or 1}
     if shutil.which("nvidia-smi"):
         try:
-            r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+            r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
+                                "--format=csv,noheader,nounits"],
                                capture_output=True, text=True, timeout=8,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             line = (r.stdout or "").strip().splitlines()[0] if r.returncode == 0 and r.stdout.strip() else ""
             if line:
-                name, mb = [x.strip() for x in line.rsplit(",", 1)]
-                info.update(gpu=name, vram_mb=int(float(mb)))
+                name, mb, driver = [x.strip() for x in line.rsplit(",", 2)]
+                info.update(gpu=name, vram_mb=int(float(mb)), driver=driver)
         except (OSError, subprocess.SubprocessError, ValueError, IndexError):
             pass
     try:
@@ -90,12 +116,79 @@ def hardware():
 def plan(device="auto", model="auto", hw=None):
     """(device, compute type, model) for these wishes on this machine."""
     hw = hw if hw is not None else hardware()
-    gpu_ok = hw["cuda"] and (hw["vram_mb"] or MIN_GPU_MB) >= MIN_GPU_MB if (model or "auto") == "auto" else hw["cuda"]
+    vram = hw.get("vram_mb")
+    auto = (model or "auto") == "auto"
+    gpu_ok = hw["cuda"] and (not auto or (vram or MIN_GPU_MB) >= MIN_GPU_MB)
     use = "cuda" if device in ("auto", "cuda", "", None) and gpu_ok else "cpu"
     if device == "cuda" and use != "cuda":
         log.warning("no usable GPU here: speech recognition runs on the CPU")
-    chosen = model if model and model != "auto" else (GPU_MODEL if use == "cuda" else CPU_MODEL)
-    return use, ("float16" if use == "cuda" else "int8"), chosen
+    if use == "cpu":
+        return "cpu", "int8", (CPU_MODEL if auto else model)
+    big = vram is None or vram >= BIG_GPU_MB
+    chosen = (GPU_MODEL if big else SMALL_GPU_MODEL) if auto else model
+    if no_fp16(hw.get("gpu")):
+        compute = "int8"                 # int8 weights, float32 for the rest
+    else:
+        compute = "float16" if big else "int8_float16"
+    return "cuda", compute, chosen
+
+
+def _probe_file(cache):
+    return pathlib.Path(cache or os.path.expanduser("~/.cache")) / "stt_gpu_probe.json"
+
+
+def _probe_key(hw, model, compute):
+    try:
+        import ctranslate2
+        ct = ctranslate2.__version__
+    except Exception:                    # noqa: BLE001
+        ct = "?"
+    return f"{hw.get('gpu')}|{hw.get('driver')}|{model}|{compute}|{ct}"
+
+
+def gpu_probe(model, compute, cache, hw):
+    """(ok, detail): the model loaded and ran on the GPU in a separate process. Kept per card, driver, model."""
+    f = _probe_file(cache)
+    key = _probe_key(hw, model, compute)
+    try:
+        known = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        known = {}
+    # a failure is tried again after a day (a download that failed looks the same); the probe cannot hurt the hub
+    if key in known and (known[key]["ok"] or time.time() - known[key].get("t", 0) < 86400):
+        return known[key]["ok"], known[key].get("detail", "")
+    log.info("speech recognition: trying %s (%s) on the GPU in a separate process first", model, compute)
+    try:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--probe", model, compute, cache or ""],
+                           capture_output=True, text=True, timeout=PROBE_TIMEOUT,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        ok = r.returncode == 0
+        tail = " | ".join((r.stderr or r.stdout or "").strip().splitlines()[-6:])
+        detail = "" if ok else f"exit code {r.returncode} ({r.returncode & 0xFFFFFFFF:#x}): {tail}"[:800]
+    except subprocess.TimeoutExpired:
+        ok, detail = False, f"no answer in {PROBE_TIMEOUT} s"
+    except OSError as e:
+        return True, f"probe not run: {e}"      # cannot test: load as before
+    known[key] = {"ok": ok, "detail": detail, "t": int(time.time())}
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(known, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+    return ok, detail
+
+
+def _probe_main(model, compute, cache):
+    """python aurora_stt.py --probe <model> <compute> <cache>: load on the GPU and run a second of silence."""
+    logging.basicConfig(level=logging.WARNING)
+    _cuda_dlls()
+    import numpy as np
+    from faster_whisper import WhisperModel
+    m = WhisperModel(model, device="cuda", compute_type=compute, download_root=cache or None)
+    list(m.transcribe(np.zeros(RATE, np.float32), language="en", beam_size=1, without_timestamps=True,
+                      max_new_tokens=8)[0])
+    print("ok")
+    return 0
 
 
 class Engine:
@@ -133,15 +226,24 @@ class Engine:
             self._load()
         except Exception as e:      # noqa: BLE001
             log.error("speech recognition could not load: %s", e)
+            if "not installed" not in str(e):
+                _report("AUR-201", str(e))
 
     def _load(self):
         if not available():
             self.state.update(state="error", error="faster-whisper is not installed")
+            _report("AUR-203", "")
             raise RuntimeError("faster-whisper is not installed")
         from faster_whisper import WhisperModel
         if self.hw is None:
             self.hw = hardware()
         device, compute, model = plan(self.want["device"], self.want["model"], self.hw)
+        if device == "cuda":
+            ok, detail = gpu_probe(model, compute, self.cache, self.hw)
+            if not ok:
+                log.warning("the GPU failed the test (%s): speech recognition runs on the CPU", detail)
+                _report("AUR-202", f"{self.hw.get('gpu')}, driver {self.hw.get('driver')}, {model} {compute}: {detail}")
+                device, compute, model = plan("cpu", self.want["model"], self.hw)
         with self.lock:
             if self.model is not None:
                 return
@@ -161,6 +263,7 @@ class Engine:
                     self.state.update(state="error", error=str(e)[:300])
                     raise
                 log.warning("the GPU cannot run the model (%s); using the CPU", e)
+                _report("AUR-202", f"{self.hw.get('gpu')}: {e}")
                 self.model = None
                 device, compute, model = plan("cpu", self.want["model"], self.hw)
                 self.state.update(device=device, compute=compute, model=model)
@@ -213,3 +316,7 @@ def describe(status):
     where = (status.get("gpu") or "GPU") if status.get("device") == "cuda" else "CPU"
     where = where.replace("NVIDIA ", "").replace("GeForce ", "")
     return f"{where} · {status.get('model') or '?'}"
+
+
+if __name__ == "__main__" and len(sys.argv) == 5 and sys.argv[1] == "--probe":
+    sys.exit(_probe_main(sys.argv[2], sys.argv[3], sys.argv[4]))

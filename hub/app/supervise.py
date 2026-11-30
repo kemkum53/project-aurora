@@ -9,7 +9,8 @@ started again at once after a restart, and after a crash with a growing pause (2
 start does not spin.
 
 Stopping the service: WinSW sends Ctrl+C and then ends the whole process tree; the child is stopped with it.
-Small on purpose: no hub module is imported here (they load the settings and the models).
+Small on purpose: no hub module is imported here (they load the settings and the models), only problems.py (it
+needs paths.py alone) to note a crash as AUR-101 with the last lines of the hub's log.
 """
 import os
 import subprocess
@@ -21,6 +22,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def log(msg):
     print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} INFO supervise: {msg}", file=sys.stderr, flush=True)
+
+
+def _crash(code, ran):
+    try:
+        import paths
+        import problems
+        tail = ""
+        try:
+            with open(paths.STATE / "logs" / "hub.log", "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - 6000))
+                tail = " | ".join(f.read().decode("utf-8", "replace").strip().splitlines()[-10:])
+        except OSError:
+            pass
+        problems.report("AUR-101", f"exit code {code} ({code & 0xFFFFFFFF:#x}) after {ran:.0f} s; last log lines: {tail}")
+    except Exception as e:              # noqa: BLE001 - never stop the keeper over a note
+        log(f"could not note the crash: {e}")
 
 
 def run(script=None):
@@ -51,6 +69,7 @@ def run(script=None):
         if ran > 120:
             pause = 2
         log(f"the hub stopped with code {code} after {ran:.0f} s: started again in {pause} s")
+        _crash(code, ran)
         time.sleep(pause)
         pause = min(pause * 2, 60)
 

@@ -226,6 +226,9 @@
     "a mail": "bir e-posta",
     "the screen": "ekrandaki bir metin",
     "outside text": "dışarıdan bir metin",
-    "do something": "bir şey yapmak"
+    "do something": "bir şey yapmak",
+    "My AI connection refused my key. Check it under Language model on the settings page.": "Yapay zekâ bağlantım anahtarımı kabul etmedi. Ayarlar sayfasında Dil modeli altından kontrol et.",
+    "My AI connection's limit is used up for now. Try again later, or choose another model.": "Yapay zekâ bağlantımın kullanım limiti şimdilik doldu. Daha sonra tekrar dene ya da başka bir model seç.",
+    "My AI connection answered with an error, I could not do that right now.": "Yapay zekâ bağlantım hata döndürdü, bunu şu an yapamadım."
   }
 }

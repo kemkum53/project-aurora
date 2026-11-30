@@ -20,12 +20,12 @@ export const Mono = ({ name, bg }: { name: string; bg?: string }) =>
 
 export default function Overview() {
   const t = useT();
-  const { cfg, langs, wakes, plugins, builtin, services, adp, arms, go } = useApp();
+  const { cfg, langs, wakes, plugins, builtin, services, adp, arms, go, problems } = useApp();
   const all = allDevices(adp, arms), online = all.filter((a) => a.online);
   const svcBad = services.filter((s) => s.on && s.installed !== false && !s.reachable);   // "not installed" is a choice, not a failure
   const plOn = plugins.filter((p) => p.enabled), plBad = plOn.filter((p) => !p.running);
   const req = arms.requests.length + (adp.pending || []).length;
-  const issues = svcBad.length + plBad.length + (cfg.llm_model ? 0 : 1);
+  const issues = svcBad.length + plBad.length + (cfg.llm_model ? 0 : 1) + problems.length;
   const wake = (wakes && wakes[cfg.wake_word]) || cfg.wake_word;
   const chip = (dot: string | null, text: string) => <span className="chip">{dot != null ? <span className={`dot ${dot}`} /> : null}<span>{text}</span></span>;
   const order = (k: string) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? 9 : i; };
@@ -37,6 +37,10 @@ export default function Overview() {
       {arms.requests.length ? (
         <Banner><span className="grow">{t(arms.requests.length === 1 ? "{n} device wants to connect." : "{n} devices want to connect.", { n: arms.requests.length })}</span>
           <Button small onClick={() => go("devices")}>{t("Devices")}</Button></Banner>) : null}
+      {problems.length ? (
+        <Banner><span className="grow">{problems.length === 1 ? t("{code}: {x}", { code: problems[0].code, x: t(problems[0].title) })
+          : t("{n} problems, each with a code and what to do.", { n: problems.length })}</span>
+          <Button small onClick={() => go("problems")}>{t("Problems")}</Button></Banner>) : null}
       <Hero
         hi={<><span>{greeting(t)}</span>{cfg.user_name ? <> · <span className="g">{cfg.user_name}</span></> : null}</>}
         say={issues ? <span>{issues === 1 ? t("One thing needs you.") : t("{n} things need you.", { n: issues })}</span>

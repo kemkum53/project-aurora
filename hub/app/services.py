@@ -23,6 +23,7 @@ import urllib.parse
 
 import config
 import paths
+import problems
 
 log = logging.getLogger("services")
 _NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -129,6 +130,17 @@ class _Job:
 _JOB = None
 
 SPECS = {"memory": ("memory", _memory), "tts": ("voice", _voice)}     # config switch -> (name, command)
+CODES = {"memory": "AUR-301", "voice": "AUR-302"}
+
+
+def _tail(path, n=12):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 8000))
+            return " | ".join(f.read().decode("utf-8", "replace").strip().splitlines()[-n:])
+    except OSError:
+        return ""
 
 
 class Service:
@@ -146,6 +158,7 @@ class Service:
             spec = self.make()
             if not spec:
                 log.warning("%s: its program is not installed; it stays off", self.name)
+                problems.report("AUR-303", f"{self.name} is switched on but its program is not installed", self.name)
                 return
             cmd, env = spec
             started = time.monotonic()
@@ -155,14 +168,23 @@ class Service:
                                                  stdin=subprocess.DEVNULL, creationflags=_NO_WINDOW)
                     _JOB.add(self.proc.pid)
                     log.info("%s started (pid %s)", self.name, self.proc.pid)
-                    code = self.proc.wait()
+                    try:
+                        code = self.proc.wait(timeout=120)
+                    except subprocess.TimeoutExpired:   # runs for two minutes: a problem it had is gone
+                        problems.resolve(CODES.get(self.name, ""), self.name)
+                        code = self.proc.wait()
             except OSError as e:
                 log.error("%s: %s", self.name, e)
                 code = None
             if self.stop.is_set():
                 return
-            wait = 2 if time.monotonic() - started > 120 else min(wait * 2, 60)
-            log.warning("%s stopped (%s); again in %d s", self.name, code, wait)
+            ran = time.monotonic() - started
+            wait = 2 if ran > 120 else min(wait * 2, 60)
+            log.warning("%s stopped (%s) after %.0f s; again in %d s", self.name, code, ran, wait)
+            if wait >= 8:                   # the third quick stop in a row: not a one-off
+                problems.report(CODES.get(self.name, "AUR-303"),
+                                f"exit code {code} after {ran:.0f} s; its log: {_tail(logs / f'{self.name}.log')}",
+                                self.name)
             self.stop.wait(wait)
 
     def close(self):

@@ -1,5 +1,6 @@
 """supervise.py, the Windows service's keeper: the hub's exit (a restart) starts it again at once, a crash after a
-pause, and the child knows it is the child."""
+pause, and the child knows it is the child; a crash is noted as AUR-101."""
+import json
 import os
 import pathlib
 import subprocess
@@ -31,7 +32,8 @@ if n == 3: sys.exit(3)
 time.sleep(30)
 """)
     keeper = subprocess.Popen([sys.executable, "-c", f"import sys; sys.path.insert(0, {str(APP)!r}); import supervise; "
-                               f"supervise.run({str(fake)!r})"], stderr=subprocess.PIPE, text=True)
+                               f"supervise.run({str(fake)!r})"], stderr=subprocess.PIPE, text=True,
+                              env=dict(os.environ, AURORA_DATA=d))
     t0 = time.monotonic()
     while time.monotonic() - t0 < 15 and (not runs.exists() or len(runs.read_text().split()) < 4):
         time.sleep(0.2)
@@ -43,5 +45,8 @@ time.sleep(30)
     check("the child knows it is the child", set(lines), {"1"})
     check("a crash waits before the next start (2 s)", 2 <= took < 10, True)
     check("the keeper says why", "restarts" in out and "code 3" in out, True)
+    noted = [json.loads(x) for x in (pathlib.Path(d) / "state" / "problems.jsonl").read_text().splitlines()]
+    check("the crash is noted (not the restarts)", [(r["code"], r["detail"][:12]) for r in noted],
+          [("AUR-101", "exit code 3 ")])
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

@@ -32,6 +32,24 @@ import paths  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("main")
+
+
+def _log_file():
+    """The hub's own log in state/logs/hub.log (1 MB x 4), whatever runs it (service, systemd, Docker, a terminal):
+    Settings > Problems > Download diagnostics reads it."""
+    from logging.handlers import RotatingFileHandler
+    try:
+        d = paths.STATE / "logs"
+        d.mkdir(parents=True, exist_ok=True)
+        h = RotatingFileHandler(d / "hub.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    except OSError as e:
+        log.warning("no log file: %s", e)
+        return
+    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.getLogger().addHandler(h)
+
+
+_log_file()
 # a model download (faster-whisper from Hugging Face) logs every file request at INFO: dozens of lines per start
 for _noisy in ("httpx", "httpx2", "huggingface_hub"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
@@ -94,7 +112,13 @@ def hub_url():
 
 def main():
     import firstrun
+    import problems
     import services
+    try:
+        import aurora_stt
+        aurora_stt.REPORT = problems.report     # speech recognition's problems get their codes (AUR-2xx)
+    except ImportError:
+        pass
     try:
         firstrun.vault_key()                # a new install's vault key (Docker: generate_config.sh made it already)
     except OSError as e:                    # Docker mounts tls/ read-only

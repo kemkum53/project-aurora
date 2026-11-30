@@ -26,7 +26,7 @@ jobs:
       - run: pip install cryptography websockets pillow pytest numpy
       - name: Hub
         run: |
-          for t in adplink brain_cache confirm hub mail mcp panels phone_crypto plugin_host presence schedule screens \
+          for t in adplink brain_cache confirm hub mail mcp panels phone_crypto plugin_host presence problems schedule screens \
                    script_tools speechlog supervise tts vault wakewords web_port webpush; do
             echo "::group::$t"; python tools/test_$t.py || exit 1; echo "::endgroup::"
           done

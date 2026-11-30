@@ -18,6 +18,7 @@ import pathlib
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -1017,6 +1018,29 @@ def camera_presets():
     return []
 
 
+def _llm_problem(e):
+    """(problem code, what Aurora says) for a failed model call."""
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code in (401, 403):
+            return "AUR-401", "My AI connection refused my key. Check it under Language model on the settings page."
+        if e.code == 429:
+            return "AUR-402", "My AI connection's limit is used up for now. Try again later, or choose another model."
+        return "AUR-404", "My AI connection answered with an error, I could not do that right now."
+    if isinstance(e, OSError):             # URLError, refused, timeout
+        return "AUR-403", "I cannot reach my AI connection right now, try again in a moment."
+    return "AUR-404", "Something went wrong, I could not do that right now."
+
+
+def _llm_detail(e):
+    if isinstance(e, urllib.error.HTTPError):
+        try:
+            body = e.read(600).decode("utf-8", "replace")
+        except Exception:                  # noqa: BLE001
+            body = ""
+        return f"HTTP {e.code} {e.reason}: {body}"
+    return f"{type(e).__name__}: {e}"
+
+
 class Brain:
     """Handles one utterance at a time for the hub (hub.Hub.ask)."""
 
@@ -1029,16 +1053,22 @@ class Brain:
         _turn.source = source
         if not text and not image:
             return lang.t(hub.NO_CATCH), None
+        import problems
         if not (LLM_KEY and LLM_MODEL):
+            problems.report("AUR-405", "", "brain")
             return lang.t("The language model is not set up."), None
         try:
             _, reply = ask_llm(text, camera_presets(), self.snapshot, history=history, source=source, image=image)
         except Exception as e:
             log.warning("llm failed: %s", e)
             # Say why: "Why can't you do it?" got the same sentence again (2026-11-17, the proxy was down).
-            down = isinstance(e, OSError)      # URLError, refused, timeout
-            return lang.t("I cannot reach my AI connection right now, try again in a moment." if down else
-                          "Something went wrong, I could not do that right now."), None
+            # An HTTP error is an OSError too, but the provider answered: a refused key or a used-up limit is
+            # not "cannot reach" (a friend's free OpenRouter model, 50 a day, 2026-11-30).
+            code, say = _llm_problem(e)
+            problems.report(code, f"{LLM_MODEL} at {LLM_URL}: {_llm_detail(e)}", "brain")
+            return lang.t(say), None
+        problems.resolve("AUR-403", "brain")
+        problems.resolve("AUR-402", "brain")
         return reply or lang.t(hub.NO_CATCH), None
 
     @staticmethod

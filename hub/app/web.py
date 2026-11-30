@@ -685,6 +685,23 @@ def serve(port):
                                 "phone_ip": config.get("phone_ip"), "phone_mac": (config.get("phone_mac") or "").lower()})
             elif method == "GET" and path == "/api/hub/services":
                 self._json({"services": services_status()})
+            elif method == "GET" and path == "/api/hub/problems":
+                import problems
+                self._json({"problems": problems.active()})
+            elif method == "POST" and path == "/api/hub/problems/dismiss":
+                import problems
+                problems.dismiss(self._body().get("code"))
+                self._json({"problems": problems.active()})
+            elif method == "GET" and path == "/api/hub/diagnostics":
+                import diag
+                import services as children
+                rows = {r["id"]: ("on" if r["on"] else "off") + (", answers" if r["reachable"] else ", no answer")
+                        for r in services_status()}
+                if children.RUNNING:          # without Docker: the hub's own child processes
+                    rows.update({f"{k} (process)": v for k, v in children.status().items()})
+                name = time.strftime("aurora-diagnostics-%Y%m%d-%H%M.txt")
+                self._send(200, diag.build(rows).encode("utf-8"), "text/plain; charset=utf-8",
+                           {"Content-Disposition": f'attachment; filename="{name}"'})
             elif method == "GET" and re.fullmatch(r"/api/hub/arms/[a-z0-9]+/preview", path):
                 jpeg = arm_preview(path.split("/")[4])
                 return self._send(200, jpeg, "image/jpeg") if jpeg else self._json({"error": "no image"}, 404)

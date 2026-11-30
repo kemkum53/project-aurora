@@ -17,12 +17,13 @@ import Home from "./pages/Home";
 import Model from "./pages/Model";
 import Overview from "./pages/Overview";
 import Plugins from "./pages/Plugins";
+import Problems, { type Problem } from "./pages/Problems";
 import Services from "./pages/Services";
 import VoicePage from "./pages/Voice";
 import Wizard from "./pages/Wizard";
 
 const PAGES: [string, string][] = [["overview", "Overview"], ["assistant", "Assistant"], ["voice", "Voice"], ["model", "Language model"],
-  ["devices", "Devices"], ["services", "Services"], ["plugins", "Plugins"], ["home", "Home"]];
+  ["devices", "Devices"], ["services", "Services"], ["plugins", "Plugins"], ["home", "Home"], ["problems", "Problems"]];
 
 /** Secret fields: the hub never sends them; empty = keep the saved one ("saved · type to change"). */
 export const isSecret = (k: string) => /(_key|_token)$/.test(k);
@@ -35,6 +36,7 @@ export type Ctx = {
   cfg: Cfg; langs: Record<string, string>; wakes: Record<string, string>;
   plugins: Plugin[]; builtin: Builtin[]; services: Service[]; adp: Adp; arms: Arms; screens: Screens;
   voice: Any | null; tts: Any | null; voiceErr: string; ttsErr: string; setVoice: (f: (v: Any) => Any) => void;
+  problems: Problem[]; loadProblems: () => Promise<void>;
   loadPlugins: () => Promise<Plugin[]>; loadServices: () => Promise<void>; loadAdp: () => Promise<void>;
   loadDevices: () => Promise<void>; loadScreens: () => Promise<void>; loadVoice: () => Promise<void>; loadTts: () => Promise<void>;
   refreshWakes: () => Promise<void>;
@@ -61,6 +63,7 @@ export default function App() {
   const [plugins, setPlugins] = useState<Plugin[]>([]);
   const [builtin, setBuiltin] = useState<Builtin[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [problems, setProblems] = useState<Problem[]>([]);
   const [adp, setAdp] = useState<Adp>({ pending: [], devices: [] });
   const [arms, setArms] = useState<Arms>({ arms: [], requests: [] });
   const [screens, setScreens] = useState<Screens>({ screens: [], requests: [], me: null });
@@ -86,6 +89,9 @@ export default function App() {
     return d.plugins as Plugin[];
   }, []);
   const loadServices = useCallback(async () => { setServices((await call("/api/hub/services")).services); }, []);
+  const loadProblems = useCallback(async () => {
+    try { setProblems((await call("/api/hub/problems")).problems || []); } catch { /* an older hub */ }
+  }, []);
   const loadScreens = useCallback(async () => {
     let r: Any;
     try { r = await call("/api/hub/screens"); } catch { return; }
@@ -193,8 +199,8 @@ export default function App() {
     loadVoice().catch((e) => setVoiceErr(e.message));
     loadTts().catch((e) => setTtsErr(tr("Could not load the voice settings: {e}", { e: e.message })));
     await loadDevices();
-    await Promise.all([loadPlugins(), loadServices()]);
-  }, [askKey, loadDevices, loadPlugins, loadServices, loadTts, loadVoice]);
+    await Promise.all([loadPlugins(), loadServices(), loadProblems()]);
+  }, [askKey, loadDevices, loadPlugins, loadServices, loadProblems, loadTts, loadVoice]);
 
   useEffect(() => {
     onUnauthorized(askKey);
@@ -306,7 +312,7 @@ export default function App() {
   }, [guard]);
 
   const ctx: Ctx = {
-    cfg, langs, wakes, plugins, builtin, services, adp, arms, screens, voice, tts, voiceErr, ttsErr, setVoice,
+    cfg, langs, wakes, plugins, builtin, services, adp, arms, screens, voice, tts, voiceErr, ttsErr, setVoice, problems, loadProblems,
     loadPlugins, loadServices, loadAdp, loadDevices, loadScreens, loadVoice, loadTts, refreshWakes,
     val, base, placeholder, lval, lbase,
     set: (k, v) => setDraft((d) => ({ ...d, [k]: v })),
@@ -325,8 +331,8 @@ export default function App() {
 
   const all = allDevices(adp, arms);
   const online = all.filter((a) => a.online).length;
-  const nav = PAGES.map(([id, title]) => ({ id, title, icon: id, count: id === "devices" && all.length ? `${online}/${all.length}` : "" }));
-  const Body = { overview: Overview, assistant: Assistant, voice: VoicePage, model: Model, devices: Devices, services: Services, plugins: Plugins, home: Home }[page] || Overview;
+  const nav = PAGES.map(([id, title]) => ({ id, title, icon: id, count: id === "devices" && all.length ? `${online}/${all.length}` : id === "problems" && problems.length ? String(problems.length) : "" }));
+  const Body = { overview: Overview, assistant: Assistant, voice: VoicePage, model: Model, devices: Devices, services: Services, plugins: Plugins, home: Home, problems: Problems }[page] || Overview;
 
   return (
     <AppCtx.Provider value={ctx}>
