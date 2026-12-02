@@ -83,7 +83,7 @@ export default function Vault() {
   return (
     <Page title={t("Vault")} desc={t("Passwords, codes and keys Aurora keeps encrypted on the hub. The language model never sees a value, only its name; a PC types it when a task needs it.")}
       actions={<Button onClick={() => setEdit({ name: "", value: "", kind: "password", pc: "ask" })}>{t("Add secret")}</Button>}>
-      {d.secrets.length > 6 ? <input type="search" className="vsearch" placeholder={t("Search")} value={q} onChange={(e) => setQ(e.target.value)} /> : null}
+      {d.secrets.length > 6 ? <input type="text" role="searchbox" className="vsearch" placeholder={t("Search")} value={q} onChange={(e) => setQ(e.target.value)} /> : null}
       <div className="list">
         {!list.length ? <div className="row"><div className="grow"><div className="t">{q ? t("Nothing found") : t("The vault is empty")}</div>
           <div className="s">{t("Add a secret here, or tell Aurora one: it is put here by itself.")}</div></div></div> : null}

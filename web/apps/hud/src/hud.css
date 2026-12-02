@@ -288,13 +288,14 @@ button { font: inherit; color: inherit; }
 .abtn.talk.busy { opacity: .6; cursor: wait; }
 @keyframes recpulse { 50% { box-shadow: 0 0 0 10px rgba(224, 69, 95, .18); } }
 .abtn.hush { color: #ff9a9a; }
-.vol { position: relative; display: flex; }
+.vol { position: static; display: flex; }
 .abtn.vbtn.on { color: var(--text); background: rgba(46, 29, 74, .85); }
 .volpop { position: absolute; right: 0; bottom: calc(100% + 10px); width: min(300px, calc(100vw - 2 * var(--padx))); box-sizing: border-box;
   padding: 12px 16px 10px; border-radius: 18px; background: rgba(23, 14, 38, .92); backdrop-filter: blur(10px); border: 1px solid var(--line-strong); }
 .volpop .vlabel { display: block; font-size: 13px; color: var(--dim); margin-bottom: 4px; }
 .volpop .vrow { display: flex; align-items: center; gap: 8px; }
-.volpop input[type=range] { flex: 1; min-width: 0; accent-color: var(--violet); height: 28px; margin: 0; }
+.volpop input[type=range] { flex: 1; min-width: 0; accent-color: var(--violet); height: 28px; margin: 0; padding: 0;
+  border: 0; background: none; box-shadow: none; }
 .volpop .vval { width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 15px; }
 .field { display: flex; align-items: flex-end; gap: 4px; width: min(640px, 60vw); min-height: 58px; padding: 7px 7px 7px 18px; position: relative;
   background: rgba(23, 14, 38, .88); backdrop-filter: blur(10px); border: 1px solid var(--line-strong); border-radius: 20px; }
