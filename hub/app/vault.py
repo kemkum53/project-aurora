@@ -38,7 +38,16 @@ LABEL_RE = re.compile(r"«secret:([\w.-]+)»")
 IBAN = re.compile(r"(?i)\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b")
 CARD = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 TR_ID = re.compile(r"\b[1-9]\d{10}\b")
-LONG_KEY = re.compile(r"\b(?=[A-Za-z0-9_\-+=]*\d)(?=[A-Za-z0-9_\-+=]*[A-Za-z])[A-Za-z0-9_\-+=]{24,}\b")
+# "=" only as base64 padding at the end: inside, it took "trackingId=<uuid>" whole as one key (2026-12-02)
+LONG_KEY = re.compile(r"\b(?=[A-Za-z0-9_\-+]*\d)(?=[A-Za-z0-9_\-+]*[A-Za-z])[A-Za-z0-9_\-+]{24,}(?:={1,2}|\b)")
+# Web addresses: their long parts are ids (a tracking id, a YouTube "pp=" value, a site id), kept in the vault ten
+# at a time from shopping and YouTube pages (2026-12-02). Only a parameter named like a secret is masked there.
+URL = re.compile(r"(?i)\b(?:https?://|www\.)[^\s<>\"'«»]+")
+URL_SECRET_PARAM = re.compile(r"(?i)(?:^|[?&#;])(?:[\w.-]*(?:token|secret|passw(?:or)?d|api[_-]?key|apikey|"
+                              r"access[_-]?key|sig|signature|auth|session|sid|credential)[\w.-]*)=$")
+# Public ids with a known shape: YouTube channels (UC + 22) and playlists (PL/UU/OL/RD...).
+PUBLIC_ID = re.compile(r"(?:UC|UU|PL|OL|RD|FL|LL)[\w-]{16,40}")
+UUID = re.compile(r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 KNOWN_PREFIX = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
                           r"AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|"
                           r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})\b")
@@ -372,7 +381,13 @@ def redact(text, keep=False):
         if re.fullmatch(r"20\d{6}-\d{6}", m.group(0).strip()):
             return m.group(0)
         digits = re.sub(r"\D", "", m.group(0))
-        return label(digits, "card") if 13 <= len(digits) <= 19 and _luhn(digits) else m.group(0)
+        # cards start with 2-6 (Visa, Mastercard, Amex...) or 9792 (Troy): an order number starting with 7 that
+        # passed Luhn was kept as a card (2026-12-02)
+        issuer = digits[:1] in "23456" or digits.startswith("9792")
+        if not (13 <= len(digits) <= 19 and issuer and _luhn(digits)):
+            return m.group(0)
+        tail = m.group(0)[len(m.group(0).rstrip(" -")):]       # the separator CARD took after the number
+        return label(digits, "card") + tail
     out = _outside(out, lambda p: CARD.sub(card, p))
     out = _outside(out, lambda p: TR_ID.sub(lambda m: label(m.group(0), "id_number") if _tr_id(m.group(0))
                                             else m.group(0), p))
@@ -383,7 +398,9 @@ def redact(text, keep=False):
         # and variable names (CF_DNS_API_TOKEN) followed these words in memory notes (2026-11-13).
         looks_secret = (any(c.isdigit() for c in value) or any(not c.isalnum() for c in value)
                         or (any(c.isupper() for c in value[1:]) and any(c.islower() for c in value)))
-        if (lang.L().lower(value) in _stop() or value.startswith(("«secret:", "(", "http", "D:", "C:")) or len(value) < 4
+        # code and templates after the word ("password `export ...`", "password {name}") are not values (2026-12-02)
+        if (lang.L().lower(value) in _stop() or value.startswith(("«secret:", "(", "http", "D:", "C:", "`", "{", "[", "<", "$", "%"))
+                or "{" in value or "}" in value or len(value) < 4
                 or not looks_secret or "\\" in value or "/" in value or re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+", value)
                 or FILE_NAME.fullmatch(value)):
             return m.group(0)
@@ -391,14 +408,19 @@ def redact(text, keep=False):
         return m.group(0)[:m.start(1) - m.start(0)] + label(value, kind) + m.group(1)[len(value):]
     out = _outside(out, lambda p: _keyword_value().sub(keyword, p))
 
-    def long_key(m):
+    def long_key(m, p):
         # Keys mix digits with upper and lower case; slugs and file names ("08-print-tracker-production")
         # are lower-case words with a few digits.
         s = m.group(0)
+        if UUID.fullmatch(s.rstrip("=")) or PUBLIC_ID.fullmatch(s.rstrip("=")):
+            return s
+        url = next((u for u in URL.finditer(p) if u.start() <= m.start() < u.end()), None)
+        if url is not None and not URL_SECRET_PARAM.search(p[url.start():m.start()]):
+            return s
         digits = sum(c.isdigit() for c in s)
         mixed = any(c.isupper() for c in s) and any(c.islower() for c in s)
         return label(s, "key") if digits >= 3 and (mixed or _entropy(s) > 4.2) else s
-    out = _outside(out, lambda p: LONG_KEY.sub(long_key, p))
+    out = _outside(out, lambda p: LONG_KEY.sub(lambda m: long_key(m, p), p))
     if found:
         log.info("masked %d secret(s): %s", len(found), ", ".join(found))
     return out, found
