@@ -19,11 +19,12 @@ import Overview from "./pages/Overview";
 import Plugins from "./pages/Plugins";
 import Problems, { type Problem } from "./pages/Problems";
 import Services from "./pages/Services";
+import Vault from "./pages/Vault";
 import VoicePage from "./pages/Voice";
 import Wizard from "./pages/Wizard";
 
 const PAGES: [string, string][] = [["overview", "Overview"], ["assistant", "Assistant"], ["voice", "Voice"], ["model", "Language model"],
-  ["devices", "Devices"], ["services", "Services"], ["plugins", "Plugins"], ["home", "Home"], ["problems", "Problems"]];
+  ["devices", "Devices"], ["services", "Services"], ["plugins", "Plugins"], ["home", "Home"], ["vault", "Vault"], ["problems", "Problems"]];
 
 /** Secret fields: the hub never sends them; empty = keep the saved one ("saved · type to change"). */
 export const isSecret = (k: string) => /(_key|_token)$/.test(k);
@@ -332,7 +333,7 @@ export default function App() {
   const all = allDevices(adp, arms);
   const online = all.filter((a) => a.online).length;
   const nav = PAGES.map(([id, title]) => ({ id, title, icon: id, count: id === "devices" && all.length ? `${online}/${all.length}` : id === "problems" && problems.length ? String(problems.length) : "" }));
-  const Body = { overview: Overview, assistant: Assistant, voice: VoicePage, model: Model, devices: Devices, services: Services, plugins: Plugins, home: Home, problems: Problems }[page] || Overview;
+  const Body = { overview: Overview, assistant: Assistant, voice: VoicePage, model: Model, devices: Devices, services: Services, plugins: Plugins, home: Home, vault: Vault, problems: Problems }[page] || Overview;
 
   return (
     <AppCtx.Provider value={ctx}>

@@ -69,6 +69,41 @@ def _adp_wants_listen(b, sid):
     return "listen" in ((rec.get("manifest") or {}).get("wants") or [])
 
 
+def _own_volume(sid):
+    """The device has a volume of its own (the satellite: it brings every reply to full loudness itself, so a
+    quieter voice from here would be undone there): the home screen's slider sets that setting instead."""
+    b = _adp()
+    rec = (b.hub.devices.get(sid) or {}) if b and sid else {}
+    return "volume" in ((((rec.get("manifest") or {}).get("settings") or {}).get("properties")) or {})
+
+
+def voice_volume():
+    """Aurora's voice volume, 0..100 (config voice_volume, the home screen's slider)."""
+    import config
+    try:
+        return max(0, min(100, int(float(config.get("voice_volume", 100)))))
+    except (TypeError, ValueError):
+        return 100
+
+
+def _quieter(pcm, sid):
+    """The voice for `sid` at Aurora's volume (16-bit PCM); unchanged at 100 % or on a device with its own volume."""
+    v = voice_volume()
+    if v >= 100 or _own_volume(sid):
+        return pcm
+    import array
+    import sys
+    a = array.array("h")
+    a.frombytes(pcm[:len(pcm) // 2 * 2])
+    if sys.byteorder != "little":
+        a.byteswap()
+    k = (v / 100) ** 2            # the ear hears loudness about logarithmically: half on the slider sounds half
+    a = array.array("h", (int(x * k) for x in a))
+    if sys.byteorder != "little":
+        a.byteswap()
+    return a.tobytes()
+
+
 class Satellite:
     def __init__(self, sid):
         self.id = sid
@@ -564,7 +599,7 @@ class Hub:
             self._ctx.tts_last = (engine, int((time.monotonic() - t0) * 1000))
             if sid:
                 self.live.speaking(sid, text, pcm, rate, channels)
-            return _wav_b64(pcm, rate, channels)
+            return _wav_b64(_quieter(pcm, sid), rate, channels)
         except Exception as e:
             log.warning("tts for satellite failed: %s", e)
             self._ctx.tts_last = ("failed", int((time.monotonic() - t0) * 1000))
@@ -589,7 +624,24 @@ class Hub:
                 engine = e
             if sid:
                 self.live.speaking(sid, part, pcm, rate, channels)
-            yield _wav_b64(pcm, rate, channels), e
+            yield _wav_b64(_quieter(pcm, sid), rate, channels), e
+
+    def set_voice_volume(self, value):
+        """The home screen's slider: Aurora's voice volume everywhere. Kept in the settings (no restart); a device
+        with its own volume setting (the satellite) gets it as that setting, the rest get a quieter voice."""
+        import config
+        v = max(0, min(100, int(float(value))))
+        config.update({"voice_volume": v})
+        b = _adp()
+        if b:
+            for did in list(b.hub.devices):
+                if _own_volume(did) and b.hub.online(did):
+                    try:
+                        b.configure(did, {"volume": v})
+                    except Exception as e:      # noqa: BLE001
+                        log.warning("voice volume for %s: %s", did, e)
+        log.info("voice volume %d", v)
+        return {"ok": True, "volume": v}
 
     def voice_turn_log(self, path, sid, stt_ms, brain_ms, tts_ms, total_ms, engine, first_ms=None):
         """One line per voice turn on every path (ADP ask, voice_request, utterance), to see where the time goes."""
@@ -650,13 +702,23 @@ class Hub:
             last = next((t["at"] for t in reversed(self.history) if t["sat"] != "schedule"), 0)
         return time.time() - last < within_s
 
-    def scheduled(self, title, request):
+    @staticmethod
+    def worth_saying(reply):
+        """A schedule's reply to say aloud: not empty and not "Nothing." (nothing worth saying)."""
+        return bool(reply and reply.strip(" .") and not _is_reply(reply, NO_CATCH, "Nothing."))
+
+    def scheduled(self, title, request, watch=False):
         """Run a schedule's request like a spoken one and announce the reply where the user is."""
         brain = self.brain_fn()
         if brain is None:
             return None
-        text = (f"(Scheduled job: {title}. The user did not ask anything just now; carry out this request and write "
-                f"the result as it will be said to them. Do not wake a PC that is off.) {request}")
+        if watch:
+            text = (f"(Watch: {title}. The user did not ask anything just now; this runs every few minutes. Check "
+                    f"what the request says. If it has not happened yet, write only 'Nothing.'. If it has, write "
+                    f"what to tell the user. Do not wake a PC that is off.) {request}")
+        else:
+            text = (f"(Scheduled job: {title}. The user did not ask anything just now; carry out this request and "
+                    f"write the result as it will be said to them. Do not wake a PC that is off.) {request}")
         self._ctx.no_wake = True
         try:
             t0 = time.monotonic()
@@ -668,7 +730,7 @@ class Hub:
         self._remember("schedule", f"({title})", reply, keep_sat=True)
         self._journal("schedule", f"({title}) {request}", reply, calls, actions, time.monotonic() - t0)
         # "Nothing." = nothing worth saying (leaving home with every light off): stay quiet.
-        if reply and reply.strip(" .") and not _is_reply(reply, NO_CATCH, "Nothing."):
+        if self.worth_saying(reply):
             self.announce(reply)
         return reply
 
@@ -1283,6 +1345,7 @@ class Hub:
                                    for r in (adpbridge.BRIDGE.hub.pending() if adpbridge.BRIDGE else [])
                                    if r.get("state", "pending") == "pending"]
         import config
+        snap["voice_volume"] = voice_volume()
         snap["wake_word"] = config.wake_words().get(config.get("wake_word", ""), config.get("wake_word", ""))
         snap["capabilities"] = self.capabilities()
         with self.lock:

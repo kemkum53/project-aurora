@@ -16,6 +16,11 @@ Triggers:
                                                that time (at the desk or talking), not at a fixed
                                                hour while they may be asleep
     {"on": "leave"} / {"on": "arrive"}         when the phone leaves or reaches home (presence.py)
+    {"every_min": 3, "watch": true, "until": epoch}
+                                               a watch ("tell me when the T3 thread finishes"): checks quietly
+                                               (the reply 'Nothing.' is not said), the first time it has
+                                               something to say it says it and removes itself; gone after until
+                                               (2026-12-02: the assistant promised such a notice and set nothing up)
 Scheduled runs never wake the PC over Wake-on-LAN.
 """
 
@@ -138,8 +143,8 @@ class Scheduler:
         elif "daily" in when:
             _hm(when["daily"])
         elif "every_min" in when:
-            if int(when["every_min"]) < 5:
-                raise ValueError("every_min must be at least 5")
+            if int(when["every_min"]) < (2 if when.get("watch") else 5):
+                raise ValueError("every_min must be at least 5 (a watch: 2)")
         elif "morning" in when:
             _hm(when["morning"])
         elif "on" in when:
@@ -173,6 +178,8 @@ class Scheduler:
                     return at
             return None
         if "every_min" in w:
+            if w.get("until") and now > float(w["until"]):
+                return None
             last = item.get("last_run") or 0
             at = max(now, last + int(w["every_min"]) * 60)
             lo, hi = _hm(w.get("from", "00:00")), _hm(w.get("to", "23:59"))
@@ -204,8 +211,12 @@ class Scheduler:
                 due = [i for i in self.items if self.due(i, now)]
                 for i in due:
                     i["last_run"] = now
-                if due:
-                    self.items = [i for i in self.items if not ("at" in i["when"] and i.get("last_run"))]
+                gone = [i for i in self.items if i["when"].get("until") and now > float(i["when"]["until"])]
+                for i in gone:
+                    log.info("watch %s ended without news: %s", i["id"], i["title"])
+                if due or gone:
+                    self.items = [i for i in self.items
+                                  if not ("at" in i["when"] and i.get("last_run")) and i not in gone]
                     self._save()
             for item in due:
                 threading.Thread(target=self.run, args=(item,), name=f"schedule-{item['id']}", daemon=True).start()
@@ -225,8 +236,12 @@ class Scheduler:
     def run(self, item):
         log.info("schedule %s due: %s", item["id"], item["title"])
         try:
-            reply = self.hub.scheduled(item["title"], item["do"])
+            watch = bool(item["when"].get("watch"))
+            reply = self.hub.scheduled(item["title"], item["do"], watch=watch)
         except Exception as e:
             log.warning("schedule %s failed: %s", item["id"], e)
             return
         log.info("schedule %s: %s", item["id"], (reply or "")[:200])
+        if watch and self.hub.worth_saying(reply):
+            self.remove(item["id"])
+            log.info("watch %s told the user and ended", item["id"])

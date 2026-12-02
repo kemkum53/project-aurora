@@ -400,7 +400,7 @@ main { background:
 .dd-btn:focus-visible, .dd-btn[aria-expanded="true"] { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(181, 124, 255, .15); }
 .dd-btn:disabled, .dd-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 select.dd-native { display: none !important; }
-.dd-menu { position: fixed; z-index: 60; overflow: auto; padding: 6px; border-radius: 12px; background: var(--panel-solid);
+.dd-menu { position: fixed; z-index: 60; overflow: auto; overscroll-behavior: contain; padding: 6px; border-radius: 12px; background: var(--panel-solid);
   border: 1px solid var(--line-strong); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); animation: ddin .12s ease-out; }
 @keyframes ddin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .dd-opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px 9px 30px; border-radius: 8px; cursor: pointer; color: var(--text);

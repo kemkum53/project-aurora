@@ -109,7 +109,7 @@ export function Select({ value, options, onChange, disabled, style }: {
     setAct(idx);
     setOpen(true);
   };
-  const choose = (i: number) => { setOpen(false); btn.current?.focus(); if (options[i] && options[i][0] !== value) onChange(options[i][0]); };
+  const choose = (i: number) => { setOpen(false); btn.current?.focus({ preventScroll: true }); if (options[i] && options[i][0] !== value) onChange(options[i][0]); };
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => {
@@ -122,7 +122,14 @@ export function Select({ value, options, onChange, disabled, style }: {
     window.addEventListener("resize", resize);
     return () => { document.removeEventListener("mousedown", away, true); document.removeEventListener("scroll", scroll, true); window.removeEventListener("resize", resize); };
   }, [open]);
-  useEffect(() => { if (open) menu.current?.children[act]?.scrollIntoView({ block: "nearest" }); }, [open, act]);
+  // the active option into view inside the list only: scrollIntoView also moved the page under it (2026-12-02,
+  // Aurora PC > Connection > Admin rights)
+  useEffect(() => {
+    const m = menu.current, o = m?.children[act] as HTMLElement | undefined;
+    if (!m || !o) return;
+    if (o.offsetTop < m.scrollTop) m.scrollTop = o.offsetTop - 6;
+    else if (o.offsetTop + o.offsetHeight > m.scrollTop + m.clientHeight) m.scrollTop = o.offsetTop + o.offsetHeight - m.clientHeight + 6;
+  }, [open, act]);
   const key = (e: React.KeyboardEvent) => {
     if (!open) {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); show(); }

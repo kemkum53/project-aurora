@@ -179,6 +179,10 @@ class Vault:
             self._save()
             return gone
 
+    def names_map(self):
+        """name -> {"kind", "at", "pc"} (no values)."""
+        return {s["name"]: s for s in self.names()}
+
     def names(self):
         return [{"name": n, "kind": s["kind"], "at": s["at"], "pc": self.policy(n)}
                 for n, s in self.data["secrets"].items()]

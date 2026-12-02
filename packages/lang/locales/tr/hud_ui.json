@@ -586,6 +586,10 @@
     "Number": "Sayı",
     "Message": "Mesaj",
     "Text": "Metin",
-    "New device": "Yeni cihaz"
+    "New device": "Yeni cihaz",
+    "Aurora's voice volume": "Aurora'nın ses düzeyi",
+    "Aurora's voice": "Aurora'nın sesi",
+    "Unmute": "Sesi aç",
+    "Volume": "Ses düzeyi"
   }
 }

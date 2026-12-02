@@ -24,7 +24,7 @@ PATH = pathlib.Path(os.environ.get("AURORA_CONFIG") or paths.STATE / "aurora.jso
 SECRET_KEYS = {"llm_key", "ha_token", "hub_token", "azure_tts_key", "elevenlabs_key", "google_tts_key"}
 
 # Keys that take effect without a restart (only the interface reads them).
-LIVE_KEYS = {"ui_language", "router_model", "model_small", "model_big", "azure_tts_key", "azure_tts_region", "elevenlabs_key", "google_tts_key"}  # tts.py reads them per use
+LIVE_KEYS = {"voice_volume", "ui_language", "router_model", "model_small", "model_big", "azure_tts_key", "azure_tts_region", "elevenlabs_key", "google_tts_key"}  # tts.py reads them per use
 
 # key -> (environment variable, default)
 FIELDS = {
@@ -63,6 +63,9 @@ FIELDS = {
     "azure_tts_region": ("AZURE_TTS_REGION", ""),
     "elevenlabs_key": ("ELEVENLABS_API_KEY", ""),
     "google_tts_key": ("GOOGLE_TTS_KEY", ""),
+    # Aurora's voice volume, 0..100 (the home screen's slider, hub.set_voice_volume): a device with its own volume
+    # setting (the satellite) gets it as that setting, the others get the voice made this much quieter
+    "voice_volume": ("VOICE_VOLUME", "100"),
     # Host names the hub is opened by besides its IP and its own names (web.host_allowed), comma separated
     "allowed_hosts": ("ALLOWED_HOSTS", ""),
 }

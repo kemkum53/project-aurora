@@ -119,7 +119,7 @@ export type Live = {
   now: number; phases: Record<string, { phase: Phase; at: number }>; activity: Activity[];
   speech: { text: string; at: number; step: number; env: number[] } | null;
   heard: Record<string, { text: string; at: number }>; settings: Record<string, any>; features: Record<string, boolean>;
-  devices: Device[]; history: Turn[]; conversation?: Turn[]; screen_requests?: ScreenReq[]; device_requests?: DeviceReq[]; wake_word?: string;
+  devices: Device[]; history: Turn[]; conversation?: Turn[]; screen_requests?: ScreenReq[]; device_requests?: DeviceReq[]; wake_word?: string; voice_volume?: number;
   capabilities: Record<string, string>; schedules: Schedule[]; agents: Agent[]; waits: Wait[];
   camera?: Record<string, any> | null;
   panels?: Panel[]; confirm?: string | null; pending?: boolean;

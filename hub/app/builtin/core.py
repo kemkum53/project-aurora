@@ -70,7 +70,12 @@ def make_schedule():
     @srv.tool("Reminders, routines and timed jobs ('remind me in 10 minutes', 'every morning at 9 ...', 'turn off "
               "the light at 8 pm', the morning briefing): run a request later or regularly, or list / remove them. The "
               "request is in the user's words and comes back to you at that time from the source 'schedule'; your "
-              "reply is then spoken where the user is.",
+              "reply is then spoken where the user is. A reminder needs what to remind about: when the user gave "
+              "only a time ('remind me at 9'), ask what about before adding it. 'Tell me when ... finishes / "
+              "happens' is a watch: every_min 2-5 with watch true, and a request that says how to check and what "
+              "to say ('Check the T3 thread 02-sales-engine with the T3 tools; once it is no longer running, tell "
+              "the user it finished'). A watch stays quiet until it has something to say, then removes itself; "
+              "it stops after for_min minutes (default 720).",
               {"op": {"type": "string", "enum": ["add", "list", "remove"]},
                "title": {"type": "string", "description": "short name"},
                "request": {"type": "string", "description": "add: what to do then, in the user's words "
@@ -79,7 +84,9 @@ def make_schedule():
                "at": {"type": "string", "description": "once, local 'YYYY-MM-DD HH:MM'"},
                "daily": {"type": "string", "description": "every day at local 'HH:MM'"},
                "days": {"type": "array", "items": {"type": "integer"}, "description": "with daily: weekdays, 0 = Monday"},
-               "every_min": {"type": "integer", "description": "repeat every N minutes (at least 5)"},
+               "every_min": {"type": "integer", "description": "repeat every N minutes (at least 5; a watch at least 2)"},
+               "watch": {"type": "boolean", "description": "with every_min: check until it happens, tell once, then stop"},
+               "for_min": {"type": "number", "description": "with watch: give up after this many minutes (default 720)"},
                "from": {"type": "string", "description": "with every_min: 'HH:MM'"},
                "to": {"type": "string", "description": "with every_min: 'HH:MM'"},
                "morning": {"type": "string", "description": "once a day when the user is first around after 'HH:MM'"},
@@ -106,6 +113,8 @@ def make_schedule():
             when = {"daily": str(a["daily"])[:5], **({"days": [int(d) for d in a["days"]]} if a.get("days") else {})}
         elif a.get("every_min"):
             when = {"every_min": int(a["every_min"]), "from": a.get("from") or "00:00", "to": a.get("to") or "23:59"}
+            if a.get("watch"):
+                when.update(watch=True, until=time.time() + float(a.get("for_min") or 720) * 60)
         elif a.get("morning"):
             when = {"morning": str(a["morning"])[:5]}
         elif a.get("on") in ("leave", "arrive"):

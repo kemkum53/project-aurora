@@ -566,10 +566,47 @@ def serve(port):
                 body = self._body()
                 v, name = vault.vault(), str(body.get("name") or "")
                 op = body.get("op")
-                ok = v.delete(name) if op == "delete" else bool(v.zone_add(name)) if op == "zone_add" else \
-                    bool(v.zone_remove(name) is not None) if op == "zone_remove" else False
-                log.info("vault %s %s from the HUD (%s)", op, name, self.client_address[0])
-                self._json({"ok": ok})
+                log.info("vault %s %s (%s)", op, name, self.client_address[0])
+                if op in ("add", "set", "rename", "policy", "reveal") and not hub.Hub.is_user(token):
+                    self._json({"error": "only the user's own keys change the vault"}, 403)
+                elif op == "reveal":
+                    # Settings > Vault's eye: the value, only to the hub's own key (an added screen in a room
+                    # never shows a password); the value is not logged
+                    import secrets as _s
+                    if not (hub.HUB_TOKEN and _s.compare_digest(token, hub.HUB_TOKEN)):
+                        self._json({"error": "only the hub's own key shows a value"}, 403)
+                    else:
+                        val = v.get(name)
+                        self._json({"value": val} if val is not None else {"error": "no such secret"})
+                elif op in ("add", "set"):
+                    # Settings > Vault: a new secret, or a new value for one (its name and PC rule stay)
+                    value = str(body.get("value") or "")
+                    if not value:
+                        self._json({"error": "the value is empty"}, 400)
+                    elif op == "add" and v.get(name) is not None:
+                        self._json({"error": "a secret with this name exists"}, 409)
+                    else:
+                        try:
+                            old = v.names_map().get(name) or {}
+                            n = v.set(name, value, str(body.get("kind") or old.get("kind") or "password")[:20],
+                                      pc=str(body.get("pc") or "ask"))
+                            if body.get("pc") in vault.Vault.POLICIES:
+                                v.set_policy(n, body["pc"])
+                            self._json({"ok": True, "name": n})
+                        except ValueError:
+                            self._json({"error": "bad name: letters, digits, . _ - (at most 40)"}, 400)
+                elif op == "rename":
+                    n = v.rename(name, str(body.get("new_name") or ""))
+                    self._json({"ok": True, "name": n} if n else {"error": "the new name is taken or empty"})
+                elif op == "policy":
+                    try:
+                        self._json({"ok": v.set_policy(name, str(body.get("pc") or ""))})
+                    except ValueError:
+                        self._json({"error": "pc is allow, ask or never"}, 400)
+                else:
+                    ok = v.delete(name) if op == "delete" else bool(v.zone_add(name)) if op == "zone_add" else \
+                        bool(v.zone_remove(name) is not None) if op == "zone_remove" else False
+                    self._json({"ok": ok})
             elif method == "GET" and path == "/api/hub/push":
                 p = h.push
                 self._json({"key": p.public if p else None, "devices": [s["device"] for s in p.subs()] if p else [],
@@ -842,6 +879,12 @@ def serve(port):
                 elif path == "/api/hub/panel":
                     # the home screen's panels (panels.py): a button or toggle, close, pin, a tapped popup, a timer
                     self._json(h.panel_op(body, sat or "ui"))
+                elif path == "/api/hub/voice_volume":
+                    # the home screen's slider (hub.set_voice_volume)
+                    try:
+                        self._json(h.set_voice_volume(body.get("volume")))
+                    except (TypeError, ValueError):
+                        self._json({"error": "volume is 0..100"}, 400)
                 elif path == "/api/hub/hush":
                     h.hush(sat)
                     self._json({"ok": True})

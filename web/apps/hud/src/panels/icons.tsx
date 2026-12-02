@@ -51,6 +51,8 @@ const UI_ICONS: Record<string, string> = {
   send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
   clip: '<path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.3 3.3 0 0 1 4.7 4.7L10 19"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  volume: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  muted: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
   pin: '<path d="M9 4h6l-1 6 4 3H6l4-3zM12 13v7"/>',
   panels: '<rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/>',
   prev: '<path d="M18 6v12l-9-6zM6 6v12"/>',

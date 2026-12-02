@@ -58,7 +58,10 @@ def locked():
 
 LOCKED = ("The PC is at the lock screen. Nothing can be seen or typed there from here (it is another desktop), "
           "so do not type a PIN or look at the screen. Use windows_action unlock: it clears the lock when the "
-          "user has allowed it, otherwise tell the user it must be unlocked by hand.")
+          "user has allowed it, otherwise tell the user it must be unlocked by hand. Only seeing and clicking on the "
+          "screen stop: everything else still works while locked (media keys and volumes, music, starting or "
+          "closing an app, notifications, sleep, shut down, agent tasks), so do those and never refuse them because "
+          "of the lock (2026-12-02: 'close Spotify' was refused untried).")
 
 
 def unlock():

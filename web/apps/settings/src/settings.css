@@ -52,3 +52,13 @@ main.setup-main { display: grid; place-items: start center; padding-top: 8vh; }
   main.setup-main { padding-top: 4vh; }
 }
 .actions { flex-wrap: wrap; }
+
+/* Vault (pages/Vault.tsx) */
+.vault-row { flex-wrap: wrap; }
+.vault-row .grow { min-width: 200px; }
+.vault-row .vval code { font-size: 13px; word-break: break-all; user-select: all; }
+.vault-row .when { color: var(--faint); }
+.vacts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.vform { display: grid; gap: 14px; }
+.vsearch { width: 100%; margin-bottom: 12px; }
+@media (max-width: 560px) { .vacts { width: 100%; justify-content: flex-start; } }

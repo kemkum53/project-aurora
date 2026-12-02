@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { api, MY_SAT } from "./api";
+import { changed, live } from "./store";
 import { CAN_RECORD, hush, playWav, recording, startRec, stopRec, unlockAudio, type MicState } from "./audio";
 import { Icon } from "./panels/icons";
 import { useTx } from "./tx";
@@ -40,6 +41,53 @@ export function talk(mic: MicState, setMic: (m: MicState) => void): void {
   if (recording()) stopRec(false); else startRec(setMic).catch(() => setMic(""));
 }
 
+/** Aurora's voice volume (the hub's voice_volume, on every device): a speaker button that opens a slider. */
+function Volume() {
+  const { t } = useTx();
+  const [open, setOpen] = useState(false);
+  const [mine, setMine] = useState<number | null>(null);     // while the user moves it, not the hub's yet
+  const box = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const hub = live.S?.voice_volume ?? 100;
+  const v = mine ?? hub;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc, true); };
+  }, [open]);
+  // the hub's value came back: the slider follows it again
+  useEffect(() => { if (mine !== null && hub === mine) setMine(null); }, [hub, mine]);
+  const set = (n: number) => {
+    setMine(n);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(async () => {
+      try {
+        const r = await api("voice_volume", { volume: n });
+        if (live.S && typeof r?.volume === "number") { live.S.voice_volume = r.volume; changed(); }
+      } catch { setMine(null); }
+    }, 250);
+  };
+  return (
+    <div className="vol" ref={box}>
+      {open ? <div className="volpop" role="group" aria-label={t("Aurora's voice volume")}>
+        <span className="vlabel">{t("Aurora's voice")}</span>
+        <div className="vrow">
+          <button type="button" className="fbtn" aria-label={v ? t("Mute") : t("Unmute")} onClick={() => set(v ? 0 : 60)}>
+            <Icon name={v ? "volume" : "muted"} /></button>
+          <input type="range" min={0} max={100} step={5} value={v} aria-label={t("Volume")}
+            onChange={(e) => set(+e.target.value)} />
+          <span className="vval">{v}%</span>
+        </div>
+      </div> : null}
+      <button type="button" className={`abtn vbtn${open ? " on" : ""}`} aria-label={t("Volume")} aria-expanded={open}
+        title={t("Aurora's voice volume")} onClick={() => setOpen((o) => !o)}>
+        <Icon name={v ? "volume" : "muted"} /></button>
+    </div>
+  );
+}
+
 export function Ask({ speaking, mic, setMic, typing, setTyping }: {
   speaking: boolean; mic: MicState; setMic: (m: MicState) => void; typing: boolean; setTyping: (on: boolean) => void;
 }) {
@@ -73,6 +121,7 @@ export function Ask({ speaking, mic, setMic, typing, setTyping }: {
     <div className={`ask${typing ? " typing" : ""}`}>
       {speaking ? <button type="button" className="abtn hush" aria-label={t("Hush")} title={t("Hush (Esc)")} onClick={() => void hush()}>
         <Icon name="stop" /></button> : null}
+      {typing ? null : <Volume />}
       {typing ? (
         <form className="field" autoComplete="off" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           {image ? <span className="attached"><img src={image} alt="" />
