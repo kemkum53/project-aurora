@@ -293,7 +293,7 @@ button { font: inherit; color: inherit; }
 .volpop { position: absolute; right: 0; bottom: calc(100% + 10px); width: min(300px, calc(100vw - 2 * var(--padx))); box-sizing: border-box;
   padding: 12px 16px 10px; border-radius: 18px; background: rgba(23, 14, 38, .92); backdrop-filter: blur(10px); border: 1px solid var(--line-strong); }
 .volpop .vlabel { display: block; font-size: 13px; color: var(--dim); margin-bottom: 4px; }
-.volpop .vrow { display: flex; align-items: center; gap: 8px; }
+.volpop .volrow { display: flex; align-items: center; gap: 8px; }
 .volpop input[type=range] { flex: 1; min-width: 0; accent-color: var(--violet); height: 28px; margin: 0; padding: 0;
   border: 0; background: none; box-shadow: none; }
 .volpop .vval { width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 15px; }

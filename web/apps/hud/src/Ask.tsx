@@ -73,7 +73,7 @@ function Volume() {
     <div className="vol" ref={box}>
       {open ? <div className="volpop" role="group" aria-label={t("Aurora's voice volume")}>
         <span className="vlabel">{t("Aurora's voice")}</span>
-        <div className="vrow">
+        <div className="volrow">
           <button type="button" className="fbtn" aria-label={v ? t("Mute") : t("Unmute")} onClick={() => set(v ? 0 : 60)}>
             <Icon name={v ? "volume" : "muted"} /></button>
           <input type="range" min={0} max={100} step={5} value={v} aria-label={t("Volume")}
