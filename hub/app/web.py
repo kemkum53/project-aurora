@@ -570,14 +570,11 @@ def serve(port):
                 if op in ("add", "set", "rename", "policy", "reveal") and not hub.Hub.is_user(token):
                     self._json({"error": "only the user's own keys change the vault"}, 403)
                 elif op == "reveal":
-                    # Settings > Vault's eye: the value, only to the hub's own key (an added screen in a room
-                    # never shows a password); the value is not logged
-                    import secrets as _s
-                    if not (hub.HUB_TOKEN and _s.compare_digest(token, hub.HUB_TOKEN)):
-                        self._json({"error": "only the hub's own key shows a value"}, 403)
-                    else:
-                        val = v.get(name)
-                        self._json({"value": val} if val is not None else {"error": "no such secret"})
+                    # Settings > Vault's Show: the value, to the user's own keys (the hub's or a screen the user
+                    # added; never a device's). Only the hub's key at first: the user opens Settings on an added
+                    # screen and could not see a value (2026-12-02). The value is not logged.
+                    val = v.get(name)
+                    self._json({"value": val} if val is not None else {"error": "no such secret"})
                 elif op in ("add", "set"):
                     # Settings > Vault: a new secret, or a new value for one (its name and PC rule stay)
                     value = str(body.get("value") or "")
