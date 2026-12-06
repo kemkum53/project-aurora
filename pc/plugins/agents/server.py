@@ -797,17 +797,7 @@ def _describe(name, inp):
 
 
 def _alive(pid):
-    if not system.WINDOWS:
-        try:
-            os.kill(pid, 0)
-            return True
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True
-    out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True,
-                         creationflags=system.NO_WINDOW).stdout
-    return str(pid) in out
+    return system.pid_alive(pid)
 
 
 def _session_file(cwd, since, session=None):

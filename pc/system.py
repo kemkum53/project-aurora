@@ -58,6 +58,55 @@ def kill_tree(proc, timeout=5):
         proc.kill()
 
 
+def pid_alive(pid):
+    """The process is running. On Windows by the API, not tasklist: a program started while Windows shuts down
+    fails to start and shows an error box (tasklist.exe 0xc0000142, 2026-12-06)."""
+    if not WINDOWS:
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x1000, False, int(pid))         # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return ctypes.GetLastError() == 5               # access denied: it exists
+    try:
+        code = ctypes.c_ulong()
+        return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259     # STILL_ACTIVE
+    finally:
+        k.CloseHandle(h)
+
+
+def running(exe):
+    """A process with this file name (e.g. "chrome.exe") is running; Windows only, by the API (see pid_alive)."""
+    import ctypes.wintypes as wt
+
+    class Entry(ctypes.Structure):
+        _fields_ = [("dwSize", wt.DWORD), ("cntUsage", wt.DWORD), ("th32ProcessID", wt.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wt.DWORD), ("cntThreads", wt.DWORD),
+                    ("th32ParentProcessID", wt.DWORD), ("pcPriClassBase", ctypes.c_long), ("dwFlags", wt.DWORD),
+                    ("szExeFile", ctypes.c_wchar * 260)]
+    k = ctypes.windll.kernel32
+    k.CreateToolhelp32Snapshot.restype = wt.HANDLE
+    snap = k.CreateToolhelp32Snapshot(0x2, 0)          # TH32CS_SNAPPROCESS
+    if snap in (None, wt.HANDLE(-1).value):
+        return False
+    try:
+        e = Entry()
+        e.dwSize = ctypes.sizeof(Entry)
+        ok = k.Process32FirstW(snap, ctypes.byref(e))
+        while ok:
+            if e.szExeFile.lower() == exe.lower():
+                return True
+            ok = k.Process32NextW(snap, ctypes.byref(e))
+        return False
+    finally:
+        k.CloseHandle(snap)
+
+
 # the user at the desk -----------------------------------------------------------------------------------------
 
 def idle_seconds():

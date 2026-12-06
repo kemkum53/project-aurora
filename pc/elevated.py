@@ -90,8 +90,8 @@ def chrome_hello():
 
 
 def chrome_running():
-    return "chrome.exe" in subprocess.run(["tasklist", "/fi", "imagename eq chrome.exe", "/nh"], capture_output=True,
-                                          text=True, creationflags=NO_WINDOW).stdout.lower()
+    import system
+    return system.running("chrome.exe")
 
 
 def set_chrome_hello(on):
