@@ -238,8 +238,8 @@ function Elevated() {
   const secrets = e.secrets || [];
   return (
     <List>
-      <Row title={t("Sign in by itself at startup")} sub={e.autologon
-        ? t("The Microsoft account password is in the vault · {u}", { u: e.autologon_user || "" })
+      <Row title={t("Sign in by itself when Aurora turns the PC on")} sub={e.autologon
+        ? t("Turned on by hand, it waits at the lock screen · {u}", { u: e.autologon_user || "" })
         : t("Uses the Windows password from the vault; a PIN is not enough")}>
         {e.autologon ? null : secrets.length
           ? <Select value={secret} disabled={busy} onChange={setSecret} options={secrets.map((s) => [s, s])} />

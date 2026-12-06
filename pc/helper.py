@@ -13,6 +13,9 @@ Actions:
            (made here; its public half goes into the PC's ADP manifest as helper_key), so the app never sees it
   unlock   clear the lock screen of the console session (tsdiscon + tscon, which SYSTEM may do without a password)
 
+At start-up, with automatic sign-in on, it locks the session Windows opened by itself unless the firmware says the
+network card turned the PC on (Wake-on-LAN): a PC the user turned on meets the lock screen (boot_guard).
+
     helper.py serve                        the task: listen on 127.0.0.1:8791
     helper.py pin <device id> <hub key>    elevated, once per pairing: trust this hub's tickets for this device
     helper.py type-child                   (internal) type stdin into the focused window
@@ -231,6 +234,92 @@ def do_unlock(t):
 ACTIONS = {"elevate": do_elevate, "type": do_type, "unlock": do_unlock}
 
 
+# signing in by itself only when Aurora turned the PC on -------------------------------------------------------
+#
+# Winlogon decides on autologon before anything of ours runs, so it cannot be switched per start. Instead, on a
+# start that was not a Wake-on-LAN (the user pressed the power button, a restart), the session autologon opened
+# is locked at once: the user meets the lock screen as without autologon, and Aurora PC still starts behind it.
+
+WINLOGON = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
+BOOT = DATA / "boot.json"
+BOOT_WINDOW_S = 600
+WAKE_TYPES = {1: "other", 2: "unknown", 3: "APM timer", 4: "modem ring", 5: "LAN remote", 6: "power switch",
+              7: "PCI PME#", 8: "AC power restored"}
+
+
+def wake_type():
+    """What turned the PC on, from the firmware's SMBIOS System Information (type 1) table: 5 = LAN remote."""
+    import ctypes
+    k = ctypes.windll.kernel32
+    rsmb = 0x52534D42
+    n = k.GetSystemFirmwareTable(rsmb, 0, None, 0)
+    if not n:
+        return None
+    buf = ctypes.create_string_buffer(n)
+    if k.GetSystemFirmwareTable(rsmb, 0, buf, n) != n:
+        return None
+    raw = buf.raw
+    data = raw[8:8 + int.from_bytes(raw[4:8], "little")]
+    i = 0
+    while i + 4 <= len(data):
+        kind, length = data[i], data[i + 1]
+        if kind == 1:
+            return data[i + 0x18] if length > 0x18 else None
+        if kind == 127 or length < 4:
+            break
+        j = i + length                      # the strings after the structure end with two zero bytes
+        while j + 1 < len(data) and data[j:j + 2] != b"\0\0":
+            j += 1
+        i = j + 2
+    return None
+
+
+def _autologon_on():
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, WINLOGON) as k:
+            return str(winreg.QueryValueEx(k, "AutoAdminLogon")[0]) == "1"
+    except OSError:
+        return False
+
+
+def boot_guard():
+    """Once per start, right after it: lock the autologon session unless the network card woke the PC."""
+    import ctypes
+    import win32ts
+    uptime = ctypes.windll.kernel32.GetTickCount64() / 1000
+    if uptime > BOOT_WINDOW_S or not _autologon_on():
+        return
+    booted = time.time() - uptime
+    try:
+        if abs(json.loads(BOOT.read_text(encoding="utf-8")).get("boot", 0) - booted) < 120:
+            return                          # this start was handled already (the helper restarted)
+    except (OSError, ValueError):
+        pass
+    BOOT.write_text(json.dumps({"boot": booted}), encoding="utf-8")
+    wt = wake_type()
+    if wt == 5:
+        log.info("started by Wake-on-LAN: the automatic sign-in stays")
+        return
+    log.info("started by %s: the automatic sign-in is locked", WAKE_TYPES.get(wt, wt))
+    while ctypes.windll.kernel32.GetTickCount64() / 1000 < BOOT_WINDOW_S:
+        session = win32ts.WTSGetActiveConsoleSessionId()
+        if session not in (0, 0xFFFFFFFF):
+            try:
+                user = win32ts.WTSQuerySessionInformation(None, session, win32ts.WTSUserName)
+                state = win32ts.WTSQuerySessionInformation(None, session, win32ts.WTSConnectState)
+            except Exception:       # noqa: BLE001  (the session is still being made)
+                user, state = "", None
+            if user and state == win32ts.WTSActive:
+                r = subprocess.run(["tsdiscon", str(session)], capture_output=True, text=True, encoding="utf-8",
+                                   errors="replace", creationflags=NO_WINDOW, timeout=20)
+                log.info("locked session %s of %s: rc=%s %s", session, user, r.returncode,
+                         (r.stdout + r.stderr).strip()[:200])
+                return
+        time.sleep(0.3)
+    log.info("no one was signed in by itself after the start")
+
+
 def handle(msg):
     op = msg.get("op")
     if op == "hello":
@@ -272,6 +361,13 @@ def serve():
     logging.basicConfig(filename=str(DATA / "helper.log"), level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     helper_key()
+
+    def guard():
+        try:
+            boot_guard()
+        except Exception:       # noqa: BLE001
+            log.exception("boot guard")
+    threading.Thread(target=guard, name="boot-guard", daemon=True).start()
     for attempt in range(30):              # just after boot the port may still be held by the last run
         try:
             srv = Server(ADDR, Handler)

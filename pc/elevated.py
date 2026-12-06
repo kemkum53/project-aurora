@@ -11,6 +11,8 @@ Windows keeps three things away from ordinary programs, and so from Aurora's tas
              type into. The profile setting is switched off while Chrome is closed (Chrome rewrites the file
              while it runs).
   autologon  Windows signs in by itself after a restart, so Aurora PC starts without anyone at the keyboard.
+             Only a Wake-on-LAN start (Aurora turned the PC on) stays signed in: on any other start the helper
+             locks that session at once (helper.boot_guard), so the user meets the lock screen.
              The password comes from the hub's vault, is checked with Windows first and is kept in Windows'
              own encrypted store (LSA secret DefaultPassword), never in a file or the registry.
 

@@ -1,4 +1,4 @@
-"""Signing in by itself at start-up (Connection > Elevated rights > "Sign in by itself at startup"):
+"""Signing in by itself at start-up (Connection > Elevated rights > "Sign in by itself when Aurora turns the PC on"):
 a small companion to `elevated.py`, off until the user turns it on.
 
 The screen in front of a restart is the lock screen, and it lives in another session than Aurora: keystrokes
