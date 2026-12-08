@@ -4,6 +4,10 @@ A DIY smart speaker for Aurora: it hears the wake word itself, records what you 
 Put one in every room. Common hobby parts, a soldering iron, and a 3D-printed case.
 
 <p align="center">
+  <img src="images/puck_render.webp" width="70%" alt="A render of the puck: dark case, the LED ring glowing around the speaker grille">
+</p>
+
+<p align="center">
   <img src="images/puck_front.webp" width="32%" alt="The puck enclosure">
   <img src="images/puck_exploded.webp" width="32%" alt="The enclosure's parts, exploded">
   <img src="images/puck_section.webp" width="32%" alt="A section through the enclosure: speaker under the LED ring, ESP32 at the back">
