@@ -65,11 +65,12 @@ amplifier pulls the supply down and the chip resets. For a first test on the ben
 at low volume.
 
 <p align="center">
-  <img src="images/wiring_schematic.webp" width="70%" alt="Circuit diagram: the two microphones on a perfboard, the amplifier, the ESP32">
+  <img src="images/wiring_schematic.webp" width="80%" alt="Wiring: both microphones, the amplifier with its speaker, the LED ring and the button on the ESP32-S3's left header">
 </p>
 
-The diagram above is the bench build, with the amplifier on 3V3. The full diagrams open in a browser, with a wire
-list: [the circuit](hardware/wiring/wiring_schematic.html), [the perfboard step by step](hardware/wiring/wiring_steps.html)
+The diagram above is the final build, made by `hardware/wiring/wiring_overview.py`. The detailed diagrams open in a
+browser, with a wire list; the first two show the bench build, with the amplifier on 3V3:
+[the circuit](hardware/wiring/wiring_schematic.html), [the perfboard step by step](hardware/wiring/wiring_steps.html)
 and [the LED ring and button](hardware/wiring/wiring_led_button.html).
 
 ## The case
